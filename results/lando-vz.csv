@@ -1,0 +1,10 @@
+vz,lando_start,5.29
+vz,typo3_cache_flush,5.83
+vz,fe_first_after_flush,1.542519
+vz,fe_warm_median10,0.070402
+vz,be_median10,0.985912
+vz,symfony_cache_clear,9.44
+vz,api_first_after_clear,1.570598
+vz,api_warm_median20,0.186495
+vz,composer_dump_autoload_cms,6.99
+vz,typo3_list,1.24

@@ -1,0 +1,10 @@
+krun-r10-2,lando_start,4.75
+krun-r10-2,typo3_cache_flush,2.73
+krun-r10-2,fe_first_after_flush,0.254796
+krun-r10-2,fe_warm_median10,0.047494
+krun-r10-2,be_median10,0.603833
+krun-r10-2,symfony_cache_clear,4.93
+krun-r10-2,api_first_after_clear,0.221980
+krun-r10-2,api_warm_median20,0.047014
+krun-r10-2,composer_dump_autoload_cms,2.70
+krun-r10-2,typo3_list,0.94

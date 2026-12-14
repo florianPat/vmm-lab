@@ -1,0 +1,15 @@
+docker-vmm,before,Footprint: 559 MB
+docker-vmm,holding_3g,Footprint: 561 MB
+docker-vmm,freed_0s,Footprint: 560 MB
+docker-vmm,freed_30s,Footprint: 559 MB
+docker-vmm,freed_90s,Footprint: 559 MB
+krun,before,Footprint: 815 MB
+krun,holding_3g,Footprint: 815 MB
+krun,freed_0s,Footprint: 815 MB
+krun,freed_30s,Footprint: 815 MB
+krun,freed_90s,Footprint: 816 MB
+vz,before,Footprint: 7968 MB
+vz,holding_3g,Footprint: 7968 MB
+vz,freed_0s,Footprint: 7968 MB
+vz,freed_30s,Footprint: 7968 MB
+vz,freed_90s,Footprint: 7968 MB

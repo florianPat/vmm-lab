@@ -1,0 +1,22 @@
+r9-idle-1,host_proc,fs-notify.sock,listen[7492],7.96
+r9-idle-1,host_total,all,7.96
+r9-idle-1,guest_total,all,4.68
+r9-idle-1,guest_proc,containerd[1243],0.55
+r9-idle-1,guest_proc,lima-guestagent[398],0.53
+r9-idle-1,guest_proc,dockerd[1348],0.50
+r9-idle-1,guest_proc,redis-server[2124],0.26
+r9-idle-1,guest_proc,mysqld[2129],0.17
+r9-idle-1,guest_proc,containerd-shim[2256],0.14
+r9-idle-1,host_thread,vcpu,7.88
+r9-idle-1,host_thread,unnamed,0.10
+r9-idle-1,host_thread,block worker,0.01
+r9-idle-1,host_thread,main,0.00
+r9-idle-1,host_thread,fs worker,0.00
+r9-idle-1,host_thread,vsock muxer,0.00
+r9-idle-1,host_thread,vsock timesync,0.00
+r9-idle-1,host_thread,virtio-net worker,0.00
+r9-idle-1,host_thread,vsock reaper,0.00
+r9-idle-1,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+r9-idle-1,host_thread,vmm worker,0.00
+r9-idle-1,host_thread,fs notify,0.00
+r9-idle-1,host_threads_total,all,8.00

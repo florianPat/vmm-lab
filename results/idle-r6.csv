@@ -1,0 +1,115 @@
+# 2026-12-13 12:04:05 r6-idle-krun-halt50: battery 98%, lowpowermode 0, Now drawing from 'Battery Power'
+r6-idle-krun-halt50-fsevents,library,19995,16.7
+r6-idle-krun-halt50-fsevents,other,2278,1.9
+r6-idle-krun-halt50-fsevents,max_per_s,5563,
+r6-idle-krun-halt50,host_proc,fs-notify.sock,listen[32493],10.25
+r6-idle-krun-halt50,host_total,all,10.25
+r6-idle-krun-halt50,guest_total,all,3.57
+r6-idle-krun-halt50,guest_proc,containerd[1350],0.41
+r6-idle-krun-halt50,guest_proc,dockerd[1455],0.39
+r6-idle-krun-halt50,guest_proc,lima-guestagent[505],0.38
+r6-idle-krun-halt50,guest_proc,redis-server[2229],0.23
+r6-idle-krun-halt50,guest_proc,mysqld[2479],0.18
+r6-idle-krun-halt50,guest_proc,containerd-shim[2061],0.10
+r6-idle-krun-halt50,host_thread,vcpu,9.78
+r6-idle-krun-halt50,host_thread,vsock muxer,0.42
+r6-idle-krun-halt50,host_thread,unnamed,0.05
+r6-idle-krun-halt50,host_thread,block worker,0.01
+r6-idle-krun-halt50,host_thread,main,0.00
+r6-idle-krun-halt50,host_thread,fs worker,0.00
+r6-idle-krun-halt50,host_thread,virtio-net worker,0.00
+r6-idle-krun-halt50,host_thread,vsock timesync,0.00
+r6-idle-krun-halt50,host_thread,vsock reaper,0.00
+r6-idle-krun-halt50,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+r6-idle-krun-halt50,host_thread,vmm worker,0.00
+r6-idle-krun-halt50,host_thread,fs notify,0.00
+r6-idle-krun-halt50,host_threads_total,all,10.27
+# 2026-12-13 12:24:06 r6-busy-krun-halt50: battery 93%, lowpowermode 0, Now drawing from 'Battery Power'
+r6-busy-krun-halt50-fsevents,library,4607,3.8
+r6-busy-krun-halt50-fsevents,other,14878873,12399.1
+r6-busy-krun-halt50-fsevents,max_per_s,13918,
+r6-busy-krun-halt50,host_proc,fs-notify.sock,listen[32493],17.70
+r6-busy-krun-halt50,host_total,all,17.70
+r6-busy-krun-halt50,guest_total,all,3.27
+r6-busy-krun-halt50,guest_proc,krun-notify-age[501],1.31
+r6-busy-krun-halt50,guest_proc,dockerd[1455],0.23
+r6-busy-krun-halt50,guest_proc,containerd[1350],0.22
+r6-busy-krun-halt50,guest_proc,lima-guestagent[505],0.14
+r6-busy-krun-halt50,guest_proc,redis-server[2229],0.07
+r6-busy-krun-halt50,guest_proc,containerd-shim[2248],0.06
+r6-busy-krun-halt50,host_thread,unnamed,9.46
+r6-busy-krun-halt50,host_thread,vcpu,8.22
+r6-busy-krun-halt50,host_thread,vsock muxer,0.03
+r6-busy-krun-halt50,host_thread,main,0.01
+r6-busy-krun-halt50,host_thread,block worker,0.00
+r6-busy-krun-halt50,host_thread,fs worker,0.00
+r6-busy-krun-halt50,host_thread,virtio-net worker,0.00
+r6-busy-krun-halt50,host_thread,vsock timesync,0.00
+r6-busy-krun-halt50,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+r6-busy-krun-halt50,host_thread,vmm worker,0.00
+r6-busy-krun-halt50,host_thread,fs notify,0.00
+r6-busy-krun-halt50,host_thread,vsock reaper,0.00
+r6-busy-krun-halt50,host_threads_total,all,17.72
+# 2026-12-13 12:45:32 r6-idle-krun-halt0: battery 84%, lowpowermode 0, Now drawing from 'Battery Power'
+r6-idle-krun-halt0-fsevents,library,535,0.4
+r6-idle-krun-halt0-fsevents,other,212381,177.0
+r6-idle-krun-halt0-fsevents,max_per_s,760,
+r6-idle-krun-halt0,host_proc,fs-notify.sock,listen[36323],6.66
+r6-idle-krun-halt0,host_total,all,6.66
+r6-idle-krun-halt0,guest_total,all,3.67
+r6-idle-krun-halt0,guest_proc,containerd[1348],0.38
+r6-idle-krun-halt0,guest_proc,dockerd[1454],0.33
+r6-idle-krun-halt0,guest_proc,lima-guestagent[503],0.31
+r6-idle-krun-halt0,guest_proc,redis-server[2229],0.25
+r6-idle-krun-halt0,guest_proc,mysqld[2479],0.14
+r6-idle-krun-halt0,guest_proc,containerd-shim[2059],0.11
+r6-idle-krun-halt0,host_thread,vcpu,6.08
+r6-idle-krun-halt0,host_thread,vsock muxer,0.42
+r6-idle-krun-halt0,host_thread,unnamed,0.14
+r6-idle-krun-halt0,host_thread,block worker,0.01
+r6-idle-krun-halt0,host_thread,main,0.00
+r6-idle-krun-halt0,host_thread,fs worker,0.00
+r6-idle-krun-halt0,host_thread,vsock timesync,0.00
+r6-idle-krun-halt0,host_thread,virtio-net worker,0.00
+r6-idle-krun-halt0,host_thread,vsock reaper,0.00
+r6-idle-krun-halt0,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+r6-idle-krun-halt0,host_thread,vmm worker,0.00
+r6-idle-krun-halt0,host_thread,fs notify,0.00
+r6-idle-krun-halt0,host_threads_total,all,6.66
+# 2026-12-13 13:06:47 r6-idle-vmm: battery 81%, lowpowermode 0, Now drawing from 'Battery Power'
+r6-idle-vmm,host_proc,com.docker.backend services[19060],0.44
+r6-idle-vmm,host_proc,com.docker.build[19081],0.05
+r6-idle-vmm,host_proc,Docker Desktop[19084],0.13
+r6-idle-vmm,host_proc,com.docker.sailor[42170],10.78
+r6-idle-vmm,host_total,all,11.44
+r6-idle-vmm,host_thread,com.docker.sailor[42170]#18,1.08
+r6-idle-vmm,host_thread,com.docker.sailor[42170]#21,0.95
+r6-idle-vmm,host_thread,com.docker.sailor[42170]#24,0.94
+r6-idle-vmm,host_thread,com.docker.sailor[42170]#28,0.94
+r6-idle-vmm,host_thread,com.docker.sailor[42170]#20,0.93
+r6-idle-vmm,host_thread,com.docker.sailor[42170]#26,0.93
+r6-idle-vmm,guest_total,all,5.36
+r6-idle-vmm,guest_proc,dockerd[303],0.66
+r6-idle-vmm,guest_proc,containerd[276],0.50
+r6-idle-vmm,guest_proc,redis-server[8293],0.19
+r6-idle-vmm,guest_proc,initd-services[161],0.15
+r6-idle-vmm,guest_proc,mysqld[8462],0.12
+r6-idle-vmm,guest_proc,containerd-shim[1349],0.08
+# 2026-12-13 13:26:48 r6-busy-vmm: battery 80%, lowpowermode 0, Now drawing from 'Battery Power'
+r6-busy-vmm,host_proc,com.docker.backend services[19060],0.35
+r6-busy-vmm,host_proc,Docker Desktop[19084],0.08
+r6-busy-vmm,host_proc,com.docker.sailor[42170],8.30
+r6-busy-vmm,host_total,all,8.80
+r6-busy-vmm,host_thread,com.docker.sailor[42170]#18,0.84
+r6-busy-vmm,host_thread,com.docker.sailor[42170]#20,0.75
+r6-busy-vmm,host_thread,com.docker.sailor[42170]#23,0.75
+r6-busy-vmm,host_thread,com.docker.sailor[42170]#28,0.74
+r6-busy-vmm,host_thread,com.docker.sailor[42170]#19,0.74
+r6-busy-vmm,host_thread,com.docker.sailor[42170]#22,0.74
+r6-busy-vmm,guest_total,all,3.87
+r6-busy-vmm,guest_proc,dockerd[303],0.62
+r6-busy-vmm,guest_proc,containerd[276],0.49
+r6-busy-vmm,guest_proc,initd-services[161],0.13
+r6-busy-vmm,guest_proc,redis-server[8293],0.12
+r6-busy-vmm,guest_proc,mysqld[8462],0.09
+r6-busy-vmm,guest_proc,containerd-shim[8499],0.07

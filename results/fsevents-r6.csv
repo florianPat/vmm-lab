@@ -1,0 +1,237 @@
+# 2026-12-13 13:52:15 r6-normal: battery 69%, lowpowermode 0
+r6-normal,command_s,0,
+r6-normal,probe,295,0.079,0.120,0
+r6-normal,library,851,1.4
+r6-normal,other,6030979,10051.6
+r6-normal,max_per_s,10959,
+r6-normal,host_thread,vcpu,82.98
+r6-normal,host_thread,unnamed,8.50
+r6-normal,host_thread,fs worker,1.61
+r6-normal,host_thread,block worker,0.01
+r6-normal,host_thread,virtio-net worker,0.00
+r6-normal,host_thread,main,0.00
+r6-normal,host_thread,vsock muxer,0.00
+r6-normal,host_thread,vsock timesync,0.00
+r6-normal,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+r6-normal,host_thread,vmm worker,0.00
+r6-normal,host_thread,fs notify,0.00
+r6-normal,host_thread,vsock reaper,0.00
+r6-normal,host_threads_total,all,93.10
+# 2026-12-13 14:02:15 r6-ide-cache: battery 68%, lowpowermode 0
+r6-ide-cache,command_s,4,
+r6-ide-cache,probe,85,0.075,0.118,0
+r6-ide-cache,library,31502,175.0
+r6-ide-cache,other,1843781,10243.2
+r6-ide-cache,max_per_s,29849,
+r6-ide-cache,host_thread,vcpu,82.02
+r6-ide-cache,host_thread,unnamed,8.73
+r6-ide-cache,host_thread,fs worker,1.60
+r6-ide-cache,host_thread,block worker,0.01
+r6-ide-cache,host_thread,virtio-net worker,0.00
+r6-ide-cache,host_thread,main,0.00
+r6-ide-cache,host_thread,vsock muxer,0.00
+r6-ide-cache,host_thread,vsock timesync,0.00
+r6-ide-cache,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+r6-ide-cache,host_thread,vmm worker,0.00
+r6-ide-cache,host_thread,fs notify,0.00
+r6-ide-cache,host_thread,vsock reaper,0.00
+r6-ide-cache,host_threads_total,all,92.38
+# 2026-12-13 14:05:15 r6-install: battery 67%, lowpowermode 0
+r6-install,command_s,11,
+r6-install,probe,85,0.076,0.149,0
+r6-install,library,528,2.9
+r6-install,other,2044296,11357.2
+r6-install,max_per_s,25251,
+r6-install,host_thread,vcpu,69.53
+r6-install,host_thread,unnamed,8.54
+r6-install,host_thread,fs worker,1.38
+r6-install,host_thread,block worker,0.01
+r6-install,host_thread,virtio-net worker,0.00
+r6-install,host_thread,vsock muxer,0.00
+r6-install,host_thread,main,0.00
+r6-install,host_thread,vsock timesync,0.00
+r6-install,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+r6-install,host_thread,vmm worker,0.00
+r6-install,host_thread,fs notify,0.00
+r6-install,host_thread,vsock reaper,0.00
+r6-install,host_threads_total,all,79.47
+# 2026-12-13 14:08:15 r6-checkout: battery 67%, lowpowermode 0
+r6-checkout,command_s,2,
+r6-checkout,probe,55,0.074,0.172,0
+r6-checkout,library,199,1.7
+r6-checkout,other,1298876,10824.0
+r6-checkout,max_per_s,26053,
+r6-checkout,host_thread,vcpu,64.37
+r6-checkout,host_thread,unnamed,8.27
+r6-checkout,host_thread,fs worker,1.27
+r6-checkout,host_thread,block worker,0.02
+r6-checkout,host_thread,virtio-net worker,0.00
+r6-checkout,host_thread,main,0.00
+r6-checkout,host_thread,vsock muxer,0.00
+r6-checkout,host_thread,vsock timesync,0.00
+r6-checkout,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+r6-checkout,host_thread,vmm worker,0.00
+r6-checkout,host_thread,fs notify,0.00
+r6-checkout,host_thread,vsock reaper,0.00
+r6-checkout,host_threads_total,all,73.94
+# 2026-12-13 14:22:26 r6b-normal: battery 64%, lowpowermode 0
+r6b-normal,command_s,0,
+r6b-normal,probe,295,0.018,0.087,0
+r6b-normal,library,456,0.8
+r6b-normal,other,330,0.6
+r6b-normal,max_per_s,87,
+r6b-normal,host_thread,vcpu,87.69
+r6b-normal,host_thread,fs worker,2.06
+r6b-normal,host_thread,unnamed,0.02
+r6b-normal,host_thread,block worker,0.01
+r6b-normal,host_thread,virtio-net worker,0.01
+r6b-normal,host_thread,main,0.00
+r6b-normal,host_thread,vsock muxer,0.00
+r6b-normal,host_thread,vsock timesync,0.00
+r6b-normal,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+r6b-normal,host_thread,vmm worker,0.00
+r6b-normal,host_thread,fs notify,0.00
+r6b-normal,host_thread,vsock reaper,0.00
+r6b-normal,host_threads_total,all,89.80
+# 2026-12-13 14:32:37 r6b-ide-cache: battery 63%, lowpowermode 0
+r6b-ide-cache,command_s,3,
+r6b-ide-cache,probe,85,0.017,0.085,0
+r6b-ide-cache,library,40445,224.7
+r6b-ide-cache,other,98,0.5
+r6b-ide-cache,max_per_s,15987,
+r6b-ide-cache,host_thread,vcpu,84.19
+r6b-ide-cache,host_thread,fs worker,1.92
+r6b-ide-cache,host_thread,unnamed,0.19
+r6b-ide-cache,host_thread,block worker,0.02
+r6b-ide-cache,host_thread,virtio-net worker,0.01
+r6b-ide-cache,host_thread,main,0.00
+r6b-ide-cache,host_thread,vsock muxer,0.00
+r6b-ide-cache,host_thread,vsock timesync,0.00
+r6b-ide-cache,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+r6b-ide-cache,host_thread,vmm worker,0.00
+r6b-ide-cache,host_thread,fs notify,0.00
+r6b-ide-cache,host_thread,vsock reaper,0.00
+r6b-ide-cache,host_threads_total,all,86.34
+# 2026-12-13 14:35:47 r6b-install: battery 63%, lowpowermode 0
+r6b-install,command_s,10,
+r6b-install,probe,85,0.017,0.053,0
+r6b-install,library,37,0.2
+r6b-install,other,54303,301.7
+r6b-install,max_per_s,17363,
+r6b-install,host_thread,vcpu,96.80
+r6b-install,host_thread,fs worker,2.27
+r6b-install,host_thread,unnamed,0.14
+r6b-install,host_thread,block worker,0.02
+r6b-install,host_thread,virtio-net worker,0.01
+r6b-install,host_thread,main,0.00
+r6b-install,host_thread,vsock muxer,0.00
+r6b-install,host_thread,vsock timesync,0.00
+r6b-install,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+r6b-install,host_thread,vmm worker,0.00
+r6b-install,host_thread,fs notify,0.00
+r6b-install,host_thread,vsock reaper,0.00
+r6b-install,host_threads_total,all,99.25
+# 2026-12-13 14:38:57 r6b-checkout: battery 63%, lowpowermode 0
+r6b-checkout,command_s,2,
+r6b-checkout,probe,55,0.017,0.059,0
+r6b-checkout,library,68,0.6
+r6b-checkout,other,25338,211.2
+r6b-checkout,max_per_s,15011,
+r6b-checkout,host_thread,vcpu,97.69
+r6b-checkout,host_thread,fs worker,2.32
+r6b-checkout,host_thread,unnamed,0.12
+r6b-checkout,host_thread,block worker,0.02
+r6b-checkout,host_thread,virtio-net worker,0.01
+r6b-checkout,host_thread,main,0.00
+r6b-checkout,host_thread,vsock muxer,0.00
+r6b-checkout,host_thread,vsock timesync,0.00
+r6b-checkout,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+r6b-checkout,host_thread,vmm worker,0.00
+r6b-checkout,host_thread,fs notify,0.00
+r6b-checkout,host_thread,vsock reaper,0.00
+r6b-checkout,host_threads_total,all,100.17
+# 2026-12-13 14:41:48 r6b-idle-krun-halt50: battery 62%, lowpowermode 0
+r6b-idle-krun-halt50,library,722,0.6
+r6b-idle-krun-halt50,other,28,0.0
+r6b-idle-krun-halt50,max_per_s,60,
+r6b-idle-krun-halt50,host_proc,fs-notify.sock,listen[41053],10.48
+r6b-idle-krun-halt50,host_total,all,10.48
+r6b-idle-krun-halt50,guest_total,all,3.49
+r6b-idle-krun-halt50,guest_proc,lima-guestagent[503],0.49
+r6b-idle-krun-halt50,guest_proc,dockerd[1456],0.44
+r6b-idle-krun-halt50,guest_proc,containerd[1350],0.44
+r6b-idle-krun-halt50,guest_proc,redis-server[2241],0.23
+r6b-idle-krun-halt50,guest_proc,mysqld[2487],0.19
+r6b-idle-krun-halt50,guest_proc,containerd-shim[2066],0.10
+r6b-idle-krun-halt50,host_thread,vcpu,10.46
+r6b-idle-krun-halt50,host_thread,unnamed,0.01
+r6b-idle-krun-halt50,host_thread,block worker,0.01
+r6b-idle-krun-halt50,host_thread,fs worker,0.00
+r6b-idle-krun-halt50,host_thread,main,0.00
+r6b-idle-krun-halt50,host_thread,vsock muxer,0.00
+r6b-idle-krun-halt50,host_thread,virtio-net worker,0.00
+r6b-idle-krun-halt50,host_thread,vsock timesync,0.00
+r6b-idle-krun-halt50,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+r6b-idle-krun-halt50,host_thread,vmm worker,0.00
+r6b-idle-krun-halt50,host_thread,fs notify,0.00
+r6b-idle-krun-halt50,host_thread,vsock reaper,0.00
+r6b-idle-krun-halt50,host_threads_total,all,10.48
+# 2026-12-13 15:03:22 r6b-idle-krun-halt0: battery 61%, lowpowermode 0
+r6b-idle-krun-halt0,host_thread,vcpu,0.01
+r6b-idle-krun-halt0,host_thread,virtio-net worker,0.00
+r6b-idle-krun-halt0,host_thread,fs worker,0.00
+r6b-idle-krun-halt0,host_thread,main,0.00
+r6b-idle-krun-halt0,host_thread,unnamed,0.00
+r6b-idle-krun-halt0,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+r6b-idle-krun-halt0,host_thread,vmm worker,0.00
+r6b-idle-krun-halt0,host_thread,block worker,0.00
+r6b-idle-krun-halt0,host_thread,fs notify,0.00
+r6b-idle-krun-halt0,host_thread,vsock timesync,0.00
+r6b-idle-krun-halt0,host_thread,vsock muxer,0.00
+r6b-idle-krun-halt0,host_thread,vsock reaper,0.00
+r6b-idle-krun-halt0,host_threads_total,all,0.01
+r6b-idle-krun-halt0,library,430,0.4
+r6b-idle-krun-halt0,other,28,0.0
+r6b-idle-krun-halt0,max_per_s,45,
+# 2026-12-13 15:24:45 r6b-idle-vmm: battery 60%
+r6b-idle-vmm,host_proc,com.docker.backend services[19060],0.54
+r6b-idle-vmm,host_proc,com.docker.build[19081],0.05
+r6b-idle-vmm,host_proc,Docker Desktop[19084],0.15
+r6b-idle-vmm,host_proc,com.docker.sailor[42170],11.52
+r6b-idle-vmm,host_total,all,12.34
+r6b-idle-vmm,host_thread,com.docker.sailor[42170]#18,1.10
+r6b-idle-vmm,host_thread,com.docker.sailor[42170]#19,1.06
+r6b-idle-vmm,host_thread,com.docker.sailor[42170]#21,1.02
+r6b-idle-vmm,host_thread,com.docker.sailor[42170]#23,1.02
+r6b-idle-vmm,host_thread,com.docker.sailor[42170]#20,1.01
+r6b-idle-vmm,host_thread,com.docker.sailor[42170]#25,1.00
+r6b-idle-vmm,guest_total,all,5.61
+r6b-idle-vmm,guest_proc,dockerd[303],0.82
+r6b-idle-vmm,guest_proc,containerd[276],0.56
+r6b-idle-vmm,guest_proc,initd-services[161],0.20
+r6b-idle-vmm,guest_proc,redis-server[69729],0.17
+r6b-idle-vmm,guest_proc,mysqld[69925],0.12
+r6b-idle-vmm,guest_proc,containerd-shim[1349],0.10
+# 2026-12-13 15:46:43 r6c-idle-krun-halt0: battery 58%, lowpowermode 0
+r6c-idle-krun-halt0,host_proc,fs-notify.sock,listen[43954],6.38
+r6c-idle-krun-halt0,host_total,all,6.38
+r6c-idle-krun-halt0,guest_total,all,3.67
+r6c-idle-krun-halt0,guest_proc,lima-guestagent[501],0.46
+r6c-idle-krun-halt0,guest_proc,containerd[1336],0.39
+r6c-idle-krun-halt0,guest_proc,dockerd[1440],0.36
+r6c-idle-krun-halt0,guest_proc,redis-server[2215],0.19
+r6c-idle-krun-halt0,guest_proc,mysqld[2472],0.11
+r6c-idle-krun-halt0,guest_proc,containerd-shim[2042],0.11
+r6c-idle-krun-halt0,host_thread,vcpu,5.95
+r6c-idle-krun-halt0,host_thread,vsock muxer,0.42
+r6c-idle-krun-halt0,host_thread,block worker,0.01
+r6c-idle-krun-halt0,host_thread,unnamed,0.01
+r6c-idle-krun-halt0,host_thread,fs worker,0.00
+r6c-idle-krun-halt0,host_thread,main,0.00
+r6c-idle-krun-halt0,host_thread,vsock timesync,0.00
+r6c-idle-krun-halt0,host_thread,virtio-net worker,0.00
+r6c-idle-krun-halt0,host_thread,vsock reaper,0.00
+r6c-idle-krun-halt0,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+r6c-idle-krun-halt0,host_thread,vmm worker,0.00
+r6c-idle-krun-halt0,host_thread,fs notify,0.00
+r6c-idle-krun-halt0,host_threads_total,all,6.39

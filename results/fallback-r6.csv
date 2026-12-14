@@ -1,0 +1,22 @@
+# round6 timeout fallback, 2026-12-13 11:57:31, battery 100%, lowpower 0
+r6-agent-on,modify_file,0.074
+r6-agent-on,create_file,0.064
+r6-agent-on,create_in_dir,0.065
+r6-agent-on,delete_file,0.065
+r6-agent-on,create_dir,0.055
+r6-agent-on,rename_dir,0.060
+r6-agent-stopped,modify_file,1.022
+r6-agent-stopped,create_file,0.072
+r6-agent-stopped,create_in_dir,0.075
+r6-agent-stopped,delete_file,0.062
+r6-agent-stopped,create_dir,0.056
+r6-agent-stopped,rename_dir,0.054
+r6-agent-restarted,modify_file,0.081
+r6-agent-restarted,create_file,0.066
+r6-agent-restarted,create_in_dir,0.062
+r6-agent-restarted,delete_file,0.059
+r6-agent-restarted,create_dir,0.054
+r6-agent-restarted,rename_dir,0.055
+cached-before-disconnect modify visible after 47.8 s
+right after INC_EPOCH: newer
+agent restarted, after 1s: newer

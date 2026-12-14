@@ -1,0 +1,30 @@
+# 2026-12-14 02:46:39 load r8-load-vmm: battery 100%, AC Power, lowpowermode 0
+r8-load-vmm-idle,open_read_bind_20k,0.524
+r8-load-vmm-idle,open_read_bind_20k,0.507
+r8-load-vmm-idle,open_read_bind_20k,0.525
+r8-load-vmm-idle,getattr_p50_p90_us,3.5/4.0
+r8-load-vmm-idle,lookup_missing_p50_p90_us,4.9/5.5
+r8-load-vmm-idle,open_close_p50_p90_us,18.9/19.3
+# r8-load-vmm cores under load: 100 100 100 100 100 100 100 100 100 100 100 | E(cpu0-5) 600 P 500
+r8-load-vmm-load,open_read_bind_20k,0.739
+r8-load-vmm-load,open_read_bind_20k,0.704
+r8-load-vmm-load,open_read_bind_20k,0.751
+r8-load-vmm-load,getattr_p50_p90_us,4.1/10.4
+r8-load-vmm-load,lookup_missing_p50_p90_us,5.6/13.7
+r8-load-vmm-load,open_close_p50_p90_us,18.4/39.9
+# r8-load-vmm done: battery 100%, AC Power, lowpowermode 0
+# 2026-12-14 02:47:38 load r8-load-krun: battery 100%, AC Power, lowpowermode 0
+r8-load-krun-idle,open_read_bind_20k,0.088
+r8-load-krun-idle,open_read_bind_20k,0.087
+r8-load-krun-idle,open_read_bind_20k,0.117
+r8-load-krun-idle,getattr_p50_p90_us,2.6/2.8
+r8-load-krun-idle,lookup_missing_p50_p90_us,3.8/4.0
+r8-load-krun-idle,open_close_p50_p90_us,2.5/2.6
+# r8-load-krun cores under load: 100 100 100 100 100 100 100 100 100 100 100 | E(cpu0-5) 600 P 500
+r8-load-krun-load,open_read_bind_20k,0.121
+r8-load-krun-load,open_read_bind_20k,0.111
+r8-load-krun-load,open_read_bind_20k,0.117
+r8-load-krun-load,getattr_p50_p90_us,4.0/5.8
+r8-load-krun-load,lookup_missing_p50_p90_us,4.0/8.7
+r8-load-krun-load,open_close_p50_p90_us,5.1/5.3
+# r8-load-krun done: battery 100%, AC Power, lowpowermode 0

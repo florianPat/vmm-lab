@@ -1,0 +1,12 @@
+run,ok,host_services_err,degraded,seconds
+1,0,?,2,99
+2,0,?,2,10
+3,0,?,2,40
+4,0,?,2,39
+5,0,?,2,39
+6,0,?,2,40
+7,0,?,2,40
+8,0,?,2,40
+9,0,?,2,40
+10,0,?,2,40
+# host_services_err not counted (pattern bug); ha.stderr.log checked by hand in two of the runs: ln ... No such file or directory

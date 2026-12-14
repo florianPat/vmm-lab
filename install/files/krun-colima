@@ -1,0 +1,9 @@
+#!/bin/bash
+# The lab Colima with its own home, so Homebrew Colima and its profiles stay untouched.
+set -euo pipefail
+prefix=$(cd "$(dirname "$0")/.." && pwd)
+export COLIMA_HOME=$prefix/home
+# Colima falls back to ~/.colima when COLIMA_HOME does not exist.
+mkdir -p "$COLIMA_HOME"
+export PATH=$prefix/libexec:$prefix/lima/bin:$PATH
+exec "$prefix/libexec/colima" "$@"

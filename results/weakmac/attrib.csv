@@ -1,0 +1,16 @@
+wm-attr-halt50-poll50,open_read_bind_20k,0.955
+wm-attr-halt50-poll50,lat_p50/p90,getattr 20.8/22.0 open_close 21.8/22.9 
+wm-attr-halt50-poll50,load_open_read_bind_20k,117.050
+wm-attr-halt50-poll50,load_lat_p50/p90,getattr 10288.1/11211.9 open_close 23.8/21362.2 
+wm-attr-halt0-poll50,open_read_bind_20k,0.849
+wm-attr-halt0-poll50,lat_p50/p90,getattr 20.5/21.2 open_close 22.1/23.0 
+wm-attr-halt0-poll50,load_open_read_bind_20k,46.481
+wm-attr-halt0-poll50,load_lat_p50/p90,getattr 1254.3/1869.2 open_close 2167.7/3374.3 
+wm-attr-halt50-poll0,open_read_bind_20k,8.032
+wm-attr-halt50-poll0,lat_p50/p90,getattr 195.7/285.7 open_close 38.5/55.5 
+wm-attr-halt50-poll0,load_open_read_bind_20k,timeout_300
+wm-attr-halt50-poll0,load_lat_p50/p90,timeout_300
+wm-attr-halt0-poll0,open_read_bind_20k,8.183
+wm-attr-halt0-poll0,lat_p50/p90,getattr 197.6/230.8 open_close 359.7/385.8 
+wm-attr-halt0-poll0,load_open_read_bind_20k,51.094
+wm-attr-halt0-poll0,load_lat_p50/p90,getattr 1345.8/1930.5 open_close 2407.0/4745.8 

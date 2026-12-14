@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Lab wrapper around Homebrew krunkit, put first in PATH by restart-krun.sh when KRUN_FS_NOTIFY=1: adds a
+# vsock port (1030) through which the guest agent reaches libkrun's host change notifications.
+# macOS strips DYLD_* from the environment of /usr/bin/env and bash, so the lab library comes in KRUN_LAB_LIB.
+set -euo pipefail
+[[ -n ${KRUN_LAB_LIB:-} ]] && export DYLD_LIBRARY_PATH=$KRUN_LAB_LIB
+args=("$@")
+for a in "$@"; do
+  [[ $a == unix://*/krunkit-restful.sock ]] && inst=$(dirname "${a#unix://}")
+done
+if [[ -n ${inst:-} ]]; then
+  export KRUN_FS_NOTIFY_SOCKET=$inst/fs-notify.sock
+  args+=(--device "virtio-vsock,port=1030,socketURL=$KRUN_FS_NOTIFY_SOCKET,listen")
+fi
+# KRUN_LAB_ECORE=1: darwin background (efficiency cores only) without the disk I/O throttling that comes with it.
+pre=(); [[ ${KRUN_LAB_ECORE:-} == 1 ]] && pre=(taskpolicy -b -g default)
+exec ${pre[@]+"${pre[@]}"} /opt/homebrew/bin/krunkit "${args[@]}"

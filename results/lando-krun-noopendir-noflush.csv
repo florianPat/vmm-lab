@@ -1,0 +1,10 @@
+krun-noopendir-noflush,lando_start,5.22
+krun-noopendir-noflush,typo3_cache_flush,6.59
+krun-noopendir-noflush,fe_first_after_flush,1.472649
+krun-noopendir-noflush,fe_warm_median10,0.061450
+krun-noopendir-noflush,be_median10,0.978438
+krun-noopendir-noflush,symfony_cache_clear,9.58
+krun-noopendir-noflush,api_first_after_clear,1.076455
+krun-noopendir-noflush,api_warm_median20,0.091508
+krun-noopendir-noflush,composer_dump_autoload_cms,7.14
+krun-noopendir-noflush,typo3_list,1.22

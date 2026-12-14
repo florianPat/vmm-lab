@@ -1,0 +1,10 @@
+brew-libkrun-hwe70-guestpoll50,lando_start,5.45
+brew-libkrun-hwe70-guestpoll50,typo3_cache_flush,12.52
+brew-libkrun-hwe70-guestpoll50,fe_first_after_flush,2.271156
+brew-libkrun-hwe70-guestpoll50,fe_warm_median10,0.153643
+brew-libkrun-hwe70-guestpoll50,be_median10,1.287360
+brew-libkrun-hwe70-guestpoll50,symfony_cache_clear,15.77
+brew-libkrun-hwe70-guestpoll50,api_first_after_clear,2.480918
+brew-libkrun-hwe70-guestpoll50,api_warm_median20,0.818925
+brew-libkrun-hwe70-guestpoll50,composer_dump_autoload_cms,12.87
+brew-libkrun-hwe70-guestpoll50,typo3_list,1.48

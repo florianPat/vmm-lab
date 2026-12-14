@@ -1,0 +1,258 @@
+#!/bin/bash
+# Usage: sudo provision.sh <kernel release>, run inside the Colima guest by install.sh. Idempotent.
+# Ends with "result kernel=<release> reboot=<0|1>".
+set -euo pipefail
+src=$(cd "$(dirname "$0")" && pwd)
+kernel=$1
+export DEBIAN_FRONTEND=noninteractive
+
+installed() { [[ $(dpkg-query -W -f '${Status}' "$1" 2>/dev/null) == *' ok installed' ]]; }
+
+missing=()
+for p in dkms "linux-image-$kernel" "linux-modules-$kernel" "linux-headers-$kernel"; do
+  installed "$p" || missing+=("$p")
+done
+if ((${#missing[@]})); then
+  apt-get update -q
+  if apt-cache show "linux-image-$kernel" >/dev/null 2>&1; then
+    apt-get install -y -q "${missing[@]}"
+  else
+    # shortcut: assumes noble's HWE meta still points to a 7.0 kernel; prepare-source.sh fails on anything else.
+    echo "linux-image-$kernel is not in the archive any more, installing the current HWE kernel instead" >&2
+    apt-get install -y -q dkms linux-generic-hwe-24.04
+    kernel=$(find /boot -name 'vmlinuz-7.0.*-generic' | sed 's|.*/vmlinuz-||' | sort -V | tail -1)
+  fi
+fi
+test -e "/boot/vmlinuz-$kernel"
+
+dst=/usr/src/virtiofs-poll-1
+if ! diff -rq "$src/virtiofs-poll" "$dst" >/dev/null 2>&1; then
+  dkms remove virtiofs-poll/1 --all >/dev/null 2>&1 || true
+  rm -rf "$dst"
+  cp -r "$src/virtiofs-poll" "$dst"
+fi
+if [[ $(dkms status -m virtiofs-poll -v 1 -k "$kernel") != *installed* ]]; then
+  dkms install virtiofs-poll/1 -k "$kernel"
+fi
+
+echo 'options virtiofs poll_us=50' >/etc/modprobe.d/virtiofs-poll.conf
+
+if ! cmp -s "$src/notify-agent/krun-notify-agent" /usr/local/bin/krun-notify-agent ||
+   ! cmp -s "$src/notify-agent/krun-notify-agent.service" /etc/systemd/system/krun-notify-agent.service; then
+  install -m 0755 "$src/notify-agent/krun-notify-agent" /usr/local/bin/krun-notify-agent
+  install -m 0644 "$src/notify-agent/krun-notify-agent.service" /etc/systemd/system/krun-notify-agent.service
+  systemctl daemon-reload
+  systemctl enable krun-notify-agent
+  systemctl restart krun-notify-agent
+fi
+
+# krun-files (Mac side): Samba shares Docker volumes and container files on the VM's loopback only; Lima forwards
+# the port to 127.0.0.1 on the Mac. The krunfiles user gets its password from krun-files mount.
+put() { # <mode> <dst>, content on stdin; returns 0 if the file changed
+  local tmp
+  tmp=$(mktemp)
+  cat >"$tmp"
+  if cmp -s "$tmp" "$2"; then rm -f "$tmp"; return 1; fi
+  install -m "$1" "$tmp" "$2" && rm -f "$tmp"
+}
+if ! installed samba; then
+  apt-get update -q
+  # policy-rc.d keeps the package's smbd (all interfaces, port 445) from starting before our smb.conf is in place.
+  printf '#!/bin/sh\nexit 101\n' >/usr/sbin/policy-rc.d && chmod 0755 /usr/sbin/policy-rc.d
+  apt-get install -y -q --no-install-recommends samba samba-vfs-modules || { rm -f /usr/sbin/policy-rc.d; exit 1; }
+  rm -f /usr/sbin/policy-rc.d
+fi
+id krunfiles >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin krunfiles
+port=$((44500 + $(hostname | cksum | cut -d' ' -f1) % 500))
+smb=0
+put 0644 /etc/samba/smb.conf <<EOF && smb=1
+# Written by krun-lab provision.sh
+[global]
+  server role = standalone server
+  interfaces = 127.0.0.1
+  bind interfaces only = yes
+  smb ports = $port
+  disable netbios = yes
+  server min protocol = SMB3
+  map to guest = never
+  passdb backend = tdbsam
+  load printers = no
+  printing = bsd
+  printcap name = /dev/null
+  disable spoolss = yes
+  logging = systemd
+  log level = 1
+  unix extensions = no
+  valid users = krunfiles
+  force user = root
+  vfs objects = catia fruit streams_xattr
+  fruit:metadata = stream
+  fruit:nfs_aces = no
+  fruit:posix_rename = yes
+  fruit:wipe_intentionally_left_blank_rfork = yes
+  fruit:delete_empty_adfiles = yes
+  veto files = /.DS_Store/
+  delete veto files = yes
+
+[volumes]
+  path = /run/krun-files/volumes
+  read only = no
+  inherit owner = unix only
+  inherit permissions = yes
+  map archive = no
+
+[containers]
+  path = /run/krun-files/containers
+  read only = yes
+  wide links = yes
+  # Endless files (/dev/zero, /proc/kcore) and loops (/proc/self) would hang Finder previews and IDE indexers.
+  veto files = /.DS_Store/proc/sys/dev/
+EOF
+put 0755 /usr/local/sbin/krun-files-refresh <<'EOF' && smb=1
+#!/bin/bash
+# Usage: krun-files-refresh [--watch]
+# Lays out what Samba shares for krun-files on the Mac: /run/krun-files/volumes/<name> bind mounts of Docker volume
+# data, /run/krun-files/containers/<name> symlinks to /proc/<pid>/root of running containers. --watch: again on
+# every Docker container or volume event.
+set -uo pipefail
+root=/run/krun-files
+if ! mountpoint -q "$root"; then
+  mkdir -p "$root"
+  mount -t tmpfs -o mode=0755,size=4m krun-files "$root"
+  mount --make-private "$root"
+fi
+mkdir -p "$root/volumes" "$root/containers"
+
+refresh() {
+  local d name pid
+  declare -A vol=() ctr=()
+  for d in /var/lib/docker/volumes/*/_data; do
+    [[ -d $d ]] || continue
+    name=${d%/_data}
+    vol[${name##*/}]=$d
+  done
+  # Bind mounts, so that Samba can share volumes without following symlinks out of the share.
+  for d in "$root"/volumes/*; do
+    [[ -e $d || -L $d ]] || continue
+    name=${d##*/}
+    if [[ ${vol[$name]:-} ]] && mountpoint -q "$d"; then
+      unset "vol[$name]"
+      continue
+    fi
+    umount -l "$d" 2>/dev/null
+    rmdir "$d" 2>/dev/null
+  done
+  for name in "${!vol[@]}"; do
+    mkdir -p "$root/volumes/$name" && mount --bind "${vol[$name]}" "$root/volumes/$name"
+  done
+
+  # The containerd image store mounts a container's root file system only in the container's mount namespace.
+  while read -r name pid; do
+    [[ $name && $pid != 0 ]] && ctr[${name#/}]=/proc/$pid/root
+  done < <(docker ps -q | xargs -r docker inspect -f '{{.Name}} {{.State.Pid}}' 2>/dev/null)
+  for d in "$root"/containers/*; do
+    [[ -L $d ]] || continue
+    name=${d##*/}
+    [[ $(readlink "$d") == "${ctr[$name]:-}" ]] && { unset "ctr[$name]"; continue; }
+    rm -f "$d"
+  done
+  for name in "${!ctr[@]}"; do
+    ln -sfn "${ctr[$name]}" "$root/containers/$name"
+  done
+}
+
+refresh
+[[ ${1:-} == --watch ]] || exit 0
+docker events --format '{{.Type}}' --filter type=container --filter type=volume \
+  --filter event=start --filter event=die --filter event=rename --filter event=create --filter event=destroy |
+  while read -r _; do refresh; done
+EOF
+put 0644 /etc/systemd/system/krun-files.service <<'EOF' && smb=1
+[Unit]
+Description=krun-files: Docker volumes and container files for Samba
+After=docker.service
+Wants=docker.service
+
+[Service]
+ExecStart=/usr/local/sbin/krun-files-refresh --watch
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+if ((smb)); then
+  systemctl daemon-reload
+  systemctl disable --now nmbd samba-ad-dc >/dev/null 2>&1 || true
+  systemctl enable krun-files smbd >/dev/null 2>&1
+  systemctl restart krun-files smbd
+fi
+
+grub=0
+if ! grep -q '^GRUB_CMDLINE_LINUX=".*apparmor=0' /etc/default/grub; then
+  sed -i -E 's/^GRUB_CMDLINE_LINUX="(.*)"$/GRUB_CMDLINE_LINUX="\1 apparmor=0"/' /etc/default/grub
+  grub=1
+fi
+default="GRUB_DEFAULT=\"Advanced options for Ubuntu>Ubuntu, with Linux $kernel\""
+if [[ $(cat /etc/default/grub.d/99-krun-lab-kernel.cfg 2>/dev/null) != "$default" ]]; then
+  echo "$default" >/etc/default/grub.d/99-krun-lab-kernel.cfg
+  grub=1
+fi
+((grub)) && update-grub 2>&1 | tail -1
+
+reboot=0
+[[ $(uname -r) == "$kernel" ]] || reboot=1
+grep -qw 'apparmor=0' /proc/cmdline || reboot=1
+[[ $(cat /sys/module/virtiofs/parameters/poll_us 2>/dev/null) == 50 ]] || reboot=1
+# A rebuilt module (new bundle) is only loaded at the next boot.
+[[ $(modinfo -k "$kernel" -F srcversion virtiofs 2>/dev/null) == "$(cat /sys/module/virtiofs/srcversion 2>/dev/null)" ]] || reboot=1
+
+# Disk space: the cloud image's 6.x kernel goes once the tested kernel runs, the journal is capped, the data disk
+# (which Lima mounts without discard) is trimmed daily instead of weekly, apt's package cache is dropped.
+if [[ $(uname -r) == "$kernel" ]]; then
+  old=$(dpkg-query -W -f '${Package} ${Status}\n' linux-image-virtual linux-headers-virtual 'linux-image-6.*' \
+    'linux-modules-6.*' 'linux-modules-extra-6.*' 'linux-headers-6.*' 2>/dev/null | awk '/ installed$/ { print $1 }' || true)
+  if [[ -n $old ]]; then apt-get purge -y -q $old >/dev/null; fi
+fi
+mkdir -p /etc/systemd/journald.conf.d /etc/systemd/system/fstrim.timer.d
+if printf '[Journal]\nSystemMaxUse=200M\n' | put 0644 /etc/systemd/journald.conf.d/krun-lab.conf; then
+  systemctl restart systemd-journald
+  journalctl --vacuum-size=200M >/dev/null 2>&1
+fi
+if printf '[Timer]\nOnCalendar=\nOnCalendar=daily\n' | put 0644 /etc/systemd/system/fstrim.timer.d/krun-lab.conf; then
+  systemctl daemon-reload
+fi
+apt-get clean
+
+# Memory back to the Mac: the krunkit wrapper turns on libkrun's replace mode for free page reports; this timer
+# makes page cache free when the VM has been idle for minutes, so the guest reports it.
+put 0755 /usr/local/sbin/krun-mem-trim <<'EOF' || true
+#!/bin/bash
+# Reclaims page cache above 512 MiB when the 5-minute load average is below 0.5. Busy VMs keep their cache.
+read -r _ load5 _ </proc/loadavg
+[[ $load5 =~ ^0\.[0-4] ]] || exit 0
+cache=$(awk '/^(Buffers|Cached):/ { s += $2 } END { print s }' /proc/meminfo)
+((cache > 524288)) || exit 0
+echo "$((cache - 524288))K" >/sys/fs/cgroup/memory.reclaim 2>/dev/null || true
+EOF
+put 0644 /etc/systemd/system/krun-mem-trim.service <<'EOF' || true
+[Unit]
+Description=krun-lab: give idle page cache back to the Mac
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/krun-mem-trim
+EOF
+if put 0644 /etc/systemd/system/krun-mem-trim.timer <<'EOF'; then
+[Unit]
+Description=krun-lab: give idle page cache back to the Mac
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=5min
+AccuracySec=1min
+[Install]
+WantedBy=timers.target
+EOF
+  systemctl daemon-reload
+fi
+systemctl enable --now krun-mem-trim.timer >/dev/null 2>&1
+echo "result kernel=$kernel reboot=$reboot"

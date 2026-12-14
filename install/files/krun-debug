@@ -1,0 +1,33 @@
+#!/bin/bash
+# Opens a tool shell inside a running container's process and network namespaces, also for images without a shell.
+set -euo pipefail
+
+profile=krun image=nicolaka/netshoot:v0.13
+usage() {
+  cat <<EOF
+usage: krun-debug [-p PROFILE] [--image IMAGE] CONTAINER [COMMAND...]
+Starts IMAGE (default $image: curl, dig, tcpdump, strace, ...) next to CONTAINER, sharing its processes and
+network. The container's own files are under /proc/1/root. Nothing is installed into the container.
+EOF
+}
+while (($#)); do
+  case $1 in
+    -p) profile=$2; shift ;;
+    --image) image=$2; shift ;;
+    -h|--help) usage; exit 0 ;;
+    -*) usage >&2; exit 2 ;;
+    *) break ;;
+  esac
+  shift
+done
+(($#)) || { usage >&2; exit 2; }
+target=$1; shift
+d() { docker --context "colima-$profile" "$@"; }
+
+[[ $(d inspect -f '{{.State.Running}}' "$target" 2>/dev/null) == true ]] ||
+  { echo "krun-debug: '$target' is not a running container on profile $profile" >&2; exit 1; }
+(($#)) || set -- sh -c 'echo "in $0: processes and network shared, files under /proc/1/root"; cd /proc/1/root && exec zsh 2>/dev/null || exec sh' "$target"
+tty=-i
+[[ -t 0 && -t 1 ]] && tty=-it
+exec docker --context "colima-$profile" run --rm $tty --pid "container:$target" --network "container:$target" \
+  --cap-add SYS_PTRACE --cap-add NET_ADMIN --cap-add NET_RAW "$image" "$@"

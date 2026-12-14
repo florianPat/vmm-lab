@@ -1,0 +1,16 @@
+r10-ecore-alone,getattr_p50,123.3
+r10-ecore-alone,getattr_p90,425.9
+r10-ecore-alone,lookup_missing_p50,230.8
+r10-ecore-alone,lookup_missing_p90,460.1
+r10-ecore-alone,open_close_p50,312.3
+r10-ecore-alone,open_close_p90,811.5
+r10-ecore-alone,open_read_bind_20k,18.682
+r10-ecore-alone,find_warm,56.23
+r10-ecore-load,getattr_p50,8669.1
+r10-ecore-load,getattr_p90,15505.0
+r10-ecore-load,lookup_missing_p50,8701.3
+r10-ecore-load,lookup_missing_p90,16016.4
+r10-ecore-load,open_close_p50,12022.8
+r10-ecore-load,open_close_p90,21587.4
+r10-ecore-load,open_read_bind_20k,316.200
+r10-bgpin-alone,open_read_bind_20k,0.618

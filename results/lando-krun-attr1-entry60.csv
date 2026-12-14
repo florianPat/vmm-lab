@@ -1,0 +1,10 @@
+krun-attr1-entry60,lando_start,6.71
+krun-attr1-entry60,typo3_cache_flush,6.95
+krun-attr1-entry60,fe_first_after_flush,1.559798
+krun-attr1-entry60,fe_warm_median10,0.074970
+krun-attr1-entry60,be_median10,1.006914
+krun-attr1-entry60,symfony_cache_clear,10.65
+krun-attr1-entry60,api_first_after_clear,1.593184
+krun-attr1-entry60,api_warm_median20,0.189534
+krun-attr1-entry60,composer_dump_autoload_cms,7.93
+krun-attr1-entry60,typo3_list,1.20

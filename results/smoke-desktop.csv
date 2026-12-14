@@ -1,0 +1,10 @@
+desktop-linux,container_start_x10,1,2.733
+desktop-linux,find_stat_cold,1,4.642
+desktop-linux,find_stat_warm,1,4.873
+desktop-linux,grep_php_cold,1,2.401
+desktop-linux,grep_php_warm,1,1.817
+desktop-linux,write_small_files,1,1.140
+desktop-linux,delete_small_files,1,0.604
+desktop-linux,fio_bind_randrw,1,1.942
+desktop-linux,fio_bind_seqread,1,2.020
+desktop-linux,fio_container_randrw,1,1.909

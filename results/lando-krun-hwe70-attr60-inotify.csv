@@ -1,0 +1,10 @@
+krun-hwe70-attr60-inotify,lando_start,5.15
+krun-hwe70-attr60-inotify,typo3_cache_flush,5.60
+krun-hwe70-attr60-inotify,fe_first_after_flush,1.225930
+krun-hwe70-attr60-inotify,fe_warm_median10,0.054660
+krun-hwe70-attr60-inotify,be_median10,0.904126
+krun-hwe70-attr60-inotify,symfony_cache_clear,9.11
+krun-hwe70-attr60-inotify,api_first_after_clear,0.946029
+krun-hwe70-attr60-inotify,api_warm_median20,0.070966
+krun-hwe70-attr60-inotify,composer_dump_autoload_cms,7.07
+krun-hwe70-attr60-inotify,typo3_list,1.07

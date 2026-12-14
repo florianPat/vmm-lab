@@ -1,0 +1,86 @@
+# 2026-12-13 16:26:11 wm-idle-vmm: battery 56%, lowpowermode 0, Battery Power
+wm-idle-vmm,host_proc,com.docker.backend[45474],0.06
+wm-idle-vmm,host_proc,com.docker.backend services[45475],1.92
+wm-idle-vmm,host_proc,com.docker.sailor[45498],15.96
+wm-idle-vmm,host_proc,Docker Desktop[45499],0.25
+wm-idle-vmm,host_total,all,18.27
+wm-idle-vmm,host_thread,com.docker.sailor[45498]#19,3.88
+wm-idle-vmm,host_thread,com.docker.sailor[45498]#18,3.88
+wm-idle-vmm,host_thread,com.docker.sailor[45498]#20,3.85
+wm-idle-vmm,host_thread,com.docker.sailor[45498]#21,3.82
+wm-idle-vmm,host_thread,com.docker.backend services[45475]#17,0.29
+wm-idle-vmm,host_thread,com.docker.sailor[45498]#35,0.25
+wm-idle-vmm,guest_total,all,13.26
+wm-idle-vmm,guest_proc,dockerd[236],2.28
+wm-idle-vmm,guest_proc,containerd[218],2.02
+wm-idle-vmm,guest_proc,initd-services[112],0.27
+wm-idle-vmm,guest_proc,containerd-shim[1686],0.19
+wm-idle-vmm,guest_proc,containerd-shim[1802],0.18
+wm-idle-vmm,guest_proc,containerd-shim[1301],0.18
+wm-idle-vmm,top_energy_impact_avg,18.4
+wm-idle-vmm,top_cpu_avg,18.4
+# end wm-idle-vmm: battery 56%, lowpowermode 0, Battery Power
+# 2026-12-13 17:04:31 wm-idle-krun-full: battery 54%, lowpowermode 0, Battery Power
+wm-idle-krun-full,host_proc,fs-notify.sock,listen[50776],12.97
+wm-idle-krun-full,host_total,all,12.97
+wm-idle-krun-full,host_thread,fs-notify.sock,listen[50776]#14,3.32
+wm-idle-krun-full,host_thread,fs-notify.sock,listen[50776]#16,3.22
+wm-idle-krun-full,host_thread,fs-notify.sock,listen[50776]#15,3.22
+wm-idle-krun-full,host_thread,fs-notify.sock,listen[50776]#17,3.19
+wm-idle-krun-full,host_thread,fs-notify.sock,listen[50776]#20,0.01
+wm-idle-krun-full,host_thread,fs-notify.sock,listen[50776]#0,0.00
+wm-idle-krun-full,guest_total,all,8.30
+wm-idle-krun-full,guest_proc,dockerd[1358],0.88
+wm-idle-krun-full,guest_proc,containerd[1255],0.74
+wm-idle-krun-full,guest_proc,lima-guestagent[430],0.65
+wm-idle-krun-full,guest_proc,containerd-shim[1915],0.25
+wm-idle-krun-full,guest_proc,containerd-shim[2108],0.24
+wm-idle-krun-full,guest_proc,containerd-shim[2683],0.23
+wm-idle-krun-full,host_thread,vcpu,12.98
+wm-idle-krun-full,host_thread,block worker,0.01
+wm-idle-krun-full,host_thread,unnamed,0.00
+wm-idle-krun-full,host_thread,main,0.00
+wm-idle-krun-full,host_thread,fs worker,0.00
+wm-idle-krun-full,host_thread,vsock muxer,0.00
+wm-idle-krun-full,host_thread,virtio-net worker,0.00
+wm-idle-krun-full,host_thread,vsock timesync,0.00
+wm-idle-krun-full,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+wm-idle-krun-full,host_thread,vmm worker,0.00
+wm-idle-krun-full,host_thread,fs notify,0.00
+wm-idle-krun-full,host_thread,vsock reaper,0.00
+wm-idle-krun-full,host_threads_total,all,13.00
+wm-idle-krun-full,top_energy_impact_avg,13.0
+wm-idle-krun-full,top_cpu_avg,13.0
+# end wm-idle-krun-full: battery 53%, lowpowermode 0, Battery Power
+# 2026-12-13 20:22:26 wm-idle-krun-nopoll: battery 37%, lowpowermode 0, Battery Power
+wm-idle-krun-nopoll,host_proc,fs-notify.sock,listen[63845],8.02
+wm-idle-krun-nopoll,host_total,all,8.02
+wm-idle-krun-nopoll,host_thread,fs-notify.sock,listen[63845]#17,2.00
+wm-idle-krun-nopoll,host_thread,fs-notify.sock,listen[63845]#14,2.00
+wm-idle-krun-nopoll,host_thread,fs-notify.sock,listen[63845]#15,2.00
+wm-idle-krun-nopoll,host_thread,fs-notify.sock,listen[63845]#16,1.98
+wm-idle-krun-nopoll,host_thread,fs-notify.sock,listen[63845]#20,0.01
+wm-idle-krun-nopoll,host_thread,fs-notify.sock,listen[63845]#25,0.01
+wm-idle-krun-nopoll,guest_total,all,7.15
+wm-idle-krun-nopoll,guest_proc,lima-guestagent[431],0.56
+wm-idle-krun-nopoll,guest_proc,dockerd[1366],0.55
+wm-idle-krun-nopoll,guest_proc,containerd[1263],0.49
+wm-idle-krun-nopoll,guest_proc,containerd-shim[2116],0.19
+wm-idle-krun-nopoll,guest_proc,containerd-shim[2692],0.18
+wm-idle-krun-nopoll,guest_proc,containerd-shim[1938],0.17
+wm-idle-krun-nopoll,host_thread,vcpu,7.99
+wm-idle-krun-nopoll,host_thread,block worker,0.01
+wm-idle-krun-nopoll,host_thread,unnamed,0.01
+wm-idle-krun-nopoll,host_thread,main,0.00
+wm-idle-krun-nopoll,host_thread,fs worker,0.00
+wm-idle-krun-nopoll,host_thread,vsock muxer,0.00
+wm-idle-krun-nopoll,host_thread,virtio-net worker,0.00
+wm-idle-krun-nopoll,host_thread,vsock timesync,0.00
+wm-idle-krun-nopoll,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+wm-idle-krun-nopoll,host_thread,vmm worker,0.00
+wm-idle-krun-nopoll,host_thread,fs notify,0.00
+wm-idle-krun-nopoll,host_thread,vsock reaper,0.00
+wm-idle-krun-nopoll,host_threads_total,all,8.02
+wm-idle-krun-nopoll,top_energy_impact_avg,8.1
+wm-idle-krun-nopoll,top_cpu_avg,8.0
+# end wm-idle-krun-nopoll: battery 36%, lowpowermode 0, Battery Power

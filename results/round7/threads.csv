@@ -1,0 +1,9 @@
+r7-load-krun-idle,fc_vcpu,11,11.5,68,3.03,1.48,31,31
+r7-load-krun-idle,fs worker,4,3.6,100,3.69,2.10,31,31
+r7-load-krun-idle,block worker,3,0.2,68,2.47,2.03,31,31
+r7-load-krun-idle,virtio-net worker,1,0.0,84,3.13,2.45,31,31
+r7-load-krun-idle,main,1,0.0,2,0.70,0.85,31,31
+r7-load-krun-load,fc_vcpu,11,11.3,32,3.58,2.64,31,31
+r7-load-krun-load,fs worker,4,4.6,73,3.58,2.64,31,31
+r7-load-krun-load,block worker,3,0.3,0,3.58,2.64,31,31
+r7-load-krun-load,virtio-net worker,1,0.0,0,3.58,2.64,31,31

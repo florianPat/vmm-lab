@@ -1,0 +1,86 @@
+wm-vmm-1,footprint,com.docker.backend[45474],36 MB,rss_kb 105984
+wm-vmm-1,footprint,com.docker.backend[45475],89 MB,rss_kb 229744
+wm-vmm-1,footprint,com.docker.backend[45476],34 MB,rss_kb 103456
+wm-vmm-1,footprint,com.docker.build[45497],21 MB,rss_kb  45408
+wm-vmm-1,footprint,Docker[45498],152 MB,rss_kb 1907072
+wm-vmm-1,footprint,Docker Docker Desktop[45499],68 MB,rss_kb 216496
+wm-vmm-1,footprint,Docker Docker Desktop Docker Desktop Helper[45506],11 MB,rss_kb  57888
+wm-vmm-1,footprint,Docker Docker Desktop Docker Desktop Helper[45508],6673 KB,rss_kb  46608
+wm-vmm-1,footprint,Docker Docker Desktop Helper Docker Desktop Helper (Renderer)[45510],12 MB,rss_kb  64816
+wm-vmm-1,power,battery 57%, lowpowermode 0, Battery Power
+wm-vmm-2,footprint,com.docker.backend[45474],36 MB,rss_kb 106000
+wm-vmm-2,footprint,com.docker.backend[45475],90 MB,rss_kb 229984
+wm-vmm-2,footprint,com.docker.backend[45476],34 MB,rss_kb 103456
+wm-vmm-2,footprint,com.docker.build[45497],20 MB,rss_kb  45424
+wm-vmm-2,footprint,com.docker.sailor[45498],88 MB,rss_kb 1937712
+wm-vmm-2,footprint,Docker Desktop[45499],66 MB,rss_kb 214880
+wm-vmm-2,footprint,Docker Desktop Helper[45506],11 MB,rss_kb  57888
+wm-vmm-2,footprint,Docker Desktop Helper[45508],6673 KB,rss_kb  46608
+wm-vmm-2,footprint,Docker Desktop Helper (Renderer)[45510],12 MB,rss_kb  64816
+wm-vmm-2,host_mem,
+wm-vmm-2,power,battery 56%, lowpowermode 0, Battery Power
+wm-vmm-3,footprint,com.docker.backend[45474],36 MB,rss_kb 106000
+wm-vmm-3,footprint,com.docker.backend[45475],98 MB,rss_kb 230096
+wm-vmm-3,footprint,com.docker.backend[45476],34 MB,rss_kb 103456
+wm-vmm-3,footprint,com.docker.build[45497],20 MB,rss_kb  45424
+wm-vmm-3,footprint,com.docker.sailor[45498],138 MB,rss_kb 1986624
+wm-vmm-3,footprint,Docker Desktop[45499],68 MB,rss_kb 216672
+wm-vmm-3,footprint,Docker Desktop Helper[45506],11 MB,rss_kb  57888
+wm-vmm-3,footprint,Docker Desktop Helper[45508],6673 KB,rss_kb  46608
+wm-vmm-3,footprint,Docker Desktop Helper (Renderer)[45510],12 MB,rss_kb  64816
+wm-vmm-3,host_mem,Pages wired down=2202 File-backed pages=9679 Anonymous pages=18702 Pages occupied by compressor=607 
+wm-vmm-3,power,battery 56%, lowpowermode 0, Battery Power
+wm-unpinned-vmm-1,footprint,com.docker.backend[45474],36 MB,rss_kb 106032
+wm-unpinned-vmm-1,footprint,com.docker.backend[45475],99 MB,rss_kb 230480
+wm-unpinned-vmm-1,footprint,com.docker.backend[45476],34 MB,rss_kb 103456
+wm-unpinned-vmm-1,footprint,com.docker.build[45497],21 MB,rss_kb  47344
+wm-unpinned-vmm-1,footprint,com.docker.sailor[45498],209 MB,rss_kb 2076016
+wm-unpinned-vmm-1,footprint,Docker Desktop[45499],68 MB,rss_kb 216464
+wm-unpinned-vmm-1,footprint,Docker Desktop Helper[45506],11 MB,rss_kb  57888
+wm-unpinned-vmm-1,footprint,Docker Desktop Helper[45508],6673 KB,rss_kb  46608
+wm-unpinned-vmm-1,footprint,Docker Desktop Helper (Renderer)[45510],12 MB,rss_kb  64832
+wm-unpinned-vmm-1,host_mem,Pages wired down=2062 File-backed pages=9831 Anonymous pages=19347 Pages occupied by compressor=606 
+wm-unpinned-vmm-1,power,battery 54%, lowpowermode 0, Battery Power
+novm,host_mem,Pages wired down=2058 File-backed pages=9778 Anonymous pages=14753 Pages occupied by compressor=606 
+wm-krun-full-1,footprint,limactl[49430],41 MB,rss_kb  65872
+wm-krun-full-1,footprint,krunkit[49438],913 MB,rss_kb 2637536
+wm-krun-full-1,host_mem,Pages wired down=2100 File-backed pages=11066 Anonymous pages=16284 Pages occupied by compressor=606 
+wm-krun-full-1,power,battery 54%, lowpowermode 0, Battery Power
+wm-krun-full-2,footprint,limactl[50135],25 MB,rss_kb  49952
+wm-krun-full-2,footprint,krunkit[50143],924 MB,rss_kb 2643568
+wm-krun-full-2,host_mem,Pages wired down=2163 File-backed pages=11131 Anonymous pages=16392 Pages occupied by compressor=606 
+wm-krun-full-2,power,battery 54%, lowpowermode 0, Battery Power
+wm-krun-full-3,footprint,limactl[50768],33 MB,rss_kb  57936
+wm-krun-full-3,footprint,krunkit[50776],923 MB,rss_kb 2630304
+wm-krun-full-3,host_mem,Pages wired down=2082 File-backed pages=11334 Anonymous pages=16291 Pages occupied by compressor=606 
+wm-krun-full-3,power,battery 54%, lowpowermode 0, Battery Power
+wm-unpinned-krun-full-1,footprint,lima-driver-krunkit[61624],17 MB,rss_kb  37392
+wm-unpinned-krun-full-1,footprint,limactl[61628],32 MB,rss_kb  57168
+wm-unpinned-krun-full-1,footprint,krunkit[61636],894 MB,rss_kb 2569952
+wm-unpinned-krun-full-1,footprint,ssh.sock [mux][61649],2368 KB,rss_kb   2656
+wm-unpinned-krun-full-1,host_mem,Pages wired down=2055 File-backed pages=8341 Anonymous pages=16099 Pages occupied by compressor=535 
+wm-unpinned-krun-full-1,power,battery 37%, lowpowermode 0, Battery Power
+wm-krun-nopoll-1,footprint,lima-driver-krunkit[62352],15 MB,rss_kb  35424
+wm-krun-nopoll-1,footprint,limactl[62356],40 MB,rss_kb  65312
+wm-krun-nopoll-1,footprint,krunkit[62366],924 MB,rss_kb 2632240
+wm-krun-nopoll-1,footprint,ssh.sock [mux][62390],2416 KB,rss_kb   2704
+wm-krun-nopoll-1,host_mem,Pages wired down=2091 File-backed pages=8309 Anonymous pages=16096 Pages occupied by compressor=535 
+wm-krun-nopoll-1,power,battery 37%, lowpowermode 0, Battery Power
+wm-krun-nopoll-2,footprint,lima-driver-krunkit[63036],18 MB,rss_kb  37824
+wm-krun-nopoll-2,footprint,limactl[63040],42 MB,rss_kb  66544
+wm-krun-nopoll-2,footprint,krunkit[63048],906 MB,rss_kb 2604688
+wm-krun-nopoll-2,footprint,ssh.sock [mux][63055],2416 KB,rss_kb   2704
+wm-krun-nopoll-2,host_mem,Pages wired down=2053 File-backed pages=8366 Anonymous pages=16115 Pages occupied by compressor=535 
+wm-krun-nopoll-2,power,battery 37%, lowpowermode 0, Battery Power
+wm-krun-nopoll-3,footprint,lima-driver-krunkit[63833],15 MB,rss_kb  34928
+wm-krun-nopoll-3,footprint,limactl[63837],25 MB,rss_kb  49840
+wm-krun-nopoll-3,footprint,krunkit[63845],917 MB,rss_kb 2619504
+wm-krun-nopoll-3,footprint,ssh.sock [mux][63857],2416 KB,rss_kb   2704
+wm-krun-nopoll-3,host_mem,Pages wired down=2052 File-backed pages=8244 Anonymous pages=16107 Pages occupied by compressor=535 
+wm-krun-nopoll-3,power,battery 37%, lowpowermode 0, Battery Power
+wm-unpinned-krun-nopoll-1,footprint,lima-driver-krunkit[66284],15 MB,rss_kb  35120
+wm-unpinned-krun-nopoll-1,footprint,limactl[66288],33 MB,rss_kb  57856
+wm-unpinned-krun-nopoll-1,footprint,krunkit[66296],916 MB,rss_kb 2609712
+wm-unpinned-krun-nopoll-1,footprint,ssh.sock [mux][66317],2352 KB,rss_kb   2640
+wm-unpinned-krun-nopoll-1,host_mem,Pages wired down=2083 File-backed pages=8495 Anonymous pages=16263 Pages occupied by compressor=528 
+wm-unpinned-krun-nopoll-1,power,battery 33%, lowpowermode 0, Battery Power

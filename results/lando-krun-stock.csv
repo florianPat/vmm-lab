@@ -1,0 +1,10 @@
+krun-stock,lando_start,18.01
+krun-stock,typo3_cache_flush,30.50
+krun-stock,fe_first_after_flush,3.562307
+krun-stock,fe_warm_median10,0.351003
+krun-stock,be_median10,1.356435
+krun-stock,symfony_cache_clear,25.99
+krun-stock,api_first_after_clear,4.382980
+krun-stock,api_warm_median20,2.183750
+krun-stock,composer_dump_autoload_cms,22.75
+krun-stock,typo3_list,1.73

@@ -1,0 +1,106 @@
+#!/bin/bash
+# Copies named volumes (and with --images, images) from Docker Desktop into the krun VM.
+# Docker Desktop is only read. Volumes keep their names and labels, so `lando start` on krun finds them.
+set -euo pipefail
+
+from=desktop-linux to=colima-krun dry=0 force=0 images=0
+helper=debian:bookworm-slim
+usage() {
+  cat <<EOF
+usage: krun-migrate [--from CONTEXT] [--to CONTEXT] [--images] [--dry-run] [--force] [VOLUME...]
+  --from     docker context to read from (default: $from)
+  --to       docker context to write to (default: $to)
+  --images   also copy images: registry images are pulled again, local-only ones go through save/load
+  --dry-run  only list what would be copied
+  --force    replace volumes that already exist on the target (their contents are deleted)
+Without VOLUME arguments every named volume is copied (anonymous ones only when named). Stop the containers that use a volume first.
+EOF
+}
+while (($#)); do
+  case $1 in
+    --from) from=$2; shift ;;
+    --to) to=$2; shift ;;
+    --images) images=1 ;;
+    --dry-run) dry=1 ;;
+    --force) force=1 ;;
+    -h|--help) usage; exit 0 ;;
+    -*) usage >&2; exit 2 ;;
+    *) break ;;
+  esac
+  shift
+done
+
+src() { docker --context "$from" "$@"; }
+dst() { docker --context "$to" "$@"; }
+src info >/dev/null 2>&1 || { echo "cannot reach docker context '$from' (is Docker Desktop running?)" >&2; exit 1; }
+dst info >/dev/null 2>&1 || { echo "cannot reach docker context '$to' (is the krun VM running?)" >&2; exit 1; }
+
+# macOS ships bash 3.2: no mapfile, and empty arrays trip set -u.
+if (($# == 0)); then
+  # Anonymous volumes (64 hex digits) are mostly leftovers of removed containers; name them to copy them.
+  set -- $(src volume ls -q | grep -vE '^[0-9a-f]{64}$')
+fi
+
+if ((dry == 0)) && (($#)); then
+  src image inspect "$helper" >/dev/null 2>&1 || src pull -q "$helper" >/dev/null
+  dst image inspect "$helper" >/dev/null 2>&1 || dst pull -q "$helper" >/dev/null
+fi
+
+count() { "$1" run --rm -v "$2":/v:ro "$helper" sh -c 'find /v | wc -l'; }
+
+failed=0
+for v in "$@"; do
+  if ! src volume inspect "$v" >/dev/null 2>&1; then
+    echo "skip $v: no such volume on $from"; failed=1; continue
+  fi
+  # A volume with driver options is usually a bind mount of a host path, not data to copy.
+  if [[ $(src volume inspect -f '{{len .Options}}' "$v") != 0 ]]; then
+    echo "skip $v: has driver options (bind mount or special driver)"; continue
+  fi
+  users=$(src ps -q --filter "volume=$v")
+  if [[ -n $users ]]; then
+    echo "skip $v: in use by running containers: $(src ps --filter "volume=$v" --format '{{.Names}}' | paste -sd ' ' -)"
+    failed=1; continue
+  fi
+  if dst volume inspect "$v" >/dev/null 2>&1; then
+    if ((force == 0)); then echo "skip $v: already exists on $to (use --force to replace)"; continue; fi
+    ((dry)) || dst volume rm "$v" >/dev/null
+  fi
+  if ((dry)); then echo "would copy $v"; continue; fi
+
+  labels=()
+  while IFS= read -r l; do
+    [[ -n $l ]] && labels+=("$l")
+  done < <(src volume inspect -f '{{range $k, $v := .Labels}}--label={{$k}}={{$v}}{{"\n"}}{{end}}' "$v")
+  dst volume create ${labels[@]+"${labels[@]}"} "$v" >/dev/null
+  echo "copying $v"
+  if src run --rm -v "$v":/from:ro "$helper" tar -C /from --numeric-owner --xattrs -cf - . |
+     dst run --rm -i -v "$v":/to "$helper" tar -C /to --numeric-owner --xattrs -xpf - &&
+     [[ $(count src "$v") == $(count dst "$v") ]]; then
+    echo "  ok"
+  else
+    echo "  FAILED, removing the incomplete copy on $to" >&2
+    dst volume rm "$v" >/dev/null || true
+    failed=1
+  fi
+done
+
+if ((images)); then
+  while read -r ref; do
+    [[ $ref == *"<none>"* ]] && continue
+    if dst image inspect "$ref" >/dev/null 2>&1; then echo "skip image $ref: present on $to"; continue; fi
+    platform=$(src image inspect -f '{{.Os}}/{{.Architecture}}' "$ref")
+    if [[ $(src image inspect -f '{{len .RepoDigests}}' "$ref") != 0 ]]; then
+      if ((dry)); then echo "would pull $ref ($platform)"; continue; fi
+      echo "pulling $ref ($platform)"
+      dst pull -q --platform "$platform" "$ref" >/dev/null && continue
+      echo "  pull failed, copying instead"
+    elif ((dry)); then
+      echo "would copy local image $ref"; continue
+    fi
+    echo "copying image $ref"
+    src save "$ref" | dst load -q >/dev/null || { echo "  FAILED" >&2; failed=1; }
+  done < <(src image ls --format '{{.Repository}}:{{.Tag}}')
+fi
+
+exit "$failed"

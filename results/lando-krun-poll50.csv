@@ -1,0 +1,10 @@
+krun-poll50,lando_start,5.48
+krun-poll50,typo3_cache_flush,5.54
+krun-poll50,fe_first_after_flush,1.122474
+krun-poll50,fe_warm_median10,0.081663
+krun-poll50,be_median10,0.914399
+krun-poll50,symfony_cache_clear,8.78
+krun-poll50,api_first_after_clear,0.921417
+krun-poll50,api_warm_median20,0.078375
+krun-poll50,composer_dump_autoload_cms,6.88
+krun-poll50,typo3_list,1.22

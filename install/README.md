@@ -1,0 +1,238 @@
+# krun lab stack for Colima
+
+Status: experimental. Nothing of this is upstream yet; the patches live on local lab branches. Use it to try the
+setup on your own Mac and report what you see, not for work you cannot afford to lose.
+
+## What it is
+
+A Colima profile whose VM runs on krunkit with a patched libkrun, a guest kernel module and a small guest agent.
+Compared with Docker Desktop (Docker VMM) it makes bind-mounted project files faster to read, stat and write and
+shows host edits in containers within milliseconds, file watchers in containers included. The measurements are in
+`lab-notes.md` (rounds 5 to 11).
+
+Everything is installed into `~/.krun-lab`: the lab builds of Colima, Lima, krunkit and the patched libkrun, a
+krunkit wrapper and the VM itself. Homebrew's colima, lima and krunkit, Docker Desktop and your other Colima
+profiles are not changed. The installer needs no sudo on the Mac.
+
+## Requirements
+
+- A Mac with Apple Silicon (Intel Macs are not supported).
+- The docker CLI, for example from Docker Desktop.
+- About 15 GiB of free disk space and internet access from the VM (Ubuntu packages, Docker Hub).
+
+## Install
+
+    tar -xzf krun-lab-<date>.tar.gz
+    cd krun-lab-<date>
+    ./install.sh
+
+Options:
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--profile NAME` | `krun` | Colima profile name; the docker context is `colima-NAME` |
+| `--cpus N` | all cores | VM CPUs |
+| `--memory GiB` | 8 | VM memory |
+| `--disk GiB` | 60 | Docker data disk (grows on demand) |
+| `--no-activate` | | do not switch the docker context to the new profile |
+
+The first run takes a few minutes: it creates the VM, installs Ubuntu's HWE kernel 7.0 with the patched virtiofs
+module (DKMS), the notify agent and `apparmor=0` on the kernel command line, restarts the VM and checks the result.
+Running it again is safe; it only changes what is missing and checks again. For a profile that exists, only the
+options you pass change it (`--cpus`, `--memory`, `--disk`, `--no-activate`); the others keep their saved values.
+
+Without `--no-activate` your docker context now points to the new profile.
+
+## Use it
+
+    docker context use colima-krun        # this profile
+    docker context use desktop-linux      # back to Docker Desktop
+    docker --context colima-krun ps       # one command against the profile
+
+Start and stop the VM with `~/.krun-lab/bin/krun-colima start -p krun` and `... stop -p krun` (add
+`~/.krun-lab/bin` to your PATH if you like). Use this command and not Homebrew's `colima`: only it knows about
+the profile. Stopping the VM removes its docker context, starting it creates it again.
+
+## Use it with Lando
+
+Released Lando versions remove all `DOCKER_*` variables from their environment, so `DOCKER_HOST` does not work.
+Docker Compose, which Lando runs, follows the current docker context, and Lando's own engine connection is set
+with `LANDO_ENGINE_CONFIG`:
+
+    docker context use colima-krun
+    export LANDO_ENGINE_CONFIG="{\"socketPath\":\"$HOME/.krun-lab/home/krun/docker.sock\",\"host\":\"127.0.0.1\",\"port\":2376}"
+    lando start
+
+A fix to Lando core that makes Lando follow the docker context is pending; with it, the context switch alone is
+enough.
+
+Run `lando poweroff` against Docker Desktop before you start Lando on this profile (and the other way round): both
+Lando proxies want ports 80 and 443 on the Mac. Your Lando apps have to be started again on the new engine; images
+and database volumes are not shared between Docker Desktop and this profile.
+
+## Switching from Docker Desktop
+
+- Volumes do not move by themselves. Copy them with `krun-migrate` while both Docker Desktop and the profile run.
+  It only reads Docker Desktop, keeps names and labels (so `lando start` finds the data), skips volumes in use by
+  running containers and volumes that already exist on the profile, and compares file counts after each copy:
+
+      lando poweroff                              # on Docker Desktop: stops the databases, so the copy is consistent
+      ~/.krun-lab/bin/krun-migrate --dry-run      # list what would be copied
+      ~/.krun-lab/bin/krun-migrate                # all named volumes; or name some: krun-migrate myapp_database
+      ~/.krun-lab/bin/krun-migrate --images       # optional: images too (registry images are pulled again)
+
+  Never let the profile use Docker Desktop's disk directly: one ext4 disk in two VMs corrupts every volume on it.
+- Switch with `docker context use colima-krun` (or `DOCKER_HOST=unix://$HOME/.krun-lab/home/krun/docker.sock` for
+  one shell, not for released Lando), and back with `docker context use desktop-linux`.
+- Docker Desktop and the profile can run at the same time, but only one of them may run Lando's proxy on ports 80
+  and 443.
+- Lando caches the proxy ports globally in `~/.lando/cache`: if the proxy found 80/443 taken, it picks other ports
+  and keeps them. Stop the proxy on one engine (`lando poweroff`) before you start Lando on the other.
+
+## Debug shell
+
+For containers without a shell or tools (distroless images), open a tool shell next to them:
+
+    ~/.krun-lab/bin/krun-debug <container>           # curl, dig, tcpdump, strace, ... (nicolaka/netshoot)
+    ~/.krun-lab/bin/krun-debug <container> tcpdump -i eth0 port 80
+
+It shares the container's processes and network; the container's files are under `/proc/1/root`. Nothing is
+installed into the container, and the tool container is removed on exit.
+
+## Volumes and container files in Finder
+
+Docker volumes (read-write) and the files of running containers (read-only) as folders on the Mac, for Finder,
+PhpStorm or a shell:
+
+    ~/.krun-lab/bin/krun-files mount      # then: open ~/.krun-lab/files/krun
+    ~/.krun-lab/bin/krun-files status
+    ~/.krun-lab/bin/krun-files unmount    # before you stop the VM
+
+`~/.krun-lab/files/krun/volumes/<volume>` and `.../containers/<container>`. New volumes and started or stopped
+containers show up within a second. After a VM restart or `install.sh` run `mount` again. `/proc`, `/sys` and
+`/dev` of containers are hidden.
+
+How: Samba in the VM, listening only on the VM's loopback; Lima forwards that port to 127.0.0.1 on the Mac, and
+macOS mounts it like a NAS share (no root, no kernel extension). The share needs the password of the user
+`krunfiles`, made at the first `mount` and kept in `~/.krun-lab/files/.krun.secret` (only readable by you).
+Containers and other users on the Mac can reach the port, but not without that password. While `mount_smbfs` runs,
+the password is visible in the process list of the Mac for a moment.
+
+File owners: on the Mac every file looks as if it is yours with mode `rwx------`. In the VM, a file you create
+gets the owner and group of its folder (so files in a volume of `www-data` stay `www-data`), and the folder's
+permissions; files you edit keep their owner. Finder's `.DS_Store` and `._*` files are not written to volumes.
+Speed: listing a 2.2 GB PHP project (320,000 files) takes 20 s the first time and 4 s after that; copying 1000
+small files 6 s; large files at disk speed. Good for looking around and editing single files, not as a project
+folder (keep projects in your home directory, which containers see directly).
+
+## GUI (optional)
+
+The profile is a plain Docker engine, so any Docker GUI that can use a custom socket or docker context works.
+Docker Desktop's dashboard only shows Docker Desktop's own engine. None of the following has been tested against
+this profile yet.
+
+The socket is `~/.krun-lab/home/krun/docker.sock`; the context `colima-krun` exists only while the VM runs.
+
+1. **PhpStorm** (nothing to install). Settings > Build, Execution, Deployment > Docker > `+`, choose
+   **TCP socket** and enter as Engine API URL `unix:///Users/<you>/.krun-lab/home/krun/docker.sock` (full path,
+   `~` does not work). Keep the default path mapping `/Users` -> `/Users`. The Services tool window then shows
+   containers, images, volumes and networks, with logs and a terminal into running containers. Do not use
+   "Docker for Mac": that is Docker Desktop.
+2. **Podman Desktop** 1.30 or newer (app, Apache 2.0, free). It lists every docker context whose engine answers
+   as its own connection, so `colima-krun` shows up by itself while the VM runs; no Podman is needed for that.
+   Install it with `brew install --cask podman-desktop`. Skip the Podman setup at first start, and do not set up its Docker
+   compatibility (`/var/run/docker.sock`, needs admin). Its Settings > Docker Compatibility page switches your
+   global docker context: leave it alone. It asks every engine for a ping every 5 s.
+
+VS Code's Container Tools extension follows the current docker context; to pin this profile, set
+`"containers.environment": {"DOCKER_CONTEXT": "colima-krun"}`. Portainer CE (web UI, zlib licence) runs as a
+container on the profile and keeps running, using memory and CPU in the VM, until you remove it:
+
+    docker --context colima-krun run -d --name portainer --restart=always -p 127.0.0.1:9443:9443 \
+      -v /var/run/docker.sock:/var/run/docker.sock -v portainer_data:/data portainer/portainer-ce:lts
+
+Rancher Desktop and OrbStack bring their own VM and engine and cannot show this one; OrbStack also needs a paid
+licence for business use.
+
+## VPN
+
+The profile's network runs in user space, so containers reach the network through the Mac's own sockets and
+follow its VPN routes. The part that can break is name resolution of internal hosts (split DNS). Check it with the VPN
+up and a host name only your VPN resolves:
+
+    ~/.krun-lab/bin/krun-netcheck <internal host>[:port]
+
+Mac, VM and container should show the same addresses.
+
+## Switch back
+
+    unset LANDO_ENGINE_CONFIG
+    docker context use desktop-linux
+    ~/.krun-lab/bin/krun-colima stop -p krun   # optional, frees the VM's memory
+
+## Uninstall
+
+    ~/.krun-lab/uninstall.sh --profile krun
+
+This deletes the profile's VM with all its containers, images and volumes, and its docker context. `~/.krun-lab`
+is removed when no other profile is left in it. Add `--yes` to skip the question.
+
+## Troubleshooting
+
+- `install.sh` stops at a failed check: the message names it. Run `install.sh` again after fixing the cause.
+- Logs: `~/.krun-lab/provision.log` (guest setup), `~/.krun-lab/home/_lima/colima-krun/ha.stderr.log` (Lima),
+  `.../krunkit.log` (krunkit and libkrun). The check `krunkit loads the lab libkrun` of `install.sh` shows which
+  libkrun the VM runs.
+- `failed to check krunkit version: signal: killed` when the VM starts: a signed library was overwritten in place.
+  Run `install.sh` again; it always writes new files.
+- `poll_us` is not 50 or the notify agent does not connect after `apt upgrade` in the VM: a new kernel came in and
+  the module could not be built for it. The share still works with the stock module, but file metadata access is
+  then about twice as slow as with Docker Desktop (ten times slower than with the module), and host edits can take
+  up to 1 s to show. Run `install.sh` again, which boots the tested kernel again.
+- Host edits take long to show in a container: open a shell in the VM with `~/.krun-lab/bin/krun-colima ssh -p krun`
+  and check `systemctl status krun-notify-agent` and `cat /sys/module/virtiofs/parameters/poll_us`.
+
+## Known limits
+
+- The guest module is built for one kernel (7.0.0-44-generic, pinned through GRUB). DKMS rebuilds it when apt
+  installs another 7.0 kernel, by fetching that kernel's sources from Ubuntu's git; if that fails, apt reports a
+  DKMS error and the stock module is used after a restart (works, slower than Docker Desktop).
+- File watchers inside containers (inotify: webpack, vite, chokidar, nodemon, `fs.watch`) see changes made on the
+  Mac within about 20 ms, but only as complete as macOS reports them: a rename on the Mac arrives as delete and
+  create (no move pair), several changes to a file within 20 ms arrive as one, and when macOS drops events (a burst
+  of many thousand changes, e.g. a large `git checkout`) the caches are dropped but no events are raised, so a
+  watcher misses those changes until the next one. If a watcher must never miss a change, let it poll
+  (`CHOKIDAR_USEPOLLING=1`, webpack `watchOptions.poll`).
+- Only your home directory is shared with the VM. Binding a path outside it (`/tmp`, `/private/var/folders`,
+  `/Volumes/...`) does not fail: the container gets an empty directory created in the VM.
+- Deleted data in volumes and images gives disk space back to macOS only after `fstrim` in the VM, which Ubuntu
+  runs weekly (`~/.krun-lab/bin/krun-colima ssh -p krun -- sudo fstrim -av` does it at once).
+- Kernel and module are not updated automatically; nothing in the VM installs upgrades by itself.
+- `apparmor=0`: Docker runs containers without AppArmor confinement in this VM (as Docker Desktop does).
+- Only Apple Silicon is tested.
+- A file request served on a vCPU blocks that vCPU for the host call; a very slow file system below a shared
+  directory (network share) can stall the guest for that time.
+
+## What is patched
+
+| Component | Change | Notes |
+| --- | --- | --- |
+| libkrun (`lab/round12`) | fewer FUSE round trips, cache and timeout knobs, multiqueue virtio-fs, host file change notifications and inotify events, GETATTR through open files, cheaper setattr/xattr/unlink, serving requests on the vCPU thread, freed guest memory goes back to macOS (`KRUN_BALLOON_REPLACE`) | `lab-notes.md`: FUSE round trips, Round 3, Round 6, Round 8 "Changes", Round 9 "Design", Round 11, Round 12 |
+| guest module `virtiofs-poll` | polls for replies instead of waiting for an interrupt (`poll_us=50`), `/dev/virtiofs-notify` for host notifications, inotify events for host changes | Round 3 "Guest polling", Round 6 "Guest module through DKMS", Round 11 |
+| guest `krun-notify-agent` | forwards host notifications from vsock port 1030 into the virtiofs mount | Round 3 "Host change notifications" |
+| Lima (`lab/all-fixes`) | cidata after the additional disks for krunkit, `/run/host-services` created before SSH is ready (no "degraded" starts) | Round 5 "degraded start" |
+| Colima (`lab/all-fixes`) | virtiofs mounts for krunkit VMs, data disk mount check fix | |
+| guest setup (`provision.sh`) | Samba for `krun-files`, page cache trimmed when idle (`krun-mem-trim.timer`), cloud-image 6.x kernel removed, journal capped at 200 MB, daily `fstrim`, apt cache cleaned | Round 12 |
+| guest kernel command line | `apparmor=0` | Round 7 "Kernel command line" |
+
+Exact branches and commits: `MANIFEST`.
+
+## What is pinned
+
+Built into the bundle from pinned commits: libkrun, krunkit (1.3.2), Colima, Lima, the guest module and the guest
+agent; a `brew upgrade` does not change them. The VM's Ubuntu image is the one the pinned Colima names, checked by
+SHA-512; its Docker Engine packages are on hold. The guest kernel is pinned by version and GRUB (if that version
+disappears from Ubuntu's archive, the installer falls back to the current 7.0 HWE kernel). The guest has no
+unattended upgrades: the package is not installed and `APT::Periodic` is unset, so apt's daily timers do nothing.
+Not pinned: the docker CLI on the Mac (any recent version works, it talks to the engine through the API), the
+Ubuntu packages installed once at install time (dkms, samba) and macOS itself.

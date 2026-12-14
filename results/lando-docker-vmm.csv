@@ -1,0 +1,10 @@
+docker-vmm,lando_start,6.26
+docker-vmm,typo3_cache_flush,4.45
+docker-vmm,fe_first_after_flush,0.489505
+docker-vmm,fe_warm_median10,0.057522
+docker-vmm,be_median10,0.898909
+docker-vmm,symfony_cache_clear,7.74
+docker-vmm,api_first_after_clear,0.438958
+docker-vmm,api_warm_median20,0.066788
+docker-vmm,composer_dump_autoload_cms,5.28
+docker-vmm,typo3_list,0.78

@@ -1,0 +1,469 @@
+before-empty-1,host_proc,fs-notify.sock,listen[79645],1.15
+before-empty-1,host_total,all,1.15
+before-empty-1,host_thread,fs-notify.sock,listen[79645]#19,0.22
+before-empty-1,host_thread,fs-notify.sock,listen[79645]#21,0.13
+before-empty-1,host_thread,fs-notify.sock,listen[79645]#16,0.13
+before-empty-1,host_thread,fs-notify.sock,listen[79645]#18,0.12
+before-empty-1,host_thread,fs-notify.sock,listen[79645]#14,0.12
+before-empty-1,host_thread,fs-notify.sock,listen[79645]#24,0.08
+before-empty-1,guest_total,all,0.38
+before-empty-1,guest_proc,lima-guestagent[397],0.22
+before-empty-1,guest_proc,containerd[1236],0.15
+before-empty-1,guest_proc,kcompactd0[91],0.02
+before-empty-1,guest_proc,watchdogd[107],0.00
+before-empty-1,guest_proc,systemd-udevd[232],0.00
+before-empty-1,guest_proc,systemd-timesyn[306],0.00
+before-empty-1,host_thread,vcpu,1.10
+before-empty-1,host_thread,unnamed,0.05
+before-empty-1,host_thread,block worker,0.01
+before-empty-1,host_thread,fs worker,0.00
+before-empty-1,host_thread,virtio-net worker,0.00
+before-empty-1,host_thread,main,0.00
+before-empty-1,host_thread,vsock muxer,0.00
+before-empty-1,host_thread,vsock timesync,0.00
+before-empty-1,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+before-empty-1,host_thread,vmm worker,0.00
+before-empty-1,host_thread,fs notify,0.00
+before-empty-1,host_thread,vsock reaper,0.00
+before-empty-1,host_threads_total,all,1.18
+before-empty-2,host_proc,fs-notify.sock,listen[79645],1.16
+before-empty-2,host_total,all,1.16
+before-empty-2,host_thread,fs-notify.sock,listen[79645]#19,0.23
+before-empty-2,host_thread,fs-notify.sock,listen[79645]#15,0.15
+before-empty-2,host_thread,fs-notify.sock,listen[79645]#23,0.11
+before-empty-2,host_thread,fs-notify.sock,listen[79645]#14,0.11
+before-empty-2,host_thread,fs-notify.sock,listen[79645]#16,0.11
+before-empty-2,host_thread,fs-notify.sock,listen[79645]#17,0.10
+before-empty-2,guest_total,all,0.44
+before-empty-2,guest_proc,lima-guestagent[397],0.26
+before-empty-2,guest_proc,containerd[1236],0.18
+before-empty-2,guest_proc,dockerd[1342],0.03
+before-empty-2,guest_proc,kworker/u44:5-events_power_efficient[1871],0.02
+before-empty-2,guest_proc,kworker/9:1-mm_percpu_wq[124],0.02
+before-empty-2,guest_proc,kworker/0:2-events[116],0.02
+before-empty-2,host_thread,vcpu,1.20
+before-empty-2,host_thread,unnamed,0.06
+before-empty-2,host_thread,main,0.01
+before-empty-2,host_thread,fs worker,0.00
+before-empty-2,host_thread,virtio-net worker,0.00
+before-empty-2,host_thread,block worker,0.00
+before-empty-2,host_thread,vsock muxer,0.00
+before-empty-2,host_thread,vsock timesync,0.00
+before-empty-2,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+before-empty-2,host_thread,vmm worker,0.00
+before-empty-2,host_thread,fs notify,0.00
+before-empty-2,host_thread,vsock reaper,0.00
+before-empty-2,host_threads_total,all,1.29
+before-empty-3,host_proc,fs-notify.sock,listen[79645],1.20
+before-empty-3,host_total,all,1.20
+before-empty-3,host_thread,fs-notify.sock,listen[79645]#16,0.15
+before-empty-3,host_thread,fs-notify.sock,listen[79645]#15,0.15
+before-empty-3,host_thread,fs-notify.sock,listen[79645]#19,0.13
+before-empty-3,host_thread,fs-notify.sock,listen[79645]#18,0.13
+before-empty-3,host_thread,fs-notify.sock,listen[79645]#14,0.13
+before-empty-3,host_thread,fs-notify.sock,listen[79645]#17,0.12
+before-empty-3,guest_total,all,0.45
+before-empty-3,guest_proc,lima-guestagent[397],0.22
+before-empty-3,guest_proc,containerd[1236],0.15
+before-empty-3,guest_proc,systemd-timesyn[306],0.02
+before-empty-3,guest_proc,systemd-journal[177],0.02
+before-empty-3,guest_proc,kworker/u44:1-events_power_efficient[86],0.02
+before-empty-3,guest_proc,watchdogd[107],0.00
+before-empty-3,host_thread,vcpu,1.17
+before-empty-3,host_thread,unnamed,0.07
+before-empty-3,host_thread,block worker,0.01
+before-empty-3,host_thread,fs worker,0.00
+before-empty-3,host_thread,virtio-net worker,0.00
+before-empty-3,host_thread,main,0.00
+before-empty-3,host_thread,vsock muxer,0.00
+before-empty-3,host_thread,vsock timesync,0.00
+before-empty-3,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+before-empty-3,host_thread,vmm worker,0.00
+before-empty-3,host_thread,fs notify,0.00
+before-empty-3,host_thread,vsock reaper,0.00
+before-empty-3,host_threads_total,all,1.26
+before-empty-1,host_proc,fs-notify.sock,listen[79645],2.50
+before-empty-1,host_total,all,2.50
+before-empty-1,host_thread,fs-notify.sock,listen[79645]#15,0.50
+before-empty-1,host_thread,fs-notify.sock,listen[79645]#21,0.25
+before-empty-1,host_thread,fs-notify.sock,listen[79645]#24,0.23
+before-empty-1,host_thread,fs-notify.sock,listen[79645]#18,0.20
+before-empty-1,host_thread,fs-notify.sock,listen[79645]#16,0.18
+before-empty-1,host_thread,fs-notify.sock,listen[79645]#23,0.18
+before-empty-1,guest_total,all,1.30
+before-empty-1,guest_proc,lima-guestagent[397],0.53
+before-empty-1,guest_proc,containerd[1236],0.20
+before-empty-1,guest_proc,dockerd[1342],0.15
+before-empty-1,guest_proc,systemd-udevd[232],0.02
+before-empty-1,guest_proc,systemd-network[326],0.02
+before-empty-1,guest_proc,systemd[457],0.02
+before-empty-1,host_thread,vcpu,2.34
+before-empty-1,host_thread,unnamed,0.10
+before-empty-1,host_thread,block worker,0.08
+before-empty-1,host_thread,fs worker,0.02
+before-empty-1,host_thread,virtio-net worker,0.00
+before-empty-1,host_thread,main,0.00
+before-empty-1,host_thread,vsock muxer,0.00
+before-empty-1,host_thread,vsock timesync,0.00
+before-empty-1,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+before-empty-1,host_thread,vmm worker,0.00
+before-empty-1,host_thread,fs notify,0.00
+before-empty-1,host_thread,vsock reaper,0.00
+before-empty-1,host_threads_total,all,2.55
+before-empty-0,host_proc,fs-notify.sock,listen[79645],1.47
+before-empty-0,host_total,all,1.47
+before-empty-0,host_thread,fs-notify.sock,listen[79645]#15,0.20
+before-empty-0,host_thread,fs-notify.sock,listen[79645]#16,0.20
+before-empty-0,host_thread,fs-notify.sock,listen[79645]#23,0.18
+before-empty-0,host_thread,fs-notify.sock,listen[79645]#14,0.17
+before-empty-0,host_thread,fs-notify.sock,listen[79645]#24,0.17
+before-empty-0,host_thread,fs-notify.sock,listen[79645]#22,0.15
+before-empty-0,guest_total,all,0.53
+before-empty-0,guest_proc,lima-guestagent[397],0.25
+before-empty-0,guest_proc,containerd[1236],0.17
+before-empty-0,guest_proc,dockerd[1342],0.03
+before-empty-0,guest_proc,sshd[1037],0.02
+before-empty-0,guest_proc,kworker/u44:2-events_power_efficient[104],0.02
+before-empty-0,guest_proc,containerd-shim[3152],0.02
+before-empty-0,host_thread,vcpu,1.01
+before-empty-0,host_thread,unnamed,0.06
+before-empty-0,host_thread,block worker,0.01
+before-empty-0,host_thread,fs worker,0.00
+before-empty-0,host_thread,virtio-net worker,0.00
+before-empty-0,host_thread,main,0.00
+before-empty-0,host_thread,vsock muxer,0.00
+before-empty-0,host_thread,vsock timesync,0.00
+before-empty-0,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+before-empty-0,host_thread,vmm worker,0.00
+before-empty-0,host_thread,fs notify,0.00
+before-empty-0,host_thread,vsock reaper,0.00
+before-empty-0,host_threads_total,all,1.09
+before-proxy-1,host_proc,fs-notify.sock,listen[79645],1.34
+before-proxy-1,host_total,all,1.34
+before-proxy-1,host_thread,fs-notify.sock,listen[79645]#16,0.21
+before-proxy-1,host_thread,fs-notify.sock,listen[79645]#24,0.16
+before-proxy-1,host_thread,fs-notify.sock,listen[79645]#21,0.16
+before-proxy-1,host_thread,fs-notify.sock,listen[79645]#15,0.15
+before-proxy-1,host_thread,fs-notify.sock,listen[79645]#14,0.15
+before-proxy-1,host_thread,fs-notify.sock,listen[79645]#23,0.13
+before-proxy-1,guest_total,all,0.52
+before-proxy-1,guest_proc,lima-guestagent[397],0.26
+before-proxy-1,guest_proc,containerd[1236],0.16
+before-proxy-1,guest_proc,kworker/u44:2-events_power_efficient[104],0.02
+before-proxy-1,guest_proc,kworker/2:1-events[106],0.02
+before-proxy-1,guest_proc,dockerd[1342],0.02
+before-proxy-1,guest_proc,containerd-shim[3152],0.02
+before-proxy-2,host_proc,fs-notify.sock,listen[79645],1.60
+before-proxy-2,host_total,all,1.60
+before-proxy-2,host_thread,fs-notify.sock,listen[79645]#21,0.28
+before-proxy-2,host_thread,fs-notify.sock,listen[79645]#15,0.23
+before-proxy-2,host_thread,fs-notify.sock,listen[79645]#24,0.22
+before-proxy-2,host_thread,fs-notify.sock,listen[79645]#14,0.20
+before-proxy-2,host_thread,fs-notify.sock,listen[79645]#16,0.15
+before-proxy-2,host_thread,fs-notify.sock,listen[79645]#22,0.12
+before-proxy-2,guest_total,all,0.65
+before-proxy-2,guest_proc,lima-guestagent[397],0.33
+before-proxy-2,guest_proc,containerd[1236],0.20
+before-proxy-2,guest_proc,dockerd[1342],0.08
+before-proxy-2,guest_proc,traefik[3300],0.03
+before-proxy-2,guest_proc,kworker/u44:5-events_power_efficient[1871],0.02
+before-proxy-2,guest_proc,kworker/0:2-events[116],0.02
+before-proxy-2,host_thread,vcpu,1.50
+before-proxy-2,host_thread,unnamed,0.08
+before-proxy-2,host_thread,block worker,0.01
+before-proxy-2,host_thread,fs worker,0.01
+before-proxy-2,host_thread,main,0.00
+before-proxy-2,host_thread,virtio-net worker,0.00
+before-proxy-2,host_thread,vsock muxer,0.00
+before-proxy-2,host_thread,vsock timesync,0.00
+before-proxy-2,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+before-proxy-2,host_thread,vmm worker,0.00
+before-proxy-2,host_thread,fs notify,0.00
+before-proxy-2,host_thread,vsock reaper,0.00
+before-proxy-2,host_threads_total,all,1.61
+before-proxy-3,host_proc,fs-notify.sock,listen[79645],1.50
+before-proxy-3,host_total,all,1.50
+before-proxy-3,host_thread,fs-notify.sock,listen[79645]#21,0.35
+before-proxy-3,host_thread,fs-notify.sock,listen[79645]#14,0.23
+before-proxy-3,host_thread,fs-notify.sock,listen[79645]#20,0.17
+before-proxy-3,host_thread,fs-notify.sock,listen[79645]#24,0.13
+before-proxy-3,host_thread,fs-notify.sock,listen[79645]#22,0.12
+before-proxy-3,host_thread,fs-notify.sock,listen[79645]#31,0.12
+before-proxy-3,guest_total,all,0.55
+before-proxy-3,guest_proc,lima-guestagent[397],0.28
+before-proxy-3,guest_proc,containerd[1236],0.18
+before-proxy-3,guest_proc,dockerd[1342],0.03
+before-proxy-3,guest_proc,kworker/u44:0-events_unbound[3143],0.02
+before-proxy-3,guest_proc,kworker/7:2-mm_percpu_wq[190],0.02
+before-proxy-3,guest_proc,kworker/6:2-mm_percpu_wq[297],0.02
+before-proxy-3,host_thread,vcpu,1.43
+before-proxy-3,host_thread,unnamed,0.11
+before-proxy-3,host_thread,fs worker,0.01
+before-proxy-3,host_thread,block worker,0.00
+before-proxy-3,host_thread,virtio-net worker,0.00
+before-proxy-3,host_thread,main,0.00
+before-proxy-3,host_thread,vsock muxer,0.00
+before-proxy-3,host_thread,vsock timesync,0.00
+before-proxy-3,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+before-proxy-3,host_thread,vmm worker,0.00
+before-proxy-3,host_thread,fs notify,0.00
+before-proxy-3,host_thread,vsock reaper,0.00
+before-proxy-3,host_threads_total,all,1.56
+before-bench-1,host_proc,fs-notify.sock,listen[79645],6.95
+before-bench-1,host_total,all,6.95
+before-bench-1,host_thread,fs-notify.sock,listen[79645]#23,0.80
+before-bench-1,host_thread,fs-notify.sock,listen[79645]#15,0.69
+before-bench-1,host_thread,fs-notify.sock,listen[79645]#21,0.67
+before-bench-1,host_thread,fs-notify.sock,listen[79645]#16,0.67
+before-bench-1,host_thread,fs-notify.sock,listen[79645]#24,0.64
+before-bench-1,host_thread,fs-notify.sock,listen[79645]#14,0.62
+before-bench-1,guest_total,all,4.02
+before-bench-1,guest_proc,dockerd[1342],0.54
+before-bench-1,guest_proc,containerd[1236],0.46
+before-bench-1,guest_proc,lima-guestagent[397],0.34
+before-bench-1,guest_proc,redis-server[3754],0.21
+before-bench-1,guest_proc,mysqld[3730],0.11
+before-bench-1,guest_proc,containerd-shim[3567],0.11
+before-bench-1,host_thread,vcpu,7.35
+before-bench-1,host_thread,unnamed,0.07
+before-bench-1,host_thread,block worker,0.01
+before-bench-1,host_thread,virtio-net worker,0.01
+before-bench-1,host_thread,fs worker,0.01
+before-bench-1,host_thread,main,0.00
+before-bench-1,host_thread,vsock muxer,0.00
+before-bench-1,host_thread,vsock timesync,0.00
+before-bench-1,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+before-bench-1,host_thread,vmm worker,0.00
+before-bench-1,host_thread,fs notify,0.00
+before-bench-1,host_thread,vsock reaper,0.00
+before-bench-1,host_threads_total,all,7.44
+before-bench-2,host_proc,fs-notify.sock,listen[79645],7.28
+before-bench-2,host_total,all,7.28
+before-bench-2,host_thread,fs-notify.sock,listen[79645]#17,0.70
+before-bench-2,host_thread,fs-notify.sock,listen[79645]#14,0.70
+before-bench-2,host_thread,fs-notify.sock,listen[79645]#23,0.67
+before-bench-2,host_thread,fs-notify.sock,listen[79645]#18,0.67
+before-bench-2,host_thread,fs-notify.sock,listen[79645]#21,0.67
+before-bench-2,host_thread,fs-notify.sock,listen[79645]#22,0.65
+before-bench-2,guest_total,all,4.10
+before-bench-2,guest_proc,dockerd[1342],0.50
+before-bench-2,guest_proc,containerd[1236],0.42
+before-bench-2,guest_proc,lima-guestagent[397],0.27
+before-bench-2,guest_proc,redis-server[3754],0.20
+before-bench-2,guest_proc,mysqld[3730],0.13
+before-bench-2,guest_proc,containerd-shim[3865],0.12
+before-bench-2,host_thread,vcpu,7.16
+before-bench-2,host_thread,unnamed,0.16
+before-bench-2,host_thread,block worker,0.01
+before-bench-2,host_thread,fs worker,0.00
+before-bench-2,host_thread,virtio-net worker,0.00
+before-bench-2,host_thread,main,0.00
+before-bench-2,host_thread,vsock timesync,0.00
+before-bench-2,host_thread,vsock muxer,0.00
+before-bench-2,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+before-bench-2,host_thread,vmm worker,0.00
+before-bench-2,host_thread,fs notify,0.00
+before-bench-2,host_thread,vsock reaper,0.00
+before-bench-2,host_threads_total,all,7.35
+before-bench-3,host_proc,fs-notify.sock,listen[79645],7.53
+before-bench-3,host_total,all,7.53
+before-bench-3,host_thread,fs-notify.sock,listen[79645]#20,0.80
+before-bench-3,host_thread,fs-notify.sock,listen[79645]#19,0.70
+before-bench-3,host_thread,fs-notify.sock,listen[79645]#15,0.70
+before-bench-3,host_thread,fs-notify.sock,listen[79645]#18,0.68
+before-bench-3,host_thread,fs-notify.sock,listen[79645]#24,0.67
+before-bench-3,host_thread,fs-notify.sock,listen[79645]#17,0.67
+before-bench-3,guest_total,all,4.18
+before-bench-3,guest_proc,dockerd[1342],0.52
+before-bench-3,guest_proc,containerd[1236],0.45
+before-bench-3,guest_proc,lima-guestagent[397],0.28
+before-bench-3,guest_proc,redis-server[3754],0.23
+before-bench-3,guest_proc,mysqld[3730],0.13
+before-bench-3,guest_proc,containerd-shim[3865],0.12
+before-bench-3,host_thread,vcpu,7.33
+before-bench-3,host_thread,unnamed,0.16
+before-bench-3,host_thread,block worker,0.01
+before-bench-3,host_thread,fs worker,0.00
+before-bench-3,host_thread,virtio-net worker,0.00
+before-bench-3,host_thread,main,0.00
+before-bench-3,host_thread,vsock muxer,0.00
+before-bench-3,host_thread,vsock timesync,0.00
+before-bench-3,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+before-bench-3,host_thread,vmm worker,0.00
+before-bench-3,host_thread,fs notify,0.00
+before-bench-3,host_thread,vsock reaper,0.00
+before-bench-3,host_threads_total,all,7.52
+after-empty-1,host_proc,fs-notify.sock,listen[92139],1.73
+after-empty-1,host_total,all,1.73
+after-empty-1,host_thread,fs-notify.sock,listen[92139]#15,0.30
+after-empty-1,host_thread,fs-notify.sock,listen[92139]#23,0.25
+after-empty-1,host_thread,fs-notify.sock,listen[92139]#16,0.18
+after-empty-1,host_thread,fs-notify.sock,listen[92139]#17,0.17
+after-empty-1,host_thread,fs-notify.sock,listen[92139]#24,0.15
+after-empty-1,host_thread,fs-notify.sock,listen[92139]#25,0.13
+after-empty-1,guest_total,all,0.75
+after-empty-1,guest_proc,lima-guestagent[393],0.50
+after-empty-1,guest_proc,containerd[1273],0.22
+after-empty-1,guest_proc,kworker/u44:0-events_unbound[12],0.03
+after-empty-1,guest_proc,rcu_preempt[15],0.02
+after-empty-1,guest_proc,kworker/0:1-events[11],0.02
+after-empty-1,guest_proc,kcompactd0[91],0.02
+after-empty-1,host_thread,vcpu,1.66
+after-empty-1,host_thread,unnamed,0.09
+after-empty-1,host_thread,block worker,0.01
+after-empty-1,host_thread,virtio-net worker,0.01
+after-empty-1,host_thread,fs worker,0.00
+after-empty-1,host_thread,main,0.00
+after-empty-1,host_thread,vsock muxer,0.00
+after-empty-1,host_thread,vsock timesync,0.00
+after-empty-1,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+after-empty-1,host_thread,balloon reclaim,0.00
+after-empty-1,host_thread,vmm worker,0.00
+after-empty-1,host_thread,fs notify,0.00
+after-empty-1,host_thread,vsock reaper,0.00
+after-empty-1,host_threads_total,all,1.78
+after-empty-2,host_proc,fs-notify.sock,listen[92139],1.73
+after-empty-2,host_total,all,1.73
+after-empty-2,host_thread,fs-notify.sock,listen[92139]#15,0.32
+after-empty-2,host_thread,fs-notify.sock,listen[92139]#23,0.20
+after-empty-2,host_thread,fs-notify.sock,listen[92139]#21,0.18
+after-empty-2,host_thread,fs-notify.sock,listen[92139]#24,0.17
+after-empty-2,host_thread,fs-notify.sock,listen[92139]#18,0.17
+after-empty-2,host_thread,fs-notify.sock,listen[92139]#22,0.15
+after-empty-2,guest_total,all,0.82
+after-empty-2,guest_proc,lima-guestagent[393],0.47
+after-empty-2,guest_proc,containerd[1273],0.23
+after-empty-2,guest_proc,dockerd[1379],0.05
+after-empty-2,guest_proc,kworker/u44:2-events_unbound[104],0.02
+after-empty-2,guest_proc,kworker/9:1-events[143],0.02
+after-empty-2,guest_proc,kworker/1:1-events[98],0.02
+after-empty-2,host_thread,vcpu,1.67
+after-empty-2,host_thread,unnamed,0.10
+after-empty-2,host_thread,fs worker,0.00
+after-empty-2,host_thread,virtio-net worker,0.00
+after-empty-2,host_thread,block worker,0.00
+after-empty-2,host_thread,main,0.00
+after-empty-2,host_thread,vsock muxer,0.00
+after-empty-2,host_thread,vsock timesync,0.00
+after-empty-2,host_thread,vmm worker,0.00
+after-empty-2,host_thread,balloon reclaim,0.00
+after-empty-2,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+after-empty-2,host_thread,fs notify,0.00
+after-empty-2,host_thread,vsock reaper,0.00
+after-empty-2,host_threads_total,all,1.79
+after-empty-3,host_proc,fs-notify.sock,listen[92139],1.44
+after-empty-3,host_total,all,1.44
+after-empty-3,host_thread,fs-notify.sock,listen[92139]#15,0.21
+after-empty-3,host_thread,fs-notify.sock,listen[92139]#25,0.20
+after-empty-3,host_thread,fs-notify.sock,listen[92139]#24,0.16
+after-empty-3,host_thread,fs-notify.sock,listen[92139]#18,0.16
+after-empty-3,host_thread,fs-notify.sock,listen[92139]#16,0.15
+after-empty-3,host_thread,fs-notify.sock,listen[92139]#23,0.15
+after-empty-3,guest_total,all,0.64
+after-empty-3,guest_proc,lima-guestagent[393],0.39
+after-empty-3,guest_proc,containerd[1273],0.18
+after-empty-3,guest_proc,kworker/u44:2-events_power_efficient[104],0.02
+after-empty-3,guest_proc,kworker/5:1-events[116],0.02
+after-empty-3,guest_proc,kcompactd0[91],0.02
+after-empty-3,guest_proc,watchdogd[106],0.00
+after-empty-3,host_thread,vcpu,1.40
+after-empty-3,host_thread,unnamed,0.07
+after-empty-3,host_thread,block worker,0.01
+after-empty-3,host_thread,virtio-net worker,0.01
+after-empty-3,host_thread,fs worker,0.00
+after-empty-3,host_thread,main,0.00
+after-empty-3,host_thread,vsock muxer,0.00
+after-empty-3,host_thread,vsock timesync,0.00
+after-empty-3,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+after-empty-3,host_thread,balloon reclaim,0.00
+after-empty-3,host_thread,vmm worker,0.00
+after-empty-3,host_thread,fs notify,0.00
+after-empty-3,host_thread,vsock reaper,0.00
+after-empty-3,host_threads_total,all,1.50
+after-proxy-1,host_proc,fs-notify.sock,listen[92139],1.95
+after-proxy-1,host_total,all,1.95
+after-proxy-1,host_thread,fs-notify.sock,listen[92139]#22,0.22
+after-proxy-1,host_thread,fs-notify.sock,listen[92139]#19,0.20
+after-proxy-1,host_thread,fs-notify.sock,listen[92139]#16,0.17
+after-proxy-1,host_thread,fs-notify.sock,listen[92139]#15,0.17
+after-proxy-1,host_thread,fs-notify.sock,listen[92139]#17,0.17
+after-proxy-1,host_thread,fs-notify.sock,listen[92139]#24,0.15
+after-proxy-1,guest_total,all,0.98
+after-proxy-1,guest_proc,traefik[2416],0.37
+after-proxy-1,guest_proc,lima-guestagent[393],0.23
+after-proxy-1,guest_proc,containerd[1273],0.13
+after-proxy-1,guest_proc,dockerd[1379],0.05
+after-proxy-1,guest_proc,systemd[1],0.03
+after-proxy-1,guest_proc,kworker/u44:2-events_power_efficient[104],0.02
+after-proxy-1,host_thread,vcpu,1.62
+after-proxy-1,host_thread,fs worker,0.15
+after-proxy-1,host_thread,unnamed,0.14
+after-proxy-1,host_thread,vmm worker,0.03
+after-proxy-1,host_thread,block worker,0.01
+after-proxy-1,host_thread,virtio-net worker,0.01
+after-proxy-1,host_thread,vsock muxer,0.00
+after-proxy-1,host_thread,main,0.00
+after-proxy-1,host_thread,vsock timesync,0.00
+after-proxy-1,host_thread,balloon reclaim,0.00
+after-proxy-1,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+after-proxy-1,host_thread,fs notify,0.00
+after-proxy-1,host_thread,vsock reaper,0.00
+after-proxy-1,host_threads_total,all,1.95
+after-proxy-2,host_proc,fs-notify.sock,listen[92139],1.53
+after-proxy-2,host_total,all,1.53
+after-proxy-2,host_thread,fs-notify.sock,listen[92139]#19,0.18
+after-proxy-2,host_thread,fs-notify.sock,listen[92139]#25,0.17
+after-proxy-2,host_thread,fs-notify.sock,listen[92139]#22,0.17
+after-proxy-2,host_thread,fs-notify.sock,listen[92139]#18,0.13
+after-proxy-2,host_thread,fs-notify.sock,listen[92139]#17,0.13
+after-proxy-2,host_thread,fs-notify.sock,listen[92139]#23,0.12
+after-proxy-2,guest_total,all,0.80
+after-proxy-2,guest_proc,lima-guestagent[393],0.28
+after-proxy-2,guest_proc,traefik[2416],0.15
+after-proxy-2,guest_proc,dockerd[1379],0.10
+after-proxy-2,guest_proc,containerd[1273],0.08
+after-proxy-2,guest_proc,systemd-timesyn[304],0.02
+after-proxy-2,guest_proc,kworker/u44:0-events_power_efficient[12],0.02
+after-proxy-2,host_thread,vcpu,1.46
+after-proxy-2,host_thread,unnamed,0.11
+after-proxy-2,host_thread,fs worker,0.05
+after-proxy-2,host_thread,block worker,0.01
+after-proxy-2,host_thread,virtio-net worker,0.00
+after-proxy-2,host_thread,vsock muxer,0.00
+after-proxy-2,host_thread,main,0.00
+after-proxy-2,host_thread,vsock timesync,0.00
+after-proxy-2,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+after-proxy-2,host_thread,balloon reclaim,0.00
+after-proxy-2,host_thread,vmm worker,0.00
+after-proxy-2,host_thread,fs notify,0.00
+after-proxy-2,host_thread,vsock reaper,0.00
+after-proxy-2,host_threads_total,all,1.64
+after-proxy-3,host_proc,fs-notify.sock,listen[92139],2.02
+after-proxy-3,host_total,all,2.02
+after-proxy-3,host_thread,fs-notify.sock,listen[92139]#23,0.37
+after-proxy-3,host_thread,fs-notify.sock,listen[92139]#22,0.30
+after-proxy-3,host_thread,fs-notify.sock,listen[92139]#19,0.20
+after-proxy-3,host_thread,fs-notify.sock,listen[92139]#25,0.20
+after-proxy-3,host_thread,fs-notify.sock,listen[92139]#24,0.17
+after-proxy-3,host_thread,fs-notify.sock,listen[92139]#15,0.17
+after-proxy-3,guest_total,all,1.03
+after-proxy-3,guest_proc,lima-guestagent[393],0.53
+after-proxy-3,guest_proc,containerd[1273],0.22
+after-proxy-3,guest_proc,dockerd[1379],0.15
+after-proxy-3,guest_proc,sshd[1072],0.02
+after-proxy-3,guest_proc,kworker/u44:4-events_power_efficient[2204],0.02
+after-proxy-3,guest_proc,kworker/u44:0-events_power_efficient[12],0.02
+after-proxy-3,host_thread,vcpu,1.93
+after-proxy-3,host_thread,unnamed,0.06
+after-proxy-3,host_thread,block worker,0.03
+after-proxy-3,host_thread,virtio-net worker,0.01
+after-proxy-3,host_thread,fs worker,0.00
+after-proxy-3,host_thread,main,0.00
+after-proxy-3,host_thread,vsock muxer,0.00
+after-proxy-3,host_thread,vsock timesync,0.00
+after-proxy-3,host_thread,vmm worker,0.00
+after-proxy-3,host_thread,balloon reclaim,0.00
+after-proxy-3,host_thread,com.apple.virtualization.thread.virtual-clock,0.00
+after-proxy-3,host_thread,fs notify,0.00
+after-proxy-3,host_thread,vsock reaper,0.00
+after-proxy-3,host_threads_total,all,2.05

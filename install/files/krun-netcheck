@@ -1,0 +1,26 @@
+#!/bin/bash
+# Compares name resolution and reachability on the Mac with the krun VM and a container, e.g. with a VPN up.
+# Usage: krun-netcheck [-p PROFILE] HOST[:PORT]...
+set -uo pipefail
+
+profile=krun
+if [[ ${1:-} == -p ]]; then profile=$2; shift 2; fi
+(($#)) || { echo "usage: krun-netcheck [-p PROFILE] HOST[:PORT]...   (e.g. a host only resolvable through your VPN)" >&2; exit 2; }
+d() { docker --context "colima-$profile" "$@"; }
+
+echo "== Mac DNS resolvers"
+scutil --dns | awk '/^resolver/ {r=$0} /domain|nameserver\[0\]/ {print r": "$0}' | sort -u | head -20
+
+for target in "$@" example.com:443; do
+  host=${target%%:*} port=${target#*:}
+  [[ $port == "$target" ]] && port=
+  echo "== $host${port:+:$port}"
+  printf '  mac:       '; dscacheutil -q host -a name "$host" | awk '/ip_address/ {printf "%s ", $2} END {print ""}'
+  printf '  vm:        '; d run --rm --network host busybox:1.36 nslookup "$host" 2>/dev/null | awk '/^Address/ && NR>2 {printf "%s ", $NF} END {print ""}'
+  printf '  container: '; d run --rm busybox:1.36 nslookup "$host" 2>/dev/null | awk '/^Address/ && NR>2 {printf "%s ", $NF} END {print ""}'
+  if [[ -n $port ]]; then
+    printf '  tcp from mac:       '; nc -z -G 3 "$host" "$port" >/dev/null 2>&1 && echo ok || echo FAILED
+    printf '  tcp from container: '; d run --rm busybox:1.36 nc -z -w 3 "$host" "$port" >/dev/null 2>&1 && echo ok || echo FAILED
+  fi
+done
+echo "An empty vm/container line where the Mac has addresses means split DNS does not reach the VM."

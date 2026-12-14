@@ -1,0 +1,8 @@
+r11-default,boot,1798,618,389,562,7111
+r11-default,read3g,4544,3683,407,3642,4013
+r11-default,drop_caches,4546,2029,400,173,7486
+r11-default,alloc2g_exit,4183,1709,409,316,7334
+r12-replace,boot,1774,598,414,559,7089
+r12-replace,read3g,4352,3681,410,3638,4014
+r12-replace,drop_caches,778,505,377,172,7511
+r12-replace,alloc2g_exit,1176,567,399,318,7343

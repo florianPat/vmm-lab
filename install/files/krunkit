@@ -1,0 +1,20 @@
+#!/bin/bash
+# Found first in PATH by Lima's krunkit driver: runs the bundled krunkit with the lab libkrun settings, and adds
+# the vsock port (1030) through which the guest agent receives host file change notifications.
+set -euo pipefail
+prefix=$(cd "$(dirname "$0")/.." && pwd)
+export KRUN_HALT_POLL_US=${KRUN_HALT_POLL_US:-0}
+export KRUN_FS_ATTR_TIMEOUT_MS=${KRUN_FS_ATTR_TIMEOUT_MS:-60000}
+export KRUN_FS_ENTRY_TIMEOUT_MS=${KRUN_FS_ENTRY_TIMEOUT_MS:-60000}
+export KRUN_FS_CACHE=${KRUN_FS_CACHE:-always}
+export KRUN_FS_QUEUES=${KRUN_FS_QUEUES:-4}
+export KRUN_BALLOON_REPLACE=${KRUN_BALLOON_REPLACE:-1}
+args=("$@")
+for a in "$@"; do
+  [[ $a == unix://*/krunkit-restful.sock ]] && inst=$(dirname "${a#unix://}")
+done
+if [[ -n ${inst:-} ]]; then
+  export KRUN_FS_NOTIFY_SOCKET=$inst/fs-notify.sock
+  args+=(--device "virtio-vsock,port=1030,socketURL=$KRUN_FS_NOTIFY_SOCKET,listen")
+fi
+exec "$prefix/libexec/krunkit-bin" "${args[@]}"

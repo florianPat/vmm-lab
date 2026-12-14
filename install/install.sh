@@ -1,0 +1,160 @@
+#!/bin/bash
+# Usage: install.sh [--profile NAME] [--cpus N] [--memory GiB] [--disk GiB] [--no-activate]
+# Installs the patched krun stack into ~/.krun-lab and creates or updates a Colima profile (default: krun) on it.
+# Safe to run again. Needs no sudo and leaves Homebrew, Docker Desktop and other Colima profiles alone.
+set -euo pipefail
+bundle=$(cd "$(dirname "$0")" && pwd)
+prefix=$HOME/.krun-lab
+profile=krun cpus=$(sysctl -n hw.ncpu) memory=8 disk=60 activate=true
+given=() # resource and activation options from the command line
+
+die() { echo "error: $*" >&2; exit 1; }
+
+while (($#)); do
+  case $1 in
+    --profile) profile=${2:?--profile needs a name}; shift 2 ;;
+    --cpus) cpus=${2:?--cpus needs a number}; given+=(--cpus "$cpus"); shift 2 ;;
+    --memory) memory=${2:?--memory needs GiB}; given+=(--memory "$memory"); shift 2 ;;
+    --disk) disk=${2:?--disk needs GiB}; given+=(--disk "$disk"); shift 2 ;;
+    --no-activate) activate=false; given+=(--activate=false); shift ;;
+    -h | --help) sed -n '2,4s/^# \{0,1\}//p' "$0"; exit 0 ;;
+    *) die "unknown option $1 (see --help)" ;;
+  esac
+done
+
+ctx=colima-$profile
+sock=$prefix/home/$profile/docker.sock
+kc=$prefix/bin/krun-colima
+
+echo "== checks"
+[[ $(uname -s) == Darwin && $(sysctl -n hw.optional.arm64 2>/dev/null) == 1 ]] || die "needs macOS on Apple Silicon"
+[[ $profile =~ ^[a-z0-9][a-z0-9-]*$ && $profile != default && $profile != colima ]] || die "invalid profile name: $profile"
+command -v docker >/dev/null || die "docker CLI not found (it comes with Docker Desktop, or: brew install docker)"
+free=$(df -g "$HOME" | awk 'NR == 2 { print $4 }')
+((free >= 15)) || die "needs 15 GiB free in $HOME, found $free GiB"
+[[ -e $HOME/.colima/$profile ]] && die "a Homebrew Colima profile named $profile exists; choose another --profile"
+if host=$(docker context inspect "$ctx" --format '{{.Endpoints.docker.Host}}' 2>/dev/null); then
+  [[ $host == "unix://$sock" ]] || die "docker context $ctx already points to $host; choose another --profile"
+fi
+echo "ok ($free GiB free)"
+
+echo "== installing into $prefix"
+put() { # <src> <dst>
+  cmp -s "$1" "$2" && return 0
+  mkdir -p "$(dirname "$2")"
+  # Always a new file: a signed binary overwritten in place gets the next process that loads it killed.
+  cp -p "$1" "$2.new" && mv -f "$2.new" "$2"
+  # Host helpers (bin/) need no restart, and provision.sh applies guest/ itself.
+  case $2 in "$prefix"/lib/* | "$prefix"/libexec/* | "$prefix"/lima/* | "$prefix"/share/*) changed=true ;; esac
+}
+for f in MANIFEST README.md lab-notes.md uninstall.sh; do put "$bundle/$f" "$prefix/$f"; done
+changed=false
+while IFS= read -r f; do
+  put "$bundle/payload/$f" "$prefix/$f"
+done < <(cd "$bundle/payload" && find . -type f | sed 's|^\./||')
+# Files from a downloaded tarball carry the quarantine flag, which stops unsigned binaries from starting.
+xattr -dr com.apple.quarantine "$prefix/bin" "$prefix/libexec" "$prefix/lib" "$prefix/lima" 2>/dev/null || true
+codesign --verify "$prefix/lib/libkrun.1.dylib" || die "libkrun signature broken"
+codesign --verify "$prefix/libexec/krunkit-bin" || die "krunkit signature broken"
+if $changed; then echo "VM files updated"; else echo "VM files unchanged"; fi
+cd "$prefix"
+
+# Colima saves start options in the profile (--activate=false too), so a profile that exists gets only the
+# options given on this command line, and later restarts none.
+if [[ -e $prefix/home/$profile/colima.yaml ]]; then
+  first=(${given[@]+"${given[@]}"})
+else
+  first=(--vm-type krunkit --mount-type virtiofs --cpus "$cpus" --memory "$memory" --disk "$disk" --ssh-config=false
+    --activate="$activate")
+fi
+start() {
+  "$kc" start -p "$profile" ${first[@]+"${first[@]}"}
+  first=()
+}
+echo "== colima profile $profile"
+if "$kc" status -p "$profile" >/dev/null 2>&1; then
+  if $changed || ((${#first[@]})); then
+    echo "restarting to load the new files or options"
+    "$kc" stop -p "$profile"
+    start
+  else
+    echo "already running"
+  fi
+else
+  start
+fi
+
+echo "== guest provisioning"
+kernel=$(awk '$1 == "kernel" { print $2 }' "$prefix/MANIFEST")
+"$kc" ssh -p "$profile" -- sudo bash "$prefix/guest/provision.sh" "$kernel" 2>&1 | tee "$prefix/provision.log" ||
+  die "guest provisioning failed, see $prefix/provision.log"
+result=$(tail -1 "$prefix/provision.log")
+[[ $result == "result "* ]] || die "guest provisioning failed, see $prefix/provision.log"
+kernel=${result#*kernel=} && kernel=${kernel%% *}
+if [[ $result == *reboot=1 ]]; then
+  echo "== restarting the VM into $kernel"
+  "$kc" stop -p "$profile"
+  start
+fi
+
+echo "== verification"
+fail=0
+g() { "$kc" ssh -p "$profile" -- "$@" 2>/dev/null || true; }
+check() { # <label> <expected> <actual>
+  if [[ $3 == "$2" ]]; then echo "ok    $1: $3"; else echo "FAIL  $1: '$3', expected '$2'"; fail=1; fi
+}
+check "guest kernel" "$kernel" "$(g uname -r)"
+check "virtiofs poll_us" 50 "$(g cat /sys/module/virtiofs/parameters/poll_us)"
+check "notify agent" active "$(g systemctl is-active krun-notify-agent)"
+check "notify agent connected (vsock 1030)" yes "$(g sh -c 'ss -H --vsock state established | grep -q ":1030" && echo yes')"
+check "kernel command line" apparmor=0 "$(g grep -ow apparmor=0 /proc/cmdline)"
+check "krun-files Samba only on loopback" yes "$(g bash -c 'p=$(awk "\$1 == \"smb\" && \$2 == \"ports\" { print \$4 }" /etc/samba/smb.conf); [[ $(ss -Hltn "( sport = :$p or sport = :445 or sport = :139 )" | awk "{ print \$4 }") == "127.0.0.1:$p" ]] && echo yes')"
+check "memory trim timer" active "$(g systemctl is-active krun-mem-trim.timer)"
+pid=$(pgrep -f "$prefix/home/_lima/colima-$profile/krunkit-restful.sock" | head -1 || true)
+loaded=$([[ -n $pid ]] && lsof -p "$pid" -Fn | sed -n 's/^n\(.*libkrun.*\)/\1/p' | head -1 || true)
+check "krunkit loads the lab libkrun" "$prefix/lib/libkrun.1.dylib" "$loaded"
+check "docker run on $ctx" ok "$(docker --context "$ctx" run --rm alpine:3 echo ok 2>&1 | tail -1)"
+
+# A container caches a file and the host rewrites it in place: with notifications the container sees the change
+# within milliseconds, without them after up to 1 s (libkrun caps the cache timeouts until the agent connects).
+dir=$(mktemp -d "$prefix/check.XXXXXX")
+echo old >"$dir/f"
+docker --context "$ctx" run --rm -v "$dir:/w" alpine:3 sh -c \
+  'cat /w/f >/dev/null; touch /w/ready; i=0; while [ "$(cat /w/f)" != new ]; do i=$((i+1)); [ $i -gt 600 ] && exit 1; sleep 0.05; done' &
+cpid=$!
+for _ in $(seq 100); do [[ -e $dir/ready ]] && break; sleep 0.1; done
+t0=$(perl -MTime::HiRes=time -e 'print time')
+echo new >"$dir/f"
+if wait "$cpid"; then
+  seen=$(perl -MTime::HiRes=time -e "printf '%.2f', time - $t0")
+  if awk "BEGIN { exit !($seen < 0.5) }"; then
+    echo "ok    host edit visible in a container after $seen s"
+  else
+    echo "FAIL  host edit visible in a container only after $seen s"; fail=1
+  fi
+else
+  echo "FAIL  host edit not visible in a container within 30 s"; fail=1
+fi
+rm -rf "$dir"
+
+((fail)) && die "verification failed; see Troubleshooting in $prefix/README.md"
+
+cat <<EOF
+
+Done in $SECONDS s. The Colima profile $profile runs on the patched krun stack.
+
+  docker context      $ctx   (docker --context $ctx ..., or: docker context use $ctx)
+  back to Desktop     docker context use desktop-linux
+  start / stop        $kc start|stop -p $profile
+  uninstall           $prefix/uninstall.sh --profile $profile
+
+Lando: released versions drop DOCKER_* variables, so switch the docker context and point Lando's engine at the
+socket (with the pending Lando core fix the context switch alone is enough):
+
+  docker context use $ctx
+  export LANDO_ENGINE_CONFIG='{"socketPath":"$sock","host":"127.0.0.1","port":2376}'
+
+Run "lando poweroff" against Docker Desktop first: both Lando proxies want ports 80 and 443. Moving Lando apps and
+their databases: "Switching from Docker Desktop" in the README.
+Details and known limits: $prefix/README.md
+EOF

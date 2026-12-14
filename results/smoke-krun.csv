@@ -1,0 +1,10 @@
+colima-krun,container_start_x10,1,1.892
+colima-krun,find_stat_cold,1,35.739
+colima-krun,find_stat_warm,1,36.258
+colima-krun,grep_php_cold,1,10.774
+colima-krun,grep_php_warm,1,8.029
+colima-krun,write_small_files,1,2.557
+colima-krun,delete_small_files,1,1.116
+colima-krun,fio_bind_randrw,1,8.978
+colima-krun,fio_bind_seqread,1,2.163
+colima-krun,fio_container_randrw,1,2.663

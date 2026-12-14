@@ -1,0 +1,10 @@
+colima-vz,container_start_x10,1,1.902
+colima-vz,find_stat_cold,1,21.529
+colima-vz,find_stat_warm,1,21.588
+colima-vz,grep_php_cold,1,9.383
+colima-vz,grep_php_warm,1,4.397
+colima-vz,write_small_files,1,1.712
+colima-vz,delete_small_files,1,0.694
+colima-vz,fio_bind_randrw,1,10.535
+colima-vz,fio_bind_seqread,1,2.438
+colima-vz,fio_container_randrw,1,2.483

@@ -1,0 +1,19 @@
+wm-cont-vmm,host_job_vm_idle,18.66
+wm-cont-vmm,guest_loops_per_min_alone,8
+wm-cont-vmm,host_job_vm_busy,21.93
+wm-cont-vmm,guest_loops_while_busy_job_total,7
+wm-cont-vmm,guest_loops_per_min_with_host_load,6
+wm-cont-vmm,power_end,battery 55%, lowpowermode 0, Battery Power
+wm-cont-novm,host_job_no_vm,18.24
+wm-cont-krun-full,host_job_vm_idle,18.70
+wm-cont-krun-full,guest_loops_per_min_alone,98
+wm-cont-krun-full,host_job_vm_busy,18.84
+wm-cont-krun-full,guest_loops_while_busy_job_total,6
+wm-cont-krun-full,guest_loops_per_min_with_host_load,0 (no loop finished in 60 s, counter file never created)
+wm-cont-krun-full,power_end,battery 38%, lowpowermode 0, Battery Power
+wm-cont-krun-nopoll,host_job_vm_idle,18.62
+wm-cont-krun-nopoll,guest_loops_per_min_alone,7
+wm-cont-krun-nopoll,host_job_vm_busy,20.42
+wm-cont-krun-nopoll,guest_loops_while_busy_job_total,4
+wm-cont-krun-nopoll,guest_loops_per_min_with_host_load,3
+wm-cont-krun-nopoll,power_end,battery 34%, lowpowermode 0, Battery Power

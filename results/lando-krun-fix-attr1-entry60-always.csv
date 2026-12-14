@@ -1,0 +1,10 @@
+krun-fix-attr1-entry60-always,lando_start,17.28
+krun-fix-attr1-entry60-always,typo3_cache_flush,6.81
+krun-fix-attr1-entry60-always,fe_first_after_flush,1.523254
+krun-fix-attr1-entry60-always,fe_warm_median10,0.076787
+krun-fix-attr1-entry60-always,be_median10,0.996061
+krun-fix-attr1-entry60-always,symfony_cache_clear,10.16
+krun-fix-attr1-entry60-always,api_first_after_clear,1.510971
+krun-fix-attr1-entry60-always,api_warm_median20,0.188974
+krun-fix-attr1-entry60-always,composer_dump_autoload_cms,7.19
+krun-fix-attr1-entry60-always,typo3_list,1.08

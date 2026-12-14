@@ -1,0 +1,32 @@
+# Separate repositories (GitHub forks or own repos, see README)
+/libkrun/
+/colima/
+/lima/
+/krunkit/
+/guest/virtiofs-poll/
+/guest/notify-agent/
+# Benchmark app clones, its local names, large or generated test data
+/app/
+/app-storm/
+/bench/local.env
+/snapshots/
+/corpus/
+/lat/
+/inotify-test/
+/permtest/
+# Build outputs and binaries
+/bin/
+/lib/
+/install/build/
+/install/dist/
+*.dylib
+*.tar.gz
+*.o
+*.ko
+# Raw logs and dumps stay local; only structured results are tracked.
+/results/**
+!/results/**/
+!/results/**/*.csv
+!/results/**/*.json
+!/results/**/*.md
+/results/**/backup/

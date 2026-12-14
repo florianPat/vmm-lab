@@ -1,0 +1,24 @@
+r8-vmm,host,static_keepalive,0.476,0.665,0.510
+r8-vmm,host,static_close,0.694,0.817,0.714
+r8-vmm,host,static_parallel16,14781 req/s
+r8-vmm,host,dyn_keepalive,0.804,0.956,0.840
+r8-vmm,host,dyn_close,0.811,0.945,0.829
+r8-vmm,host,dyn_parallel16,1094 req/s
+r8-vmm,c2c,static_keepalive,0.070,0.211,0.102
+r8-vmm,c2c,static_close,0.160,0.325,0.183
+r8-vmm,c2c,static_parallel16,36363 req/s
+r8-vmm,c2c,dyn_keepalive,0.252,0.522,0.312
+r8-vmm,c2c,dyn_close,0.257,0.509,0.307
+r8-vmm,c2c,dyn_parallel16,9523 req/s
+r8-krun,host,static_keepalive,0.307,0.348,0.314
+r8-krun,host,static_close,0.421,0.468,0.432
+r8-krun,host,static_parallel16,15456 req/s
+r8-krun,host,dyn_keepalive,0.526,0.575,0.539
+r8-krun,host,dyn_close,0.600,0.664,0.599
+r8-krun,host,dyn_parallel16,1510 req/s
+r8-krun,c2c,static_keepalive,0.059,0.070,0.060
+r8-krun,c2c,static_close,0.079,0.088,0.079
+r8-krun,c2c,static_parallel16,49999 req/s
+r8-krun,c2c,dyn_keepalive,0.147,0.219,0.161
+r8-krun,c2c,dyn_close,0.150,0.216,0.170
+r8-krun,c2c,dyn_parallel16,10526 req/s

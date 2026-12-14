@@ -1,0 +1,1605 @@
+# vmm-lab: Colima/Lima/krunkit vs Docker VMM
+
+Local lab, 2026-12-12/13. MacBook (Apple Silicon, 11 cores, 36 GiB), macOS 27.2.1.
+Docker Desktop 4.102 on Docker VMM; Colima profiles `vz` and `krun`, each 11 CPU / 8 GiB.
+
+## Repositories
+
+| Repository | Content |
+| --- | --- |
+| [florianPat/libkrun](https://github.com/florianPat/libkrun) | `fix/*`, `feat/*` branches per change; `lab/round*` combine them (current: `lab/round12`) |
+| [florianPat/colima](https://github.com/florianPat/colima), [florianPat/lima](https://github.com/florianPat/lima) | `fix/*` branches, combined in `lab/all-fixes` |
+| [florianPat/virtiofs-poll](https://github.com/florianPat/virtiofs-poll) | patched guest virtiofs module (DKMS) |
+| [florianPat/krun-notify-agent](https://github.com/florianPat/krun-notify-agent) | guest agent for host change notifications |
+| this repository | lab notes, benchmark scripts and results, `install/` bundle for other Macs (built tarball under Releases) |
+
+Not included here: the separate repositories above, the benchmark app (a TYPO3 + Symfony web app run with Lando), large
+test data and built binaries.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `colima/`, `lima/`, `libkrun/`, `krunkit/` | upstream clones with local fix branches |
+| `bin/colima` | symlink to the Colima build from `colima/` |
+| `lib/libkrun.1.dylib` | lab libkrun (branch `lab/final`, staged by `bench/stage-lib.sh`), loaded by Homebrew krunkit via `DYLD_LIBRARY_PATH` |
+| `corpus/cms` | APFS clone of the benchmark app's `app/cms` (215k files) |
+| `app/` | APFS clone of the benchmark app; Lando app renamed for the bench, without node/deployer. Names, paths and URLs come from `bench/local.env` (untracked, defaults in `bench/app.sh`) |
+| `bench/` | scripts, see below |
+| `results/` | CSV and JSON output; raw logs, samples and profiles named below stay local and are not in git |
+| `guest/virtiofs-poll/` | git repo: Ubuntu 7.0.0-44 `virtio_fs.c` as an out-of-tree module with `poll_us` and `/dev/virtiofs-notify` |
+| `guest/notify-agent/` | git repo: guest agent forwarding host change notifications (vsock 1030) to `/dev/virtiofs-notify` |
+| `notify-bin/krunkit` | krunkit wrapper adding the notification vsock port; first in PATH only with `KRUN_FS_NOTIFY=1` |
+| `snapshots/krun-6.8-20261213/` | APFS clones of the krun VM disks on kernel 6.8, before HWE 7.0 |
+| `app-storm/` | APFS clone of `app/` for the `git checkout` storm |
+| `inotify-test/` | scratch dir for the visibility and storm probes |
+
+## Scripts
+
+- `bench/restart-krun.sh lab|brew` restarts the `krun` profile with the lab or the Homebrew libkrun.
+  Lab knobs: `KRUN_FS_ATTR_TIMEOUT_MS`, `KRUN_FS_ENTRY_TIMEOUT_MS`, `KRUN_FS_CACHE=never|auto|always`.
+- `bench/bench-fs.sh <context> <label>` find/grep/stat on the bind-mounted corpus.
+- `bench/lando-on.sh <context> <lando args>` runs lando in `app/` against that engine: with `DOCKER_HOST` when the
+  installed Lando follows it (round 10), otherwise by switching the docker context for the run and back to
+  `desktop-linux` on exit. Own proxy cache key and ports 18080/18443, so the Docker Desktop Lando keeps 80/443.
+- `bench/lando-setup.sh` first start + timed DB import; `bench/lando-bench.sh` the app workload;
+  `bench/micro.sh` CPU, syscall, FUSE and HTTP micro tests.
+- `bench/run-all.sh <label>` restart with the given `KRUN_*` knobs, then micro, bench-fs, lando-bench and
+  `bench/pause-bench.sh` (requests after a 3 s pause). `bench/lat.sh <label>` per-op latency,
+  `bench/findtest.sh` cold/warm find in the guest, `bench/correctness.sh` guest/host coherence checks.
+- `bench/stage-lib.sh` copies the current libkrun release build to `lib/`.
+- `bench/guest-kernel.sh <uname -r>` default guest kernel from the next boot on.
+- `bench/visibility.sh <ctx> <label>` how long host changes take to show in a container (`SETTLE=15` with
+  Colima's mountInotify, so its watcher has picked up the volume). `bench/storm.sh <ctx> <label>`
+  `git checkout -f develop` in `app-storm/`, stale files by md5 in a container after 1/5/15/65 s.
+  `bench/inplace-storm.sh <label> [n]` rewrites n files in place on the host, counts how many the guest
+  still stats with the old size. `bench/parallel.sh <label>` parallel load (8 lat loops, `xargs -P 8 grep`,
+  80 API requests 8 at a time).
+- More lab knobs (branch `lab/notify`): `KRUN_FS_QUEUES=n` request queues, `KRUN_FS_NOTIFY=1` for
+  `restart-krun.sh` turns on host change notifications.
+
+Run loops under bash, not zsh: zsh does not word-split `$var`.
+
+## Build notes
+
+- libkrun 1.19 without GPU and init blob:
+  `LIBCLANG_PATH=/Library/Developer/CommandLineTools/usr/lib DYLD_FALLBACK_LIBRARY_PATH=$LIBCLANG_PATH cargo build --release -p libkrun --no-default-features --features blk,net`,
+  then copy to `lib/libkrun.1.dylib`, set its id to the Homebrew path, `codesign -f -s -`.
+- Format libkrun with `cargo fmt -p krun-devices`, not on single files (wrong edition).
+- Lima: `make binaries` plus `make additional-drivers ADDITIONAL_DRIVERS=krunkit`.
+
+## FUSE round trips (libkrun 1.19, lab/no-open)
+
+All runs with `KRUN_FS_ATTR_TIMEOUT_MS=1000 KRUN_FS_ENTRY_TIMEOUT_MS=60000 KRUN_FS_CACHE=always`.
+Branches, each on its own base so they can be reviewed apart:
+
+| Branch | Change |
+| --- | --- |
+| `fix/macos-opendir-cache-dir-1.19` | dirs get `CACHE_DIR`, and `KEEP_CACHE` under Always (opendir no longer drops the readdir cache) |
+| `feat/macos-virtiofs-no-opendir-1.19` | under Always, OPENDIR replies ENOSYS: Linux stops sending OPENDIR/RELEASEDIR, readdir runs without handle from a per-inode snapshot |
+| `feat/macos-virtiofs-noflush-readonly-1.19` | `FOPEN_NOFLUSH` for read-only opens: no FLUSH round trip on close() |
+| `fix/macos-virtiofs-estale-1.19` | ESTALE instead of ENOENT when an inode's volfs path is gone, so Linux re-looks up a directory replaced on the host |
+| `lab/no-open` | all of the above plus the `KRUN_FS_*` knobs; what `lib/` holds |
+
+micro.sh (s):
+
+| Test | Docker VMM | vz | krun knobs only | + cache-dir fix | + no-opendir | + noflush |
+| --- | --- | --- | --- | --- | --- | --- |
+| scandir_bind_2k | 0.015 | 0.387 | 0.423 | 0.139 | 0.016 | 0.017 |
+| open_read_bind_20k | 0.813 | 3.409 | 2.167 | 2.146 | 2.129 | 1.375 |
+| stat_bind_200k | 0.196 | 0.314 | 0.320 | 0.291 | 0.307 | 0.291 |
+| http_static_x50 (Symfony dev) | 4.7 | 10.4 | 10.4 | 7.8 | 5.7 | 5.7 |
+
+Benchmark app via Lando (s, medians where named):
+
+| Test | Docker VMM | vz | krun stock | krun-final (cache-dir fix) | + no-opendir | + noflush |
+| --- | --- | --- | --- | --- | --- | --- |
+| lando_start | 6.26 | 5.29 | 18.0 | 17.2 | 5.24 | 5.22 |
+| typo3_cache_flush | 4.45 | 5.83 | 30.5 | 5.97 | 5.84 | 6.59 |
+| fe_first_after_flush | 0.49 | 1.54 | 3.56 | 1.50 | 1.41 | 1.47 |
+| fe_warm | 0.058 | 0.070 | 0.351 | 0.069 | 0.069 | 0.061 |
+| be | 0.90 | 0.99 | 1.36 | 0.99 | 0.99 | 0.98 |
+| symfony_cache_clear | 7.74 | 9.44 | 26.0 | 9.93 | 9.73 | 9.58 |
+| api_first | 0.44 | 1.57 | 4.38 | 1.29 | 1.50 | 1.08 |
+| api_warm | 0.067 | 0.186 | 2.18 | 0.114 | 0.091 | 0.092 |
+| composer dump-autoload | 5.28 | 6.99 | 22.75 | 7.18 | 8.00 | 7.14 |
+| typo3_list | 0.78 | 1.24 | 1.73 | 1.15 | 1.20 | 1.22 |
+
+bench-fs on the corpus: find cold 13.0, find warm 12.1, grep warm 4.5, php_like_stat 1.04 (no change from
+no-opendir/noflush; find/grep are bound by getattr/lookup revalidation with attr=1s).
+`lando_start` 17 s before was with containers left running (stop + start); these runs started stopped.
+
+`sample` of krunkit during a scandir loop shows no FUSE work at all after no-opendir; during an
+open/read loop no FLUSH (`results/sample-krun-*-no*.txt`).
+
+Guest checks on the final build: host-created file visible after <1 s; `touch -d` on a bind-mounted dir;
+mkdir/rename/rm -rf in the guest; append and truncate; `find` count equals the host (232,207 entries);
+partial listing (`ls | head`), host add/remove and 8 parallel listings of a 3,000-file dir all
+consistent. With entry=60s and without the ESTALE fix, a directory removed and recreated on the host
+read as ENOENT in the guest for up to 60 s; with it, the guest sees the new directory at once. Still
+stale: a process whose cwd is the replaced directory (as on a local fs; errors are ESTALE now).
+
+Not done: no_open for files. The server advertises ATOMIC_O_TRUNC, so without OPEN an O_TRUNC is lost;
+O_APPEND would rely on the guest's possibly stale size; open() would stop failing with EACCES for files
+the host refuses. Not worth one round trip per open.
+
+
+## Request latency (libkrun 1.19, lab/final)
+
+`tools/lat.c` (static Linux binary `tools/lat-linux-arm64`, `bench/lat.sh <label>`) times single FUSE
+operations in the guest on `lat/`. `getattr` uses `statx(AT_STATX_FORCE_SYNC)`, so every call is a round
+trip. `KRUN_FS_PROFILE=1` (branch `lab/profile`, `lab/final-profile`) logs every 5 s: notify-to-worker
+wake, server time per opcode, used-ring signal time, vCPU WFI sleeps.
+
+Where a GETATTR went (p50, µs, attr 1 s / entry 60 s / always):
+
+| Part | lab/no-open | lab/final |
+| --- | --- | --- |
+| guest round trip | 42 | 17 |
+| vCPU MMIO exit + eventfd + worker wake | 7 | 0 (worker polls) |
+| server (host lstat on volfs, ~1.4 µs, plus bookkeeping) | 4-6 | 5 |
+| used ring + interrupt | 1-2 | 1 |
+| rest: halted vCPUs woken by the reply interrupt (SPI to vCPU 0) and the wakeup IPI | ~28 | ~11 |
+
+Docker VMM, same binary in a container: getattr 6, lookup_missing 9, open_close 29 µs.
+Evidence for the "rest": with the in-kernel GIC and worker polling, the probe pinned to the IRQ's vCPU 0
+took 14 µs, on vCPU 5 29 µs; with busy loops keeping both vCPUs out of WFI, 11.5 and 15.4 µs
+(`results/lat-affinity-poll50.txt`). With the in-kernel HVF GIC a halted vCPU sleeps inside
+`hv_vcpu_run` (the userspace WFI path saw 0 waits), so the VMM cannot poll there.
+
+Per-op latency, p50 µs (`results/lat-*.txt`):
+
+| Op | Docker VMM | lab/no-open | + worker poll | + userspace GIC + halt poll | + ro fd cache (lab/final) |
+| --- | --- | --- | --- | --- | --- |
+| getattr | 5.8 | 46.2 | 37.2 | 17.8 | 17.4 |
+| lookup_missing | 9.0 | 45.1 | 36.8 | 19.2 | 19.0 |
+| statfs | 20.1 | 44.7 | 29.0 | 17.2 | 17.0 |
+| open_close | 28.9 | 51.7 | 35.6 | 28.9 | 15.9 |
+| open_read_close | 27.8 | 52.2 | 36.2 | 29.0 | 16.2 |
+
+Host syscalls (`tools/hostlat.c`, `results/hostlat.txt`): open+close 12 µs, dup+close 0.34 µs, lstat 1.1-1.4 µs, fstat 0.38 µs.
+Idle CPU of krunkit: 1.5% of a core with the in-kernel GIC, 3.5% with halt polling (50 µs).
+Poll windows of 20, 50 and 200 µs gave the same p50; 20 µs had worse p90/p99.
+
+New branches (each on a 1.19 base, `lab/final` = `lab/no-open` plus all four):
+
+| Branch | Change |
+| --- | --- |
+| `feat/virtiofs-worker-poll-1.19` | worker keeps polling the request queue for 50 µs before it sleeps |
+| `feat/hvf-halt-poll-1.19` | userspace GICv3 unless nested virt is on; a halted vCPU spins 50 µs for an interrupt before it sleeps |
+| `feat/macos-virtiofs-ro-fd-cache-1.19` | read-only opens dup a per-inode fd (4096 max, FIFO); dropped on forget or when the file has no links left |
+| `feat/macos-virtiofs-readdirplus-always-1.19` | under Always, no READDIRPLUS_AUTO: every READDIR carries attributes, no LOOKUP per name |
+
+Lab-only: `lab/profile` (profiling, `KRUN_FS_POLL_US`, `KRUN_GIC=user`, `KRUN_HALT_POLL_US`),
+`lab/fast` (+ fd cache, `KRUN_FS_RDPLUS=always`), `lab/final-profile` (lab/final + profiling).
+
+Cold `find` in the guest without a container (`bench/findtest.sh`, `results/findtest-rdplus.txt`):
+READDIRPLUS_AUTO median 6.6 s, always 5.0 s; warm 5.0 s both.
+
+### Results (s)
+
+micro.sh / bench-fs:
+
+| Test | Docker VMM | vz | lab/no-open | lab/final | lab/final attr 60 s |
+| --- | --- | --- | --- | --- | --- |
+| scandir_bind_2k | 0.015 | 0.387 | 0.017 | 0.018 | 0.016 |
+| open_read_bind_20k | 0.813 | 3.409 | 1.375 | **0.394** | 0.389 |
+| stat_bind_200k | 0.196 | 0.314 | 0.291 | 0.297 | 0.297 |
+| http_static_x50 | 4.7 | 10.4 | 5.7 | 5.3 | 4.7 |
+| find_cold | 5.0 | 21.3 | 13.0 | **5.6** | 9.9 |
+| find_warm | 5.5 | 21.6 | 12.1 | 5.8 | 1.2 |
+| grep_warm | 2.2 | 4.6 | 4.5 | 4.6 | 1.5 |
+| php_like_stat_10k | 0.93 | 1.04 | 1.04 | **0.65** | 0.34 |
+
+Benchmark app via Lando:
+
+| Test | Docker VMM | vz | lab/no-open | lab/final | lab/final attr 60 s |
+| --- | --- | --- | --- | --- | --- |
+| lando_start | 6.26 | 5.29 | 5.22 | 5.62 | 5.28 |
+| typo3_cache_flush | 4.45 | 5.83 | 6.59 | 5.33 | 4.59 |
+| fe_first_after_flush | 0.49 | 1.54 | 1.47 | 1.01 | 0.87 |
+| fe_warm | 0.058 | 0.070 | 0.061 | **0.054** | 0.058 |
+| be | 0.90 | 0.99 | 0.98 | 0.91 | 0.92 |
+| symfony_cache_clear | 7.74 | 9.44 | 9.58 | 8.73 | 8.18 |
+| api_first | 0.44 | 1.57 | 1.08 | 0.93 | 0.79 |
+| api_warm | 0.067 | 0.186 | 0.092 | 0.075 | 0.069 |
+| fe after 3 s pause | 0.045 | | | 0.076 | 0.046 |
+| api after 3 s pause | 0.062 | | | 0.134 | 0.069 |
+| composer dump-autoload | 5.28 | 6.99 | 7.14 | 6.32 | 5.17 |
+| typo3_list | 0.78 | 1.24 | 1.22 | 1.11 | 0.98 |
+
+`bench/pause-bench.sh` sleeps 3 s before each request (median of 6), so attributes have expired as in
+a save-and-reload loop. A paused API request sends about 3,150 GETATTR, 48 LOOKUP, 14 OPEN and no READ
+(`KRUN_FS_PROFILE`). Docker VMM does not slow down after a pause; krun with attr 60 s matches it, which
+is the ceiling host change notifications (`docs/host-notifications.md`) would reach. attr 60 s is not
+safe for real work. Single runs: find_cold 9.9 s with attr 60 s is one sample after boot, not a regression
+we could reproduce.
+
+Coherence checks on lab/final, attr 1 s (`bench/correctness.sh`, `results/correctness-final2.txt`): host-
+created file visible at once; `touch -d` on a dir; mkdir/rename/rm -rf in the guest; append and truncate;
+a file replaced on the host by rename seen after 2 ms (the fd cache drops fds of unlinked files);
+in-place rewrite seen after 0.3 s; dir removed and recreated on the host seen after 0.7 s; read of a
+host-deleted file fails with ENOENT; `find` counts equal (232,207).
+
+Not done:
+- getattrlistbulk for READDIRPLUS: on the corpus, 3.8 µs per entry against 6.4 µs for readdir+fstatat
+  and about 9 µs for lstat through volfs (`tools/bulk.c`, `tools/walk.py`). With always-READDIRPLUS
+  the cold find is 5.0 s, of which host lstat is about 2 s; bulk would save about 1 s, and its
+  attributes would have to match lstat exactly (sizes of dirs, blocks), or the guest drops its caches.
+- Multiqueue: the guest kernel 6.8 uses only the first request queue (`/* TODO multiqueue */` in
+  `virtio_fs.c`); 6.11+ maps CPUs to queues. Ubuntu's `linux-generic-hwe-24.04` (7.0) is in the guest's
+  apt sources. libkrun would need one worker thread per queue sharing the server. It helps parallel
+  request streams only; our benchmarks are serial, and one worker serves a GETATTR in ~5 µs.
+- DAX: krunkit passes `shm_size` 0; the guest kernel has `CONFIG_FUSE_DAX=y`. Every SETUPMAPPING costs
+  an open (12 µs), mmap, a message to the VMM thread and `hv_vm_map`. The workloads send no READ once
+  warm (page cache with KEEP_CACHE), so there is nothing for DAX to save.
+- Guest-side polling: Docker VMM's guest (linuxkit 7.0.14) has `virtiofs.poll_us`; a public patch with the
+  same idea: https://github.com/arcboxlabs/kernel/pull/17. Host-side polling alone bottoms out at about
+  11-15 µs (busy-vCPU experiment); the rest is the guest's interrupt, workqueue and wakeup path, which only
+  a guest that spins on the used ring avoids. That needs our own guest kernel.
+
+## Round 3: kernel 7.0, mountInotify, multiqueue, guest polling, host notifications (2026-12-13)
+
+All rows lab/final (or `lab/notify`, which is lab/final with the two new features off by default),
+attr 1 s / entry 60 s / always unless stated. The guest runs Ubuntu HWE `7.0.0-44-generic`
+(`linux-generic-hwe-24.04`): virtiofs stays a module, FUSE built in, krunkit EFI/GRUB boot unchanged.
+Rollback to 6.8: stop the VM, copy `snapshots/krun-6.8-20261213/disk` to `~/.colima/_lima/colima-krun/disk`
+and `snapshots/krun-6.8-20261213/disks-colima-krun/datadisk` to `~/.colima/_lima/_disks/colima-krun/datadisk`
+(or `bench/guest-kernel.sh 6.8.0-117-generic`, the 6.8 kernel is still installed).
+
+### Kernel 7.0 against 6.8
+
+| Test | lab/final 6.8 | lab/final 7.0 |
+| --- | --- | --- |
+| getattr p50 µs | 17.4 | 16.6 |
+| open_close p50 µs | 15.9 | **30.1** |
+| open_read_bind_20k | 0.394 | **0.713** |
+| find_cold | 5.6 | 7.1-11.8 |
+| find_warm / grep_warm | 5.8 / 4.6 | 5.9 / 4.6 |
+| fe_warm / api_warm | 0.054 / 0.075 | 0.057 / 0.080 |
+| api after 3 s pause | 0.134 | 0.139 |
+
+- open_close doubles: 7.0 sends RELEASE synchronously on virtio-fs (`fuse_file_put(ff, fc->auto_submounts)`
+  in `file.c`; virtiofs sets `auto_submounts`), so every close waits for a second round trip.
+- find_cold: same READDIRPLUS count, but host time per call 2-2.5x the 6.8 boot (profile 9.9 s against
+  4.0 s). Not explained; 7.0 asks for up to 32 KiB per READDIRPLUS instead of a page.
+- After data was read, the next open of each file sends one GETATTR (atime invalidated); later opens none.
+
+### Colima mountInotify (lab Colima with #1643), attr 60 s
+
+What it does (`daemon/process/inotify`): watches the bind-mount sources of running containers, only
+`Write` events on files (no create, delete, rename, dirs), at most 50 paths per 500 ms (the rest is
+dropped), and per event two SSH execs into the guest: `stat`, then `chmod` + append-nothing, whose
+SETATTR reply refreshes the guest's attributes.
+
+Visibility in a container, seconds incl. ~0.07 s `docker exec` (`results/visibility.csv`):
+
+| Case | attr 1 s | attr 60 s | attr 60 s + inotify | attr 60 s + notify (below) |
+| --- | --- | --- | --- | --- |
+| modify file in place | 1.03 | 60.0 | 0.21 | **0.09** |
+| create / delete file, create / rename dir | 0.07 | 0.07 | 0.07 | 0.07 |
+
+Only in-place changes go stale: names are not cached negatively and READDIRPLUS refreshes a directory.
+Opening a file refreshes its attributes and pages too; what stays stale is `stat` without open, which is
+what PHP's opcache does. The `git checkout` storm (416 files) had 0 stale files after 1 s in every
+configuration, because git replaces files (new inodes). The in-place storm (`inplace-storm.sh`, 2000
+files) had 2000 stale after 1 and 5 s with attr 60 s, 0 after 65 s. inotify cost nothing measurable in
+`run-all` (52 events synced during the run); api_warm 0.071 either way.
+
+Hazard with entry 60 s: `rm -rf dir && mkdir dir` on the host followed within 60 s by a container
+bind-mounting that path gives "Stale file handle" in that container until it is recreated. Host
+notifications fix it (INVAL_ENTRY on the parent).
+
+### Multiqueue (`feat/macos-virtiofs-multiqueue-1.19`, `KRUN_FS_QUEUES`)
+
+7.0 maps vCPUs to request queues (`/sys/fs/virtiofs/*/mqs/`). One worker thread per queue, sharing the
+server. Parallel load (`results/parallel.csv`, s):
+
+| Test | 1 queue | 4 | 8 |
+| --- | --- | --- | --- |
+| 8 x 20k getattr | 1.15 | 2.59 | 3.46 |
+| grep, xargs -P 8 | 9.97 | 10.91 | 14.50 |
+| 80 API requests, 8 at a time | 2.41 | | 2.58 |
+
+More queues are slower, probably because each worker spins 50 µs after its last request, so 8 workers keep host cores busy
+that the 11 vCPUs need, and they contend on the server's inode and handle locks. Default stays 1.
+
+### Guest polling (`guest/virtiofs-poll`, `poll_us`)
+
+The module busy-waits after queueing a synchronous request (not READ/WRITE/FSYNC/FLUSH/SETLKW/
+FALLOCATE/COPY_FILE_RANGE/DAX mappings, not background, not in atomic context) with the queue's
+interrupt off, and ends completed requests itself. No change to fuse core; it builds against the HWE
+headers with `make CC=gcc-13`. Latency, p50 µs (`results/lat-hwe70-guestpoll*.txt`):
+
+| Op | Docker VMM | 7.0 poll_us=0 | 50 | 200 |
+| --- | --- | --- | --- | --- |
+| getattr | 5.8 | 16.5 | **3.6** | 3.6 |
+| lookup_missing | 9.0 | 18.5 | 5.5 | 5.4 |
+| statfs | 20.1 | 16.0 | 3.2 | 3.2 |
+| open_close | 28.9 | 29.7 | **4.2** | 4.1 |
+| open_read_close | 27.8 | 30.0 | 4.5 | 4.4 |
+
+Workloads (same boot, no Lando; `lando start` broke during the round, see below):
+
+| Test | Docker VMM | poll 0 | poll 50 | poll 200 | poll 50 + attr 60 s + notify |
+| --- | --- | --- | --- | --- | --- |
+| open_read_bind_20k | 0.813 | 0.704 | **0.172** | 0.170 | 0.173 |
+| http_static_x50 | 4.7 | 5.76 | 4.21 | 4.16 | 4.73 |
+| find_cold | 5.0 | 7.13 | 6.91 | 5.54 | 4.80 |
+| find_warm | 5.5 | 5.79 | 2.72 | 2.52 | 0.92 |
+| grep_warm | 2.2 | 4.60 | 4.77 | 5.06 | 4.46 |
+| php_like_stat_10k | 0.93 | 0.61 | 0.41 | 0.43 | 0.37 |
+| fe after 3 s pause | 0.045 | 0.087 | 0.060 | 0.061 | 0.053 |
+| api after 3 s pause | 0.062 | 0.149 | 0.101 | 0.103 | 0.082 |
+
+Idle CPU of krunkit unchanged (9.4% with poll 0, 9.6% with 50, app containers up): polling only runs
+while a request is in flight. correctness.sh passes with poll 50 (`results/correctness-hwe70-guestpoll50.txt`).
+grep_warm does not move with any change; not FUSE-bound, not explained.
+
+### Host change notifications (prototype A of `docs/host-notifications.md`)
+
+`feat/macos-virtiofs-host-notify-1.19` (on the multiqueue branch for the shared server): an FSEvents
+stream on the shared directory (file events, `IgnoreSelf`, `NoDefer`, 20 ms latency) maps each path by
+lstat dev/ino to the inode the guest knows and writes raw FUSE `INVAL_INODE` (the path, and the parent on
+create/remove/rename) and `INVAL_ENTRY` (parent + name) to `KRUN_FS_NOTIFY_SOCKET`. Dropped events
+(`MustScanSubDirs`, user/kernel dropped) invalidate every known inode. krunkit forwards guest vsock port
+1030 to that socket (`notify-bin/krunkit`); `guest/notify-agent` (systemd unit) reads each message and writes
+it to `/dev/virtiofs-notify`, which the guest module hands to the mount's FUSE connection.
+
+With attr and entry 60 s: correctness.sh all fresh (in-place rewrite 1 ms, dir recreated 1 ms;
+`results/correctness-hwe70-attr60-notify.txt`), in-place storm 0 stale after 1 s for 2000 and 20000 files,
+checkout storm 0, modify visible in a container after 0.09 s (incl. `docker exec`).
+
+Limits: rename gives FSEvents a path per side and both are invalidated, but a file renamed between two
+directories the guest never looked up is skipped (nothing to invalidate). The FSEvents latency (20 ms) is
+the floor. A write to `/dev/virtiofs-notify` racing with an unmount can use a freed `fuse_dev`. The
+notifier and its thread live until krunkit exits; one guest connection at a time. Not in the Lando
+workload yet (Lando broke, below).
+
+### Not done / open
+
+- Lando: during this round `~/projects/lando/core` moved to `feature/node24` with a commit that uses
+  `fs.globSync`; the Lando binary then fails `lando start` with "fs.globSync is not a function". The
+  lando-bench rows for the poll and notify runs are missing; containers were started with `docker start`.
+- Rows labelled `brew-libkrun-hwe70-guestpoll50` ran on the Homebrew libkrun by mistake (a krunkit wrapper
+  in `bin/` dropped `DYLD_LIBRARY_PATH`, which macOS strips for `/usr/bin/env`); kept as data: guest
+  polling cut getattr there from 183 to 55 µs.
+- find_cold and grep_warm on 7.0, the sync RELEASE: see above.
+
+## Round 4 (2026-12-13, stopped early: the Mac ran on battery in low power mode)
+
+The last suite run (`r4-q1` rows in micro.csv, knobs.csv, pause.csv, parallel.csv, `results/lat-r4-q1.txt`)
+ran throttled (battery at 1 %, `lowpowermode 1`: getattr p50 6.8 µs against 3.6 µs in round 3) and is
+not comparable. The profile A/B runs below were taken in the same conditions for both sides of each pair.
+
+### Use-after-free in /dev/virtiofs-notify (fixed, `guest/virtiofs-poll` 1a1407a)
+
+A write read the request queue's `fuse_dev` without a lock; an unmount frees it in
+`virtio_fs_free_devs()` together with the last `fuse_conn` reference. With `slub_debug=FZPU` the old
+module oopsed within seconds (`rwsem_read_trylock` <- `fuse_notify` <- `fuse_dev_do_write` <-
+`virtio_fs_notify_write_iter`, `results/notify-stress-old-module.txt`). Fix: free_devs clears the pointer
+under a spinlock first, the writer takes its own `fuse_conn` reference under that lock and writes through a
+private `fuse_dev`. `tests/notify-unmount-stress.sh`, 600 s with slub_debug: 49815 unmount/mount cycles,
+63 M delivered and 332 M rejected writes, no oops or poison (`results/notify-stress-fixed-module.txt`).
+correctness.sh and the in-place storm pass with the fixed module.
+
+### Where grep and cold find spend their time (`bench/profile-fs.sh`, lab build with KRUN_FS_PROFILE=1)
+
+- bench-fs "grep_warm" is the first rg over the corpus after find: guest page cache cold for file data.
+  Server time is dominated by OPEN (29k x ~106 µs, serialized in the one worker) because a host open on
+  this Mac costs ~30 µs even from a single thread (`open`+`close` of the 29k PHP files: 0.9 s), READ is
+  cheap when the host has the data cached. rg on the host itself spends 5.3 s of system time on the same
+  files (0.8 s wall over 7 cores).
+- The second rg reopened every file because the 4096-entry fd cache cycles: OPEN 71 µs, 2.4 s. With up to
+  32768 cached fds: OPEN 8.8 µs, 1.4 s (`results/profile-fs-hwe70-attr60-notify*.txt`).
+  Kept as `feat/macos-virtiofs-ro-fd-cache-1.19` bd74b799, which also raises the fd soft limit (launchd's
+  256 was below the old fixed 4096).
+- find_cold: 41769 READDIRPLUS for 16.6k directories on both 6.8 and 7.0, 59-129 µs each in the server,
+  wall 4.4-9.4 s on either kernel (`results/profile-findcold-*.txt`). The round-3 "7.0 regression" is
+  host-side variance, not the kernel. Keeping the snapshot for the end-of-listing READDIRPLUS made no
+  measurable difference and was dropped.
+- 7.0's synchronous RELEASE on virtio-fs is deliberate in Ubuntu's 7.0.0-44 (`fuse_file_put(ff,
+  fc->auto_submounts)`, comment: shutdown waits do not work with submounts otherwise; mainline v7.0 has
+  async). The server answers RELEASE in 1-2 µs and guest polling hides the round trip (open_close p50
+  4.2 µs with poll_us=50), so nothing to do.
+
+Not done in this round: the multiqueue A/B (d) and the long idle-CPU run (e, `bench/idle-cpu.sh` is ready),
+and the Lando rows.
+
+## Round 5 (2026-12-13, on AC power)
+
+### Power history
+
+`pmset -g log`: the Mac ran on battery from 2026-12-12 10:27 until it slept at 1 % on 2026-12-13 04:39, and the
+battery power profile has `lowpowermode 1`. Every measurement before round 5 (results/ files from 2026-12-12 22:42
+to 2026-12-13 04:34: rounds 1–4, the Docker VMM and vz rows included) therefore ran in low power mode. Ratios
+measured back to back stay meaningful, absolute numbers do not. Round 4's last runs (near 1 %) were throttled further.
+Round 5 measurements ran on AC from 09:00 to 11:34; the Mac went back to battery at 11:34:59, during the last idle
+window (krun with host churn), whose host numbers are therefore missing (see below).
+vz was deleted for disk space; its rows in earlier sections are old (battery) numbers.
+
+### "degraded" start: /run/host-services (lima `fix/host-services-before-ssh-ready` cc3fa1d0)
+
+The hostagent links the forwarded ssh-agent socket into `/run/host-services` right after the essential
+requirements, i.e. as soon as `/run/lima-ssh-ready` holds the instance ID. `07-etc-environment.sh` writes that
+marker, but since lima a5a00f36 (2026-06-26, "drop sudo for SSH host-services setup") the directory is created by
+`26-host-services.sh`, after the scripts 08–25. On a fast host the link wins by a few hundred ms (one AC boot:
+marker 09.880, directory 10.045, link 10.239); in low power mode, or whenever 08–25 take longer, `ln` fails with
+"No such file or directory" and the instance is degraded. Fix: run the script as `06-host-services.sh`.
+
+| Starts (`bench/start-loop.sh`, notify config) | degraded |
+|---|---|
+| before fix, AC power | 0 / 20 |
+| before fix, AC, `sleep 1` added to 25-guestagent-base.sh | 10 / 10 |
+| after fix, AC, same `sleep 1` | 0 / 10 |
+
+The `sleep 1` was a temporary local edit to widen the window; the lab binaries are built from `lab/all-fixes`
+(9828c40a) without it. Upstream issue #5971 reports the same error for macOS guests (no boot scripts there), a
+different case.
+
+### Comparison (`bench/round5.sh`, `bench/summarize.py`, results/round5-summary.csv)
+
+Medians of 3 runs (q4/q8: 2), spread in brackets. All krun rows use lab/round4 (e994909f); "p50" = guest
+`virtiofs.poll_us=50`, attr 1 s / entry 60 s unless "notify" (attr/entry 60 s plus host notifications).
+Docker VMM: same scripts against desktop-linux (`bench/vmm-run.sh`; no parallel tests).
+
+| Test | Docker VMM | 6.8 | 7.0 p0 | 7.0 p50 | 7.0 p50 notify | + 4 queues |
+|---|---|---|---|---|---|---|
+| open_read_bind_20k (s) | 0.57 (0.53–0.61) | 0.278 | 0.502 | 0.118 | 0.120 | 0.120 |
+| scandir_bind_2k | 0.010 | 0.011 | 0.011 | 0.011 | 0.011 | 0.011 |
+| stat_bind_200k (cached) | 0.134 | 0.206 | 0.207 | 0.206 | 0.207 | 0.209 |
+| http_static_x50 | 3.11 (3.07–3.33) | 3.47 | 3.69 | 3.27 | 3.30 | 3.34 |
+| find_cold | 3.89 (3.83–8.22) | 3.68 | 3.99 | 3.25 | 3.51 | 3.56 |
+| find_warm | 4.11 (4.10–5.64) | 4.13 | 4.32 | 1.77 | 0.67 | 0.68 |
+| grep_warm | 1.78 | 3.82 (1.38–3.92) | 3.96 | 3.43 (2.64–3.74) | 2.73 (1.06–2.80) | 1.54 |
+| php_like_stat_10k | 0.73 | 0.43 | 0.43 | 0.31 | 0.25 | 0.255 |
+| FE after 3 s pause | 0.043 | 0.055 | 0.064 | 0.048 | 0.041 | 0.041 |
+| API after 3 s pause | 0.054 | 0.097 | 0.112 | 0.079 | 0.058 | 0.059 |
+| getattr p50 (µs) | 4.1 | 12.5 | 11.9 | 2.5 | 2.5 | 2.55 |
+| open_close p50 (µs) | 24.2 | 11.3 | 21.5 | 2.9 | 2.9 | 3.2 |
+| lookup_missing p50 (µs) | 5.2 | 13.6 | 13.3 | 3.8 | 3.8 | 3.9 |
+
+Spreads not shown are in results/round5-summary.csv (min, max per test).
+
+### Multiqueue (poll 50 + notify)
+
+| Parallel load (s) | 1 queue | 4 queues | 8 queues |
+|---|---|---|---|
+| 8 × 20k getattr | 1.20 (1.13–1.27) | 0.725 | 0.69 |
+| grep, xargs -P 8 | 7.98 (7.39–8.04) | 5.32 | 5.08 |
+| grep, one process | 8.73 | 8.76 | 8.76 |
+| 80 API requests, 8 at a time | 1.75 (1.44–1.97) | 1.47 (1.29–1.64) | 1.45 |
+| 80 API requests, serial | 4.11 | 4.07 | 4.08 |
+
+On AC, multiqueue helps parallel load by 20–40 % and costs serial requests at most 0.3 µs per op; round 3's
+slowdown was a low-power artefact. Keep it, with 4 queues (8 adds nothing).
+
+### Idle CPU (`bench/idle2.sh`, results/idle-r5.csv, 20 min windows, bench containers running)
+
+| % of one core | Docker VMM idle | Docker VMM host churn | krun idle | krun host churn |
+|---|---|---|---|---|
+| host | 13.1 (com.docker.sailor 12.3) | 9.3 (sailor 8.8) | pending | pending (battery) |
+| guest | 5.9 | 4.1 | 3.2 | 1.9 |
+
+The krun host rows are missing: `idle2.sh` (and `idle-cpu.sh`) matched the lima driver instead of krunkit
+(fixed now), and the Mac was on battery by the end. krunkit's cumulative CPU over its whole 41.6 min run (boot,
+idle window, churn window) was 313 s, 12.5 % of a core on average: 11 vCPU threads 17–20 s each (halt polling),
+the FSEvents dispatch thread 105 s (almost all during the churn window: 15.4 M file operations in a shared
+directory), vsock muxer 5 s, fs workers ~0. The churn writer is extreme (≈13k ops/s); FSEvents processing is
+the one cost that grows with host activity. Docker VMM's host CPU did not rise during churn (9.3 vs 13.1 %); why, is not known. Pending: a clean krun host measurement on AC, then decide on
+`FSEventStreamSetExclusionPaths` (e.g. `~/Library`) or watching only bind-mounted paths.
+
+### Branches
+
+lima `fix/host-services-before-ssh-ready` cc3fa1d0, lima `lab/all-fixes` 9828c40a (built into lima/_output),
+libkrun `lab/round5` = `lab/round4` e994909f (no libkrun change this round; staged in lib/).
+
+## Round 6 (2026-12-13, on battery, low power mode off)
+
+All runs on battery (98 % down to 57 %), `lowpowermode 0` checked before each block; the battery state is noted
+in the CSVs. libkrun `lab/round6` (bf839035, staged in lib/), guest 7.0.0-44 with the virtiofs-poll module from
+DKMS, full config: guest `poll_us=50`, notify, attr/entry 60 s, `KRUN_FS_QUEUES=4`, halt polling 50 µs unless
+noted.
+
+### Idle CPU (20 min windows, bench containers running; results/idle-r6.csv, results/fsevents-r6.csv)
+
+Host CPU of krunkit per thread from `tools/threadcpu.py` (proc_pidinfo), Docker VMM per process.
+
+| % of one core | Docker VMM | krun, halt polling 50 µs | krun, no halt polling |
+|---|---|---|---|
+| host, idle | 12.3 (sailor 11.5) | 10.5 (vCPU threads 10.5, notifier 0.01) | 6.4 (vCPU threads 6.0, vsock muxer 0.4) |
+| guest, idle | 5.6 | 3.5 | 3.7 |
+| host, synthetic churn (≈13k file ops/s) | 8.8 * | 17.7 (vCPU 8.2, FSEvents/notifier 9.5) | – |
+| guest, synthetic churn | 3.9 * | 3.3 | – |
+
+Idle rows are the r6b/r6c runs with fseventsd quiet; the first run (r6) gave the same picture (VMM 11.4, krun
+10.3 / 6.7). \* The Docker VMM churn window ran while fseventsd was still working off an hour-long backlog from
+the krun churn window (see below), so it is not a clean comparison.
+
+### FSEvents: restricting the watcher is not needed (bench/fsevents-round6.sh)
+
+Realistic host activity, fseventsd quiet before each scenario (`tools/fsevcount` counts events under `$HOME`
+with the notifier's flags; `tools/probe.py` rewrites a file in place every 2 s and times until a container that
+cached it for 60 s sees the new content):
+
+| Scenario | events/s (avg / peak) | from ~/Library | notifier CPU (% core) | probe median / max |
+|---|---|---|---|---|
+| normal use, 10 min | 1.4 / 87 | 57 % | 0.02 | 18 / 87 ms |
+| IDE-like cache writes (20k files in ~/Library/Caches) | 225 / 15,987 | 99.8 % | 0.19 | 17 / 85 ms |
+| install-like (copy + delete 22k vendor files) | 302 / 17,363 | 0 % | 0.14 | 17 / 53 ms |
+| `git checkout` of 2,072 files and back | 211 / 15,011 | 0 % | 0.12 | 17 / 59 ms |
+
+(The vCPU threads ran at 85–97 % during these windows because of the probe's own 200 `cat`/s loop in the
+container; that is the probe, not the notifier.) The notifier stays far below 1 % of a core and notifications are
+not delayed by bursts, so neither `FSEventStreamSetExclusionPaths` for `~/Library` (at most 0.2 % in an IDE burst)
+nor watching only bind mounts (the krun profile shares the whole home anyway, `mounts: []`) is worth building.
+
+What did go wrong is the synthetic churn of round 5's `idle2.sh` (≈13k ops/s for 20 min, 34 M events in two
+windows): fseventsd (≈230 % CPU) fell behind for more than an hour and dropped events about every two seconds.
+Each drop made the notifier send one `INVAL_INODE` per known inode, a few hundred thousand messages, and the
+guest's vCPUs spent ~80 % of a core applying them. Fixed: dropped events, and an agent (re)connecting, now send a
+single `FUSE_NOTIFY_INC_EPOCH` (Linux 6.16+; the module allows it): the guest looks up every cached name again,
+which refreshes attributes too. The notifier's own cost scales with the event rate, about 0.8 % of a core per
+1,000 events/s.
+
+### Long timeouts only while the guest is notified (libkrun 4f7364bc, 1bc49dcf)
+
+With notifications configured, libkrun caps attr/entry timeouts at 1 s until the guest agent connects, and again
+once it disconnects (the agent never writes, so a read returning on the socket means it is gone). The agent
+connects only after it opened `/dev/virtiofs-notify`, so a guest with the stock virtiofs module (e.g. after a
+kernel update the DKMS build could not handle) gets the short timeouts. results/fallback-r6.csv:
+
+| Host in-place edit, visible in a container after | agent running | agent stopped | agent restarted |
+|---|---|---|---|
+| file looked up after the agent state changed | 0.074 s | 1.022 s | 0.081 s |
+| file cached (60 s) before the agent stopped | – | 47.8 / 58.8 s (rest of its timeout) | fresh 1 s after restart (INC_EPOCH on connect) |
+
+A guest cache entry made while the agent was connected keeps its 60 s after the agent stops; only a reconnect
+(systemd restarts the agent after 1 s) or the timeout clears it. A deliberate `systemctl stop` therefore leaves up
+to 60 s of staleness; a reboot (kernel update) starts with empty caches.
+
+### Guest module through DKMS (guest/virtiofs-poll 298d3cd, 577b34a)
+
+`dkms install virtiofs-poll/1` builds the module for every kernel apt installs. `prepare-source.sh` fetches that
+kernel's `fs/fuse` sources from Ubuntu's kernel git (`Ubuntu-<version>` tag of the resolute tree) and applies
+`patches/virtiofs-poll.patch`; checked: fetch + patch for 7.0.0-44.44 reproduces the committed sources exactly, a
+6.8 kernel fails the build. On a kernel update apt runs DKMS: if fetch or patch fails, the stock module loads after
+the reboot, the share works without polling and without notifications, and libkrun keeps 1 s timeouts. The kernel
+is not pinned (`apt-mark hold` deliberately not used).
+
+### Halt polling is opt-in (libkrun e568260e on feat/hvf-halt-poll-1.19)
+
+`KRUN_HALT_POLL_US=<n>` enables it (and with it the userspace GICv3); unset or 0 keeps the in-kernel HVF GIC as
+upstream. `bench/restart-krun.sh lab` sets 50 unless the variable is given. Trade-off in the full config
+(guest polling on), results/lat-r6-halt50.txt / lat-r6-halt0.txt:
+
+| p50 / p90 (µs) | halt poll 50 | off |
+|---|---|---|
+| getattr | 2.5 / 3.1 | 3.6 / 9.0 |
+| lookup_missing | 3.5 / 4.7 | 8.3 / 10.9 |
+| statfs | 2.1 / 2.7 | 3.1 / 7.5 |
+| open_close | 2.6 / 2.8 | 3.0 / 3.3 |
+| idle host CPU | 10.5 % | 6.4 % |
+
+With guest polling the gain is smaller than in round 2 (46 → 18 µs then): mostly the p90 tail. It costs about
+4 % of a core while idle. Adaptive halt polling (KVM-style grow/shrink per vCPU) was not built.
+
+### Branches
+
+libkrun: `feat/hvf-halt-poll-1.19` e568260e (amended: opt-in), `feat/macos-virtiofs-host-notify-1.19` 4f7364bc +
+1bc49dcf, `lab/round6` bf839035 (= lab/round4 + halt-poll opt-in + both notify commits). Guest module 298d3cd
+(DKMS), 577b34a (INC_EPOCH). New: `bench/idle-round6.sh`, `bench/fsevents-round6.sh`, `tools/threadcpu.py`,
+`tools/fsevcount.c`, `tools/probe.py`; `idle2.sh` no longer fails when a guest process exits during the snapshot.
+
+## Weak Mac simulation (2026-12-13, on battery, low power mode off)
+
+Question: on a weaker Mac (think M1, 4 GiB for the VM), do the krun optimisations (halt polling, guest polling)
+cost so much idle CPU, energy or host performance that they are unacceptable for daily use, and how does Docker
+VMM compare? Measurement only; no change to libkrun, the guest module, Colima or Lima.
+
+### Method
+
+- Both VMs at 4 vCPU / 4 GiB: Docker Desktop through `Cpus`/`MemoryMiB` in settings-store.json (the original file
+  has neither key: 11 CPUs / 7.75 GiB by default; restored byte for byte afterwards), the krun profile through
+  `cpu`/`memory` in `~/.colima/krun/colima.yaml` (restored from a copy, 11 / 8 GiB).
+- Weak CPU: every process of the VM stack (`com.docker.*` incl. `com.docker.sailor`; krunkit, limactl hostagent,
+  lima-driver-krunkit, ssh mux) gets `taskpolicy -b -p` (darwin background). Checked with per-core load
+  (`bench/weakmac-cores.py`): during the micro tests 157–173 % on cpu0–5 (the six E-cores), 2–20 % on the P-cores.
+- Three configurations: Docker VMM; krun full (halt poll 50 µs, guest `poll_us=50`, notify, attr/entry 60 s, 4
+  queues); krun without polling (`KRUN_HALT_POLL_US=0`, `poll_us=0` written to sysfs after boot; the parameter is
+  0644 and read on every request). Docker Desktop was stopped during the krun blocks.
+- File benchmarks as in round 5, three runs each (`bench/weakmac-bench.sh`), plus one unpinned run per
+  configuration at 4/4 (full-speed M3 cores, only the resources reduced).
+- Idle: 12 min windows with the bench containers running (`bench/weakmac-idle.sh`: `idle2.sh`, per thread with
+  `tools/threadcpu.py`, `top -stats power`).
+- Contention (`bench/weakmac-contention.sh`): host job = 6 processes × 60 M Python loop iterations under
+  `taskpolicy -c background` (same E-cores, same priority as the VM), median of 3; guest job = loop of
+  open_read_bind_20k in the php container. Then one benchmark pass under continuous host load.
+- Attribution (`bench/weakmac-attrib.sh`): open_read_bind_20k and `lat` (5000) per halt/guest poll combination,
+  without and with host load.
+- Energy: `sudo powermetrics` needs a password, so not measured; top's energy impact equals the CPU % for these
+  processes (no GPU, no notable wakeup weighting), so it is CPU time again. No host memory pressure was simulated.
+
+### Limits
+
+Darwin background is harsher than an M1: a single-threaded Python loop takes 4.25 s on a background E-core against
+1.08 s on a P-core (3.9×); guest `php_cpu_loop` 0.37–0.40 s against 0.058–0.071 s in round 5 (5–6×). An M1 P-core
+is roughly 1.3–1.4× slower than an M3 Pro P-core, so the pinned setup is about three times weaker per thread than
+an M1 P-core, closer to an M1 E-core. Darwin background also throttles disk I/O when there is competing I/O and
+may coarsen timers. The pinned numbers are therefore a worst case, the unpinned run the best case; a real M1 lies
+in between. Unpinned rows are single runs.
+
+### File benchmarks, pinned to E-cores (s, medians of 3; results/micro.csv, knobs.csv, pause.csv, lat-wm-*.txt)
+
+| Test | Docker VMM | krun full | krun without polling |
+|---|---|---|---|
+| open_read_bind_20k | 5.33 | 1.01 | 8.04 |
+| find_cold | 33.1 | 34.0 | 32.8 |
+| find_warm | 33.6 | 6.61 (2.85–6.73) | 7.78 |
+| grep_warm | 16.2 | 8.03 | 8.31 |
+| php_like_stat_10k | 3.47 (2.51–3.99) | 1.37 | 1.35 |
+| FE after 3 s pause | 0.243 | 0.251 | 0.250 |
+| API after 3 s pause | 0.332 | 0.381 | 0.360 |
+| http_static_x50 | 18.3 (16.7–20.8) | 28.0 | 26.6 |
+| getattr p50 / p90 (µs) | 35.2 / 54.5 | 21.0 / 61.8 | 198 / 233 |
+| open_close p50 / p90 (µs) | 233 / 282 | 21.5 / 22.7 | 361 / 392 |
+
+Unpinned, 4 vCPU / 4 GiB (one run each):
+
+| Test | Docker VMM | krun full | krun without polling |
+|---|---|---|---|
+| open_read_bind_20k | 0.49 | 0.112 | 1.04 |
+| find_cold | 3.09 | 7.40 | 4.27 |
+| find_warm | 3.26 | 0.64 | 1.16 |
+| grep_warm | 2.33 | 1.38 | 1.37 |
+| php_like_stat_10k | 0.67 | 0.23 | 0.23 |
+| FE / API after pause | 0.040 / 0.053 | 0.033 / 0.050 | 0.037 / 0.051 |
+| http_static_x50 | 2.66 | 3.20 | 3.75 |
+| getattr p50 (µs) | 3.8 | 2.5 | 21.5 |
+
+### Idle (12 min, bench containers running; results/weakmac/idle.csv)
+
+| % of one core | Docker VMM | krun full | krun without polling |
+|---|---|---|---|
+| host | 18.3 (sailor 16.0, four threads at 3.9 each; backend 1.9) | 13.0 (4 vCPU threads 3.2 each) | 8.0 (vCPU threads 2.0 each) |
+| guest | 13.3 | 8.3 | 7.2 |
+
+The lima/colima helpers add about 0.15 % (1.4 s CPU in 16 min). Polling costs 5 % of an E-core while idle,
+krun without polling half of Docker VMM.
+
+### Contention (results/weakmac/contention.csv, attrib.csv)
+
+Host job wall time (s), no VM running: 18.24.
+
+| | Docker VMM | krun full | krun without polling |
+|---|---|---|---|
+| host job, VM idle | 18.66 (+2 %) | 18.70 (+3 %) | 18.62 (+2 %) |
+| host job, guest job running | 21.93 (+20 %) | 18.84 (+3 %) | 20.42 (+12 %) |
+| guest loops/min alone | 8 | 98 | 7 |
+| guest loops during the 3 host jobs (~60 s) | 7 | 6 | 4 |
+| guest loops/min under host load | 6 | 0 | 3 |
+
+One benchmark pass under continuous host load (s):
+
+| Test | Docker VMM | krun full | krun without polling |
+|---|---|---|---|
+| open_read_bind_20k | 9.33 | 145 | 51.1 |
+| find_cold | 39.0 | 475 | 76.7 |
+| find_warm | 40.5 | 2396 | 318 |
+| grep_warm | 42.4 | 307 | 62.4 |
+| php_like_stat_10k | 5.60 | 447 | 14.3 |
+| FE / API after pause | 0.67 / 2.69 | 2.54 / 1.34 | 0.50 / 0.51 |
+| http_static_x50 | 144 | 285 | 43.7 |
+| getattr p50 / p90 (µs) | 40 / 64 | 10,314 / 11,786 | 1,297 / 1,886 |
+
+Which polling does it (open_read_bind_20k s; getattr p50 µs), krun pinned:
+
+| halt poll / guest poll | alone | under host load |
+|---|---|---|
+| 50 / 50 (full) | 0.96; 20.8 | 117; 10,288 |
+| 0 / 50 | 0.85; 20.5 | 46.5; 1,254 |
+| 50 / 0 | 8.03; 196 | > 300 (timeout) |
+| 0 / 0 | 8.18; 198 | 51.1; 1,346 |
+
+Docker VMM keeps its per-request latency under host load (getattr 35 → 40 µs) and takes its share from the host
+job instead (+20 %). krun's request path collapses when the E-cores are oversubscribed: 6–7× without polling,
+over 100× with halt polling. Halt polling is the culprit: a vCPU that spins after WFI occupies a core that the
+virtio-fs worker (another host thread) needs to answer the very request the guest waits for; guest polling alone
+is neutral under load (46.5 vs 51.1 s) and keeps its 9× gain unloaded. Halt polling brought nothing measurable
+unloaded either (0.96 vs 0.85 s, getattr 20.8 vs 20.5 µs). Why Docker VMM degrades so little is not known; one
+explanation would be request handling on the vCPU thread itself, without a cross-thread wakeup. Its HTTP path
+suffers more than krun's without polling (http_static 144 vs 44 s, API 2.69 vs 0.51 s).
+
+### Memory (after the benchmark; results/weakmac/memory.csv)
+
+| | Docker VMM | krun |
+|---|---|---|
+| VM process RSS | sailor 1.9–2.0 GB | krunkit 2.6 GB |
+| VM process footprint (Activity Monitor) | sailor 88–152 MB (guest RAM not attributed) | krunkit 0.91–0.92 GB |
+| other processes, RSS | backend ×3 0.44 GB, Docker Desktop UI 0.39 GB, build 45 MB | limactl 50–66 MB, driver 35 MB |
+| system anonymous memory vs no VM | +3.9 GiB | +1.4–1.6 GiB |
+
+The last row compares vm_stat snapshots taken at different times with other apps running; read it as a rough
+indication that Docker VMM keeps most of its 4 GiB resident while krun has less of its guest memory resident.
+
+### Conclusions
+
+- Idle and energy: acceptable for both krun variants; krun full uses 13 % of an E-core, 5 points more than without
+  polling and 5 points less than Docker VMM.
+- Under host CPU load on a weak machine, halt polling makes the share unusable (requests in the 10 ms range,
+  `find` over the corpus 40 min). Halt polling should stay opt-in, and the lab default (`restart-krun.sh`
+  sets 50) is wrong for weak Macs; adaptive halt polling would have to back off as soon as the vCPU thread
+  does not get the core.
+- Guest polling (`poll_us=50`) can stay on by default: no idle cost, 8–9× faster small requests, neutral under load.
+- Even without polling, krun degrades much more under host CPU contention than Docker VMM (open_read 6×
+  against 1.75×); that is the one area where Docker VMM is ahead, together with HTTP inside the VM.
+
+### Scripts and restore
+
+New: `bench/weakmac-lib.sh` (power gate, pinning), `weakmac-docker-res.sh`, `weakmac-bench.sh`, `weakmac-idle.sh`,
+`weakmac-contention.sh`, `weakmac-hostload.py`, `weakmac-cores.py`, `weakmac-attrib.sh`, `weakmac-all.sh`,
+`weakmac-restore.sh`. Backups and logs in results/weakmac/ (backup/, power.log, restore.log, restore2.log).
+After the runs: krun stopped at 11 CPU / 8 GiB (colima.yaml and lima.yaml identical to the backup), Docker
+Desktop running with settings-store.json identical to the backup (`docker info`: 11 CPUs, 8319299584 bytes),
+context desktop-linux, `docker run --rm alpine:3` works. Battery 57 % → 31 % over the whole session.
+
+## Round 7 (2026-12-13, on battery, low power mode off; stopped early at 15 %)
+
+Measurement only. krun in the recommended config: guest `poll_us=50`, notify agent, attr/entry 60 s,
+4 queues, halt polling off. `restart-krun.sh` turns an unset `KRUN_HALT_POLL_US` into 50, so the round 7 scripts
+pass `KRUN_HALT_POLL_US=0` (libkrun treats 0 like unset; checked in the krunkit process environment). Shared
+helpers in `bench/round7-lib.sh` (power gate, `krun_rec`). Docker Desktop at its normal 11 CPUs / 8 GiB,
+settings untouched, stopped during the krun blocks. Battery 31 % → 16 % during the krun blocks (results/round7/
+power.log); at 16 % the run paused and was then continued on request with light, unloaded work only (floor 8 %).
+Results and logs in results/round7/.
+
+### Files held open while the host changes them (bench/round7-hold.sh, tools/holdprobe.c)
+
+A container process opens and mmaps eight 8 KiB files, then logs every change of fstat size/mtime, `pread` at
+offset 0 and the first bytes of mapped pages 0 and 1. The host rewrites them in place, rewrites them larger,
+truncates them to 100 bytes and replaces them by rename. "B" files are opened by a second container 5 s after the
+change, "A" files only at the end (separate directories: a readdirplus refreshes every entry in the directory,
+which in a first try made the A files fresh as a side effect).
+
+| Holder sees the change after | Docker VMM | krun, notify | krun, INC_EPOCH only (agent stopped during the change, restarted 3 s later) | Homebrew libkrun 1.19.8 (attr/entry 5 s) |
+|---|---|---|---|---|
+| in place, grow, truncate: fstat, read, mmap | ≤ 20 ms | 30–40 ms | at the holder's 60 s attribute expiry (55.7 s after the change), or at once when any process looks the name up | ≤ 5 s (0.1 s in the run) |
+| rename replace: fd of the old file | old content, works for 100 s | old content until the 60 s attribute expiry, then fstat and read fail with ESTALE; mmap keeps the old pages | same | fstat and read fail with ENOENT at the first GETATTR (≤ 5 s) |
+| a fresh process | new content | new content | new content | new content |
+
+Truncation gives SIGBUS on the second mapped page everywhere, as on Linux. With notifications krun behaves like
+Docker VMM for files that keep their inode. INC_EPOCH only invalidates dentries: an inode that nobody looks up by
+name keeps its 60 s attributes and page cache (KEEP_CACHE; AUTO_INVAL_DATA only acts when attributes are
+refetched), so after lost events a long-running reader can be stale for up to 60 s, where the stock 5 s timeouts
+bounded that at 5 s. The ESTALE on a held fd after a rename replace is not new (stock libkrun fails sooner): the
+macOS passthrough answers GETATTR by inode, and the replaced file is gone on the host. Answering GETATTR with
+`FUSE_GETATTR_FH` from the open handle's fd would keep such readers working as on Docker VMM.
+
+### Unattended upgrades in the krun guest (bench/round7-upgrades.sh, read-only; results/round7/upgrades.txt)
+
+`unattended-upgrades` is not installed (Colima's image ships without it), `/etc/apt/apt.conf.d` has no
+`20auto-upgrades`/`10periodic`, `APT::Periodic` is unset, so `apt-daily.timer` and `apt-daily-upgrade.timer`
+(enabled) do nothing. Lima's `upgradePackages` is off and cloud-init has no package_upgrade. Docker packages are on
+hold (Colima). Installed kernel metas: `linux-generic-hwe-24.04` (7.0.0-44) and `linux-image-virtual` (6.8.0-117).
+`GRUB_DEFAULT=0` boots the highest version; in this lab `/etc/default/grub.d/99-lab-kernel.cfg` (from
+`guest-kernel.sh`) pins 7.0.0-44. So the guest kernel changes only through a user's `apt upgrade` (which pulls new
+HWE and virtual kernels; DKMS builds the module then) and takes effect at the next VM start.
+
+### Kernel command line (bench/round7-cmdline.sh, round7-cmdline-all.sh; results/round7/cmdline.*)
+
+Parameters set through `GRUB_CMDLINE_LINUX` in `/etc/default/grub` (the cloud image's 50-cloudimg-settings.cfg
+overrides `GRUB_CMDLINE_LINUX_DEFAULT`), update-grub, VM restart, `/proc/cmdline` checked each time. Original file
+restored afterwards, `/proc/cmdline` identical to results/round7/cmdline-orig.txt. Medians of 3 (s), lat p50 (µs):
+
+| | stat_bind_200k | stat_overlay_200k | php_like_stat_10k | getmypid × 2M | stat_cached in container | getattr in guest |
+|---|---|---|---|---|---|---|
+| baseline | 0.189 | 0.174 | 0.25 | 0.255 | 0.5 | 2.3 |
+| mitigations=off | 0.190 | 0.178 | 0.25 | 0.262 | 0.5 | 2.3 |
+| apparmor=0 | 0.144 | 0.146 | 0.23 | 0.284 | 0.3 | 2.6 |
+| audit=0 | 0.188 | 0.176 | 0.26 | 0.257 | 0.5 | 2.5 |
+| all three | 0.135 | 0.140 | 0.26 | 0.261 | 0.3 | 2.5 |
+| all three + init_on_alloc=0 randomize_kstack_offset=off | 0.124 | 0.128 | 0.22 | 0.244 | 0.3 | 2.3 |
+| Docker VMM (round 5) | 0.134 | 0.14 | 0.73 | – | – | 4.1 |
+
+The cached-stat gap is AppArmor: with it enabled Docker confines every container with `docker-default`, and each
+path lookup goes through its path-based hooks; Docker VMM's LinuxKit kernel has no AppArmor (LSMs
+capability,bpf,landlock). stat on the overlay root is as slow as on the bind mount, so it is not virtio-fs.
+`mitigations=off` changes nothing on this guest (spectre_v2 "CSV2, but not BHB" and spec_store_bypass
+"Vulnerable" are reported the same with and without, and identically in Docker VMM's guest, whose cmdline has no
+mitigation switches). audit=0 changes nothing (no auditd, no rules). Ubuntu's hardening defaults
+(init_on_alloc, per-syscall kernel stack randomisation) cost another ~8 %. Docker VMM's cmdline also carries
+`virtiofs.poll_us=200`: Docker polls in its guest virtio-fs driver too.
+
+### Named volume vs bind mount (bench/round7-vol.sh; results/round7/vol.csv)
+
+Same tests in fresh containers for both; volume `r7corpus` = copy of corpus/cms plus the api files. krun medians
+of 3, Docker VMM single runs (s):
+
+| Test | bind Docker VMM | bind krun | volume krun | volume Docker VMM |
+|---|---|---|---|---|
+| find_cold | 5.77 | 2.96 | 1.56 | 1.31 |
+| find_warm | 4.71 | 0.64 | 0.60 | 0.51 |
+| grep_warm | 1.55 | 0.87 | 0.43 | 0.58 |
+| php_like_stat_10k | 0.67 | 0.23 | 0.23 | 0.30 |
+| stat_200k | 0.142 | 0.154 | 0.161 | 0.123 |
+| open_read_20k | 0.588 | 0.096 | 0.053 | 0.041 |
+| scandir_2k | 0.006 | 0.005 | 0.007 | 0.007 |
+
+For reads the krun bind mount is within 2× of ext4 on virtio-blk (warm metadata equal), Docker VMM's bind mount 3–14×.
+
+### Write-heavy workloads (bench/round7-write.sh; results/round7/write.csv)
+
+tar extract of the corpus vendor tree (macOS tar added AppleDouble entries: 48.8k files, 211 MB), Symfony-like
+cache warmup (10k PHP files via tempnam + rename) and a second warmup over them, npm-like extraction (33k
+synthetic files, gzip), `rm -rf` of everything. krun medians of 3, Docker VMM single runs (s):
+
+| Test | bind Docker VMM | bind krun | volume krun | volume Docker VMM |
+|---|---|---|---|---|
+| tar extract, 48.8k files | 9.98 | 12.95 | 1.33 | 1.71 |
+| cache warmup, 10k | 2.73 | 3.22 | 0.56 | 0.80 |
+| cache rewarm, 10k | 3.23 | 3.88 | 0.58 | 0.59 |
+| npm extract, 33k | 6.38 | 7.74 | 0.69 | 0.99 |
+| rm -rf all | 8.70 | 13.28 | 0.76 | 0.77 |
+
+On bind mounts writes cost 7–17× a volume on both; krun is 18–53 % slower than Docker VMM here, the one file
+benchmark family where it is behind. The host saw every file right after each step (counts 48,817 / 58,817 /
+92,157 / 0), and 100 host edits made right after the extraction were visible to a new container at once (0 stale)
+on both, so notifications keep up with the guest's own write flood.
+
+### Thread placement and QoS (bench/round7-load.sh, round7-qos.sh, tools/threadperf.py; results/round7/threads*.csv, qos.csv)
+
+Neither libkrun nor krunkit sets a QoS class anywhere (no `pthread_set_qos_class_self_np`, the FSEvents dispatch
+queue is created without attributes): vCPU (`fc_vcpu N`), `fs worker` (one per queue), block, net and vsock
+threads inherit the default. `tools/threadperf.py` reads per-thread run time and cycles per core type
+(`PROC_PIDTHREADCOUNTS`, xnu private) and the scheduling priority:
+
+| Thread group, % on P-cores (priority) | krun, light benchmark | krun, 11 busy host processes | Docker VMM sailor, light benchmark |
+|---|---|---|---|
+| vCPU threads | 68–91 % (31) | 29–32 % (31) | 76 % (31) |
+| virtio-fs request handling | `fs worker` × 4: 100 % (31) | 55–73 % (31) | no fs worker thread: requests are served on the vCPU threads (67 % CPU during the benchmark) |
+
+Unloaded QoS experiment (libkrun `lab/round7-qos` 8f13a0b3, `KRUN_LAB_QOS_VCPU`/`_FS`; staged only for these runs):
+
+| vCPU + fs worker QoS | open_read_bind_20k (s, 3 runs) | getattr p50/p90 (µs) | open_close p50/p90 |
+|---|---|---|---|
+| not set | 0.109 / 0.105 / 0.106 | 2.3 / 2.5 | 2.6 / 2.8 |
+| user-interactive | 0.109 / 0.103 / 0.105 | 2.3 / 2.3 | 2.6 / 2.6 |
+| user-initiated | 0.109 / 0.104 / 0.104 | 2.3 / 2.5 | 2.5 / 2.6 |
+
+The call returns 0, but proc_pidinfo still reports priority 31 for those threads (also in a trivial test program
+started from a terminal), so whether the class takes effect for a process launched this way is unclear. Under 11
+unpinned busy Python processes (default QoS, one run) krun degraded only mildly: open_read 0.107 → 0.123 s,
+getattr p50/p90 2.5/2.6 → 2.6/5.9 µs, lookup_missing 3.7/4.0 → 8.3/8.8 µs. The structural difference to Docker
+VMM is visible: sailor handles virtio-fs on the vCPU thread that made the request, krun hands every request to a
+worker thread that must be woken and scheduled, which costs most when cores are oversubscribed (weak-Mac run).
+
+### Not measured (deferred, run on AC)
+
+- Item 6 under load: Docker VMM with the same host load (`round7-load.sh vmm r7-load-vmm`), krun with 22 busy
+  processes, and the QoS variants under load (`round7-qos.sh` with a load running; needs lab/round7-qos staged
+  again, then `cp results/round7/backup/libkrun.1.dylib lib/`).
+- Item 7 (`round7-db.sh <ctx> <label>`; code read: krunkit passes no `sync=`, so `krun_add_disk2` uses
+  `SyncMode::Relaxed` on macOS: VIRTIO_BLK_F_FLUSH is offered and a guest flush becomes `fsync()`, not
+  F_FULLFSYNC), item 8 (`round7-http.sh`; the krun VM sits on Lima's user-v2 network, port forwarding by ssh),
+  item 9 (`round7-cpu.sh host|<ctx>`), item 10 (`round7-weak.sh`, Docker VMM at its normal 11/8 because its
+  settings must not change; Colima's defaults without flags are 2 CPUs, 2 GiB, 100 GiB disk).
+- Docker VMM rows of items 4 and 5 are single runs.
+
+### Scripts and state
+
+New: `bench/round7-lib.sh`, `round7-hold.sh`, `round7-upgrades.sh`, `round7-kinfo.sh`, `round7-cmdline.sh`,
+`round7-cmdline-all.sh`, `round7-vol.sh`, `round7-write.sh`, `round7-load.sh`, `round7-qos.sh`, `round7-db.sh`,
+`round7-http.sh`, `round7-cpu.sh`, `round7-weak.sh`; `tools/holdprobe.c`, `threadperf.py`, `cpubench.c`,
+`r7micro.php`, `r7dyn.php`; test data (synthetic) in inotify-test/r7data. Named volume `r7corpus` left in both
+engines for the deferred runs. After the round: krun stopped at 11 CPUs / 8 GiB (colima.yaml and lima.yaml
+identical to results/round7/backup), guest `/proc/cmdline` identical to the original, lib/ byte-identical to the
+round-6 staged build, libkrun checked out on lab/round6, Docker Desktop running (11 CPUs, 8319299584 bytes),
+context desktop-linux, `docker run --rm alpine:3` works.
+
+## Round 8 (2026-12-14, on AC power, low power mode off)
+
+Goal: good write performance on bind mounts, also on E-cores, with as few host-load runs as possible (exactly one,
+item 3d). krun in the recommended config throughout: guest `poll_us=50`, notify agent, attr/entry 60 s, 4 queues,
+halt polling off. `restart-krun.sh` now defaults `KRUN_HALT_POLL_US` to 0 (it was 50), so no script has to pass it.
+The guest kernel command line carries `apparmor=0` permanently (`GRUB_CMDLINE_LINUX` in /etc/default/grub, the
+original kept as /etc/default/grub.r8orig and results/round8/grub.orig; `/proc/cmdline` = round 7 original +
+`apparmor=0`). Helpers in `bench/round8-lib.sh`; power log in results/round8/power.log (100 %, AC, every block).
+Docker Desktop at 11 CPUs / 8 GiB, settings untouched, stopped during the krun blocks.
+
+### Method
+
+E-cores are simulated by confining the running VM processes with `taskpolicy -b -p` ("bg", the weak-Mac method;
+it also throttles disk I/O). A relaunch through `taskpolicy -b -g default` (efficiency cores without the I/O
+throttle, `KRUN_LAB_ECORE=1` in notify-bin/krunkit) was tried once and was slower (tar 412 s vs 328 s), so the work
+is CPU-bound and bg is used for all E-core rows, for Docker VMM as well. Write benchmark = `round7-write.sh bind`
+through `bench/round8-write.sh` (results/round8/write.csv, medians with `bench/round8-median.py`). After each change:
+correctness.sh, notify visibility with tools/probe.py (results/round8/probe.csv; `bench/visibility.sh` was not run
+because it deletes everything under inotify-test/, including the r7data test set) and the round 7 hold test.
+
+### Changes
+
+| Item | Where | Commit | Kept |
+|---|---|---|---|
+| 1a INC_EPOCH plus INVAL_INODE for every open inode (on dropped events and on agent connect) | libkrun `fix/macos-virtiofs-notify-open-files-1.19` | 9063c81b | yes |
+| 1b GETATTR of an open file through its fd, fallback to any open handle when the path is gone | libkrun `fix/macos-virtiofs-getattr-fh-1.19` | 26066874 | yes |
+| 2b submounts only when asked for (module param `submounts`, default N; Ubuntu 7.0 makes RELEASE synchronous when `auto_submounts` is set) | guest/virtiofs-poll | a4ebc2e | yes |
+| 2b poll FLUSH and WRITE replies up to `poll_write_max` (64 KiB) | guest/virtiofs-poll | 87d42d6 | yes |
+| 2d setattr times with one `utimensat()` instead of open + futimens + close | libkrun `feat/macos-virtiofs-utimensat-1.19` | e11faacb | yes |
+| 2d answer missing xattrs (security.capability on every write) from listxattr | libkrun `feat/macos-virtiofs-xattr-miss-1.19` | 6c7a9dff | yes |
+| 2d unlink/rename: keep an unlinked inode only while the guest holds it open; `unlinkat` without a dir fd | libkrun `feat/macos-virtiofs-cheaper-unlink-1.19` | 0a685a92 | yes |
+| 2c echo suppression | not built: FSEvents IgnoreSelf already drops the guest's own writes (0–7 notifier messages per write benchmark) | – | – |
+| 2e FUSE writeback cache | existing knob `KRUN_FS_WRITEBACK=1` | – | no (slower and breaks host visibility, below) |
+| integration | libkrun `lab/round8` = lab/round6 + 69f18efe, ed612436, f6560abd, a0740064, b8e3e6aa; staged in lib/ | b8e3e6aa | |
+| profile build | libkrun `lab/round8-profile` (+ per-opcode server time, notifier counters; not staged) | 83ec5b74 | |
+
+`cargo test -p krun-devices --lib` on lab/round8: 95 passed. New tests: `dropped_events_also_invalidate_open_files_only`,
+`open_file_replaced_on_the_host_keeps_its_attributes`, `setattr_sets_times_without_following_symlinks`,
+`lacks_xattr_tells_present_from_missing_names`, `unlink_keeps_only_files_the_guest_holds_open`,
+`rename_over_an_open_file_keeps_it_usable`. The guest module (DKMS, /usr/src/virtiofs-poll-1) is the 87d42d6 state;
+patches/virtiofs-poll.patch regenerated.
+
+### Results: files held open (results/round8/hold/)
+
+| Holder sees the change after | round 7 krun | round 8 krun |
+|---|---|---|
+| in place, grow, truncate (notify) | 30–40 ms | 40–60 ms |
+| same, agent stopped during the change (INC_EPOCH only) | at the 60 s attribute expiry | when the agent reconnects |
+| rename replace: fd of the old file | ESTALE after 60 s | old content for 100 s, no ESTALE (as Docker VMM) |
+
+Truncation still gives SIGBUS on the second mapped page, as on Linux. correctness.sh with the final build: all OK
+(results/round8/correctness-d.txt); probe.py: median 17 ms, max 48 ms, 0 missed.
+
+### Results: write path (s, medians of 3; bg rows of b2 are single runs)
+
+| Step | tar 48.8k | cache warmup | rewarm | npm 33k | rm -rf |
+|---|---|---|---|---|---|
+| task 1 build, submounts on | 13.79 | 3.39 | 3.77 | 7.89 | 13.75 |
+| + submounts off (async RELEASE) | 12.46 | 3.05 | 3.78 | 7.23 | 13.48 |
+| + poll FLUSH/WRITE | 10.86 | 2.65 | 3.14 | 6.05 | 13.32 |
+| + utimensat, xattr miss, cheaper unlink (lab/round8) | **8.89** | **2.30** | **2.79** | **5.39** | 9.57 |
+| lab/round8 + writeback cache | 9.71 | 2.75 | 3.21 | 5.92 | 10.87 |
+| Docker VMM | 10.07 | 2.77 | 3.10 | 6.40 | **9.27** |
+| E-cores (bg): task 1 build | 327.7 | 74.0 | 72.6 | 262.1 | 116.5 |
+| E-cores: + submounts off | 310.1 | 65.9 | 60.6 | 242.3 | 106.8 |
+| E-cores: + poll FLUSH/WRITE | 283.8 | 56.8 | 57.4 | 250.4 | 121.8 |
+| E-cores: lab/round8 | 247.2 | 53.5 | 55.0 | 225.3 | 85.3 |
+| E-cores: Docker VMM | **184.6** | **50.3** | **49.3** | **167.6** | **67.4** |
+
+Unpinned, krun now beats Docker VMM on every write test but rm -rf (+3 %); round 7 had krun 18–53 % behind.
+On E-cores krun is 7–34 % slower (tar +34 %, npm +34 %, rm +27 %). Host visibility after the steps: 0 stale host
+edits in every run, except with the writeback cache: 99 of 100 host edits made after the extraction were stale in
+the guest, and every test got slower, so writeback stays off. Close latency of a small write in the guest
+(tools/closelat.c): 25 µs with submounts, 19 µs without, 1.9 µs with FLUSH polling.
+
+Host syscall costs behind the changes (tools/hostwlat.c, results/round8/hostwlat.txt, µs): create 45, open+close
+via /.vol 12, chmod 13, utimensat 10.7 vs open+futimens+close 23.5, getxattr of a missing name 9–15 vs listxattr
+3.3, dir open + openat to keep an unlinked inode 20.7, unlinkat 33, rename 45, fstatat 0.9.
+
+Profiles (`bench/round8-profile-write.sh`, lab/round8-profile; results/round8/profile-write-*.txt): tar server time
+9.06 s → 7.08 s of 8.49 s wall. Per request: SETATTR 19.3 → 12.8 µs, GETXATTR 13.5 → 5.1, UNLINK 76.6 → 49.2,
+RENAME 70–106 → 51–96, FORGET 5.7 → 1.1; CREATE stays ~50 µs (the host create itself is 45). Unpinned, only ~3 µs per
+request is guest and transport overhead, and worker polling catches almost every request (66 wakes for 69k
+messages).
+
+### Results: database and HTTP (results/round8/db.csv, http.csv; single runs)
+
+| | Docker VMM | krun |
+|---|---|---|
+| fio volume: IOPS / fsync p50 / p99 (µs) | 35556 / 20.6 / 152.6 | 11767 / 58.1 / 391.2 |
+| fio bind mount: IOPS / fsync p50 / p99 (µs) | 7010 / 108 / 420 | 24171 / 28 / 45 |
+| MariaDB import extended / single, flush=1 (s) | 0.75 / 1.03 | 0.68 / 1.81 |
+| MariaDB import extended / single, flush=2 (s) | 0.70 / 0.47 | 0.65 / 0.52 |
+| HTTP host → container, static keep-alive / close / 16 parallel | 0.48 / 0.69 ms / 14781 req/s | 0.31 / 0.42 ms / 15456 req/s |
+| HTTP host → container, PHP keep-alive / close / 16 parallel | 0.80 / 0.81 ms / 1094 req/s | 0.53 / 0.60 ms / 1510 req/s |
+| container → container, static keep-alive / close / 16 parallel | 0.070 / 0.160 ms / 36363 req/s | 0.059 / 0.079 ms / 49999 req/s |
+| container → container, PHP keep-alive / close / 16 parallel | 0.25 / 0.26 ms / 9523 req/s | 0.15 / 0.15 ms / 10526 req/s |
+
+HTTP latencies are p50. krun's host path is Lima's port forward; the guest address (192.168.5.1 on user-v2) is not
+reachable from the host, so there is no "direct VM IP" row. The volume (virtio-blk) is slower on krun: krunkit
+passes no `sync=`, a guest flush becomes `fsync()` on the disk image, and single-row inserts with
+innodb_flush_log_at_trx_commit=1 show it (1.81 s vs 1.03 s). `round7-http.sh` now feeds the parallel URLs as a curl
+config on stdin (4000 arguments exceeded the container's argument limit) and times with python or /proc/uptime
+(busybox date has no %N).
+
+### Results: the one host-load run (bench/round8-load.sh; results/round8/load.csv, threads.csv)
+
+11 unpinned busy processes, all cores at 100 %. Docker VMM first, then krun (lab/round8) with Docker Desktop stopped.
+No busy process left afterwards.
+
+| | Docker VMM idle | Docker VMM load | krun idle | krun load |
+|---|---|---|---|---|
+| open_read_bind_20k (s, 3 runs) | 0.524 / 0.507 / 0.525 | 0.739 / 0.704 / 0.751 | 0.088 / 0.087 / 0.117 | 0.121 / 0.111 / 0.117 |
+| getattr p50/p90 (µs) | 3.5 / 4.0 | 4.1 / 10.4 | 2.6 / 2.8 | 4.0 / 5.8 |
+| lookup missing p50/p90 | 4.9 / 5.5 | 5.6 / 13.7 | 3.8 / 4.0 | 4.0 / 8.7 |
+| open+close p50/p90 | 18.9 / 19.3 | 18.4 / 39.9 | 2.5 / 2.6 | 5.1 / 5.3 |
+| vCPU threads, share of time on P-cores (threadperf) | 78 % | 43 % | 74 % | 22 % |
+
+threadperf rows were moved from results/round7/threads.csv to results/round8/threads.csv. Both lose
+~35–40 % throughput under load; krun stays 6× faster on reads, and its p90 grows less.
+
+### Results: smaller VM (bench/round8-weak.sh; results/round8/weak.csv)
+
+find_cold, fresh VM and dropped caches per run, unpinned: 4 vCPUs / 4 GiB 3.61, 3.36, 2.79 s (median 3.36);
+11 vCPUs / 8 GiB 2.80, 2.81, 2.80 s. Afterwards krun colima.yaml, lima colima.yaml and lima.yaml byte-identical to
+results/round8/backup (11 CPUs, 8 GiB).
+
+### Limits
+
+- Item 3c (CPU virtualisation overhead, `round7-cpu.sh`) skipped by decision.
+- The remaining gap is on E-cores only. The E-core profile (results/round8/profile-write-d-bg.txt) shows why:
+  tar 244 s wall, 104 s in the server (CREATE 555 µs, RELEASE 236, SETATTR 166, WRITE 160, GETXATTR 106: host
+  syscalls ~10× slower on bg E-cores), 507k worker wakeups (≈ one per request, polling does not help there),
+  notify-to-wake mean 56 µs (npm 117 µs), max up to 1.36 s. Docker VMM serves virtio-fs on the vCPU thread that
+  made the request and saves those wakeups (~12 %+ of E-core wall time). Serving requests on the vCPU thread is
+  the next lever; the syscall time itself would stay.
+- E-core rows use bg (also throttles I/O); the single `ecore` relaunch was slower, so I/O throttling is not the
+  cause, but only one run backs that.
+- Docker VMM E-core rows also via bg. The b2 E-core row is a single run. DB and HTTP are single runs.
+- Incident: while cleaning up test containers, `docker rm -f` on all krun containers also removed the Lando
+  containers of the benchmark app, the Lando proxy and other projects' containers in the krun engine. The benchmark
+  app was recreated from its compose file under ~/.lando/compose/ without lando (apache aliases and php user
+  mapping re-applied; API 200, FE 500 "page is not configured" as before). The lando proxy (traefik) and the other
+  projects' containers were not recreated: a `lando start` in those projects rebuilds them.
+
+### Scripts and state
+
+New: `bench/round8-lib.sh`, `round8-write.sh`, `round8-profile-write.sh`, `round8-median.py`, `round8-load.sh`,
+`round8-weak.sh`; `tools/hostwlat.c`, `closelat.c`. Changed: `restart-krun.sh` (halt polling default 0),
+`round7-http.sh` (parallel run), notify-bin/krunkit (`KRUN_LAB_ECORE`; original in results/round8/backup). After
+the round: krun stopped at 11 CPUs / 8 GiB, guest cmdline = original + `apparmor=0`, lib/ = lab/round8 b8e3e6aa
+(byte-identical to results/round8/backup/libkrun-r8-d.dylib), libkrun checked out on lab/round8, Docker Desktop
+running (11 CPUs, 8319299584 bytes), context desktop-linux, `docker run --rm alpine:3` works.
+
+## Round 9 (2026-12-14, on AC power, low power mode off)
+
+Goal: good performance on efficiency cores. Round 8's E-core profile showed about one worker wakeup per virtio-fs
+request; Docker VMM serves requests on the vCPU thread that kicked the queue. Round 9 builds that into libkrun
+(macOS/HVF path) and measures it. krun in the recommended config as in round 8 (guest `poll_us=50`, notify agent,
+attr/entry 60 s, 4 queues, halt polling off, `apparmor=0`). E-core rows use `taskpolicy -b` on the running VM
+processes ("bg"), as all round 8 E-core rows did, so they compare with round 8's Docker VMM E-core rows. Medians of 3
+(results/round9/read.csv, write.csv; `bench/round8-median.py`). Docker Desktop was stopped during the benchmark runs;
+the last steps (idle window, correctness checks) ran while the user worked with Docker Desktop, and Docker VMM was not
+measured again.
+
+### Design (libkrun `feat/virtiofs-vcpu-inline-1.19`)
+
+- A guest QueueNotify is an MMIO write that the HVF vCPU loop hands to the MMIO bus, which until now locked the
+  device's transport and wrote the queue's eventfd; the worker thread (epoll plus 50 µs polling) then served the queue.
+  The bus now has a lock-free fast path per register (`Bus::insert_fast_write`); the HVF device manager installs one on
+  the notify register of devices that offer a `queue_notify_handler`. Holding the transport mutex during a request
+  would have serialised all queues and the guest's interrupt acknowledgement behind it.
+- Queues are shared between the worker and the vCPU threads (`SharedQueue`: mutex, eventfd, time of last service);
+  the request context (memory, interrupt, server) moved into one struct both use. On a notification for a request
+  queue the vCPU thread takes the queue with `try_lock`, serves up to `KRUN_FS_INLINE_MAX` (16) requests with the usual
+  disable/enable-notification loop and signals the used ring itself. If the lock is held (worker or another vCPU), the
+  budget runs out, or the next request should not hold a vCPU, it writes the eventfd as before and the worker takes
+  over, so no notification is lost. The high priority queue always stays with its worker.
+- Two rules came from the measurements. (1) Serve inline only if the queue has been idle for at least
+  `KRUN_FS_INLINE_IDLE_US` (10 µs): serving on the vCPU adds the service time to the guest's MMIO exit, which a polling
+  worker overlaps with it, so always-inline made unpinned writes 8–17 % slower; a request that follows closely goes to
+  the worker, which then polls for the rest of the burst. (2) Hand READ, RELEASE, RELEASEDIR, FSYNC(DIR), lock,
+  fallocate, copy-range, mapping, forget and interrupt requests to the worker: the guest sends asynchronous requests
+  (RELEASE, readahead) while holding `fc->bg_lock`, and serving them inline kept that spinlock held while the other
+  vCPUs spun on it; a parallel ripgrep on E-cores went from 4.9 s to 40.8 s before this rule.
+- Guest module (guest/virtiofs-poll a9968e8): a request that will be polled turns the queue interrupt off before the
+  kick, not after it; with inline serving the reply is in the used ring before the poll starts, and every polled request
+  had raised an interrupt and a done_work run (250k interrupts in one lat run).
+- Knob: `KRUN_FS_INLINE=0` off, `1` adaptive (default), `2` every notification inline (still with rule 2);
+  `KRUN_FS_INLINE_IDLE_US`, `KRUN_FS_INLINE_MAX`. The lab knob log line shows `inline=<env>/<max>`.
+
+### Results, unpinned (P-cores)
+
+| | off | inline 1 (default) | inline 2 (before rule 2) | Docker VMM (round 7/8) |
+|---|---|---|---|---|
+| getattr p50 / p90 (µs) | 2.5 / 2.6 | 2.5 / 2.6 | 3.9 / 4.1 | 3.5 / 4.0 |
+| lookup_missing p50 / p90 | 3.8 / 4.2 | 3.8 / 3.8 | 5.3 / 5.5 | 4.9 / 5.5 |
+| open_close p50 / p90 | 2.3 / 2.6 | 2.5 / 2.8 | 6.9 / 8.0 | 18.9 / 19.3 |
+| open_read_bind_20k (s) | 0.092 | 0.092 | 0.196 | 0.524 |
+| find_warm | 0.44 | 0.43 | 0.48 | 4.71 |
+| php_like_stat_10k | 0.21 | 0.22 | 0.21 | 0.67 |
+| grep_warm | 0.87 | 0.89 | 1.04 | 1.55 |
+| tar 48.8k | 8.66 | 8.65 | 10.04 | 10.07 |
+| cache warmup | 2.27 | 2.27 | 2.60 | 2.77 |
+| cache rewarm | 2.77 | 2.73 | 3.06 | 3.10 |
+| npm 33k | 5.36 | 5.24 | 6.09 | 6.40 |
+| rm -rf | 9.55 | 9.37 | 9.39 | 9.27 |
+
+### Results, E-cores (bg)
+
+| | off | inline 1 (default) | inline 2 (before rule 2) | Docker VMM (round 8) |
+|---|---|---|---|---|
+| getattr p50 / p90 (µs) | 5.9 / 6.2 | 6.0 / 6.6 | 12.1 / 31.8 | – |
+| lookup_missing p50 / p90 | 8.9 / 10.4 | 9.0 / 27.2 | 15.9 / 32.9 | – |
+| open_close p50 / p90 | 4.8 / 5.7 | 4.9 / 5.8 | 17.1 / 29.2 | – |
+| open_read_bind_20k (s) | 0.309 | 0.241 | 0.637 | – |
+| find_cold | 24.1 | 14.5 | 13.7 | – |
+| find_warm | 2.27 | 2.05 | 2.07 | – |
+| grep_warm | 4.90 | 4.21 | 32.3 | – |
+| php_like_stat_10k | 0.96 | 0.99 | 0.85 | – |
+| tar 48.8k | 269.7 | **196.3** | 191.4 | 184.6 |
+| cache warmup | 58.3 | **47.4** | 43.3 | 50.3 |
+| cache rewarm | 57.2 | **45.3** | 42.7 | 49.3 |
+| npm 33k | 235.8 | **175.8** | 182.8 | 167.6 |
+| rm -rf | 85.1 | **65.0** | 54.7 | 67.4 |
+
+Docker VMM read rows on E-cores at 11 vCPUs were never measured (the weak-Mac rows are at 4 vCPUs) and could not be
+added this round. The adaptive mode before rule 2 (r9-ad rows in the CSVs) had the same write gains but grep_warm 40.8 s.
+E-core write runs vary a lot between sessions (the off tar runs of this round: 250–272 s, round 8's lab/round8 row:
+247 s); off and inline were measured back to back. With inline on, krun is now close to Docker VMM on E-core writes
+(faster on both cache warmups and rm, 5–6 % slower on tar and npm) and stays faster on P-cores. One cost: the
+lookup_missing p90 on E-cores rose from 10 to 27 µs (p50 unchanged).
+
+Worker wakeups (lab/round9-profile, `KRUN_FS_PROFILE=1`, one run each; results/round9/profile-write-p-*.txt):
+
+| | tar | warmup | rewarm | npm | rm |
+|---|---|---|---|---|---|
+| E-cores off: worker wakes | 526k | 123k | 127k | 349k | 282k |
+| E-cores inline: worker wakes / served inline | 89k / 488k | 22k / 108k | 31k / 106k | 61k / 331k | 133k / 189k |
+| unpinned off: worker wakes | 3.7k | 35 | 10k | 140 | 44k |
+| unpinned inline: worker wakes / served inline | 4.7k / 1.0k | 21 / 40 | 10k / 41 | 224 / 141 | 40k / 346 |
+
+On E-cores inline serving removes 70–85 % of the wakeups (rm keeps the FORGETs of the high priority queue); the rest
+are the asynchronous requests of rule 2 and requests within 10 µs of the previous one. Unpinned, the polling worker
+catches almost everything and inline serving is rarely taken, which is why P-core numbers do not change.
+
+### Idle CPU (bench/round9-idle.sh, 10 min, bench containers running, inline on; results/round9/idle.csv)
+
+Host 7.96 % of one core (vCPU threads 7.88, fs workers 0.00), guest 4.68 %. Round 6's krun without halt polling had
+6.66 / 3.67 (20 min, on battery, Docker Desktop stopped). The fs worker and inline paths do not run at idle; the
+difference follows the guest's own activity (containerd, dockerd, guest agent higher than in round 6) and this window
+ran with Docker Desktop in use by the user. An inline-off window in the same conditions was not run, so "idle not
+worse" rests on the per-thread split, not on an A/B.
+
+### Correctness (inline on)
+
+correctness.sh identical to round 8 (results/round9/correctness.txt); probe.py 30 samples, median 17 ms, max 58 ms,
+0 missed; hold test (results/round9/hold/) as round 8: holders see in-place/grow/truncate changes 32 ms after the host
+change, SIGBUS on the truncated second page. Parallel stress (`bench/round9-stress.sh`: 8 grep containers, 4
+writer containers with write/rename/read-back/delete, 2 lat loops), unpinned and bg: 0 failed jobs, 0 bad read-backs,
+8000/8000 files on the host with correct content, grep hits equal to the host's, no virtio/fuse/hung/stall messages in
+the guest kernel log. `cargo test -p krun-devices --lib` on lab/round9: 101 passed (new: inline serving, busy and
+inactive queues, budget hand-off, adaptive idle rule, asynchronous requests, bus fast path).
+
+### Limits and risks
+
+- A request served inline blocks the kicking vCPU for its host syscall; the guest cannot take interrupts or IPIs on
+  that vCPU meanwhile. Bounded by the budget and rule 2, but a single slow host call (network file system below the
+  share, a stuck FSEvents-heavy directory) now stalls a vCPU instead of a worker. No host-load test was run.
+- Rule 2 is an opcode list; a synchronous request sent under a guest spinlock that is not on it would still be served
+  inline. The guest module knows exactly which requests it polls; passing that as a hint would be more precise.
+- With the stock guest module (no `poll_us`), inline serving still works but each reply raises an interrupt; not
+  measured.
+- E-core rows are bg (also I/O throttled), single machine, medians of 3 with large session-to-session variance.
+
+### Branches and state
+
+libkrun `feat/virtiofs-vcpu-inline-1.19` (on `feat/macos-virtiofs-multiqueue-1.19` 5575c970): 9416b924, 7c03dfb0,
+40966b43, 6b582df4, 99be7548, ea7eb89c. Integration `lab/round9` = lab/round8 + those (49f51d70, a8a1d834, 6677b070,
+44349d9c, 2a1a45b5, ed9b5370) + 3756fab1 (knob log), head ed9b5370, staged in lib/ (sha256 c2384c12…, copy in
+results/round9/backup/libkrun-r9.dylib). `lab/round9-profile` = lab/round9 + profile commit (not staged). Guest module
+guest/virtiofs-poll a9968e8, installed through DKMS in the krun guest. New scripts: `bench/round9-lib.sh`,
+`round9-read.sh`, `round9-write.sh`, `round9-matrix.sh`, `round9-profile.sh`, `round9-profile-write.sh`,
+`round9-idle.sh`, `round9-stress.sh`. Overwriting the signed lib/ dylib in place makes the next krunkit start die with
+SIGKILL ("failed to check krunkit version: signal: killed"); remove the file first and re-sign, as stage-lib.sh's
+codesign does. Engine inventory at the start and end in results/round9/engine-*.txt. After the round: krun stopped at
+11 CPUs / 8 GiB (colima.yaml, lima.yaml unchanged), guest cmdline = original + `apparmor=0` (checked before the stop),
+Docker Desktop running (11 CPUs, 8319299584 bytes), context desktop-linux, `docker run --rm alpine:3` works.
+
+## Round 10 (2026-12-14, on AC power, low power mode off)
+
+Final checks of the recommended stack before the sleep test: the Lando workload, things not measured so far, and one
+more host-load run on the efficiency cores. krun in the recommended config of round 9 (lib/ = lab/round9 ed9b5370,
+guest module a9968e8, notify agent, attr/entry 60 s, 4 queues, inline serving on, halt polling off, `apparmor=0`).
+The user worked with Docker Desktop and Lando on their own projects throughout (a Teams call during part C); Docker
+VMM was only touched with a few `docker --context desktop-linux run --rm` containers. Scripts `bench/round10-*`,
+results in results/round10/.
+
+### Lando against the krun engine without switching the docker context
+
+The installed Lando (3.26.10 with the user's core fix) follows `DOCKER_HOST`: `DOCKER_HOST=unix://…/krun/docker.sock
+lando config --path engineConfig` reports the krun socket, and the fix passes `DOCKER_HOST` on to docker compose.
+`bench/lando-on.sh` now sets `DOCKER_HOST` per call and only falls back to the global context switch (logged with
+times) when Lando does not report the socket, as a released Lando would. The global context stayed `desktop-linux`
+the whole round.
+
+One trap: Lando keeps the proxy ports in the shared `~/.lando/cache/proxyCache`, and the proxy compose files in
+`~/.lando/proxy/`. A `lando start` on krun while the Docker Desktop proxy holds 80/443 picks fallback ports and
+caches them; the next `lando start` on Docker Desktop then sees cached ports that differ from 80/443, scans, finds
+80 taken by its own proxy and moves that proxy to a fallback port. `lando-on.sh` therefore gives the bench runs their
+own cache key and fixed ports (`LANDO_PROXY_CACHE=proxyCacheBench`, `LANDO_PROXY_HTTP_PORT='"18080"'`,
+`LANDO_PROXY_HTTPS_PORT='"18443"'`; the quotes keep the ports strings, as Lando compares them with `===`) and
+restores `~/.lando/proxy/proxy-*.yml` afterwards (backup in results/round10/backup/lando-proxy). proxyCache and the
+proxy files were byte-identical before and after. Anyone who runs Lando on both engines needs the same care, or
+`lando poweroff` before switching (install/README).
+
+### Results: Lando (s; krun medians of 3, min–max in brackets; bench/round10-lando.sh, results/round10/lando-*.csv)
+
+`lando start` rebuilt the missing proxy in the krun engine (on 18080/18443). The FE request answers 500 ("page is
+not configured") as in rounds 1–9; it is timed all the same.
+
+| Test | krun round 10 | Docker VMM (2026-12-12 23:20) | krun lab/final attr 60 s (same session as Docker VMM) |
+|---|---|---|---|
+| lando_start | 4.91 (4.75–6.20) | 6.26 | 5.28 |
+| typo3_cache_flush | 3.11 (2.73–3.83) | 4.45 | 4.59 |
+| fe_first_after_flush | 0.260 | 0.49 | 0.87 |
+| fe_warm (median 10) | 0.048 | 0.058 | 0.058 |
+| be (median 10) | 0.605 | 0.90 | 0.92 |
+| symfony_cache_clear | 5.10 (4.93–10.0) | 7.74 | 8.18 |
+| api_first_after_clear | 0.238 | 0.44 | 0.79 |
+| api_warm (median 20) | 0.047 | 0.067 | 0.069 |
+| composer dump-autoload | 2.81 (2.70–4.42) | 5.28 | 5.17 |
+| typo3_list | 0.94 | 0.78 | 0.98 |
+| fe after 3 s pause (median 6) | 0.042 | 0.045 | 0.046 |
+| api after 3 s pause (median 6) | 0.059 | 0.062 | 0.069 |
+
+The Docker VMM row is the only Lando run on Docker VMM: a single run on 2026-12-12, on battery in low power mode
+(see round 5 "Power history"), so the absolute comparison favours krun; the krun row of that same session shows how
+much of the gap is power state. krun is now ahead on every step but `typo3 list` (+0.16 s). Not re-measured on
+Docker VMM because the user worked there.
+
+### Checks (bench/round10-*.sh)
+
+| Check | Result | Status |
+|---|---|---|
+| inotify in containers | none of the host changes reach a watcher (below) | problem, not fixed |
+| stock virtiofs module | works, correct, slower than Docker VMM (below) | ok; agent fixed |
+| amd64 images | binfmt with QEMU 7.0 user mode is registered (Colima); `alpine` amd64 runs, a shell loop is 5.6× slower than arm64 | ok |
+| wodby/adminer:4.7 amd64 | its entrypoint (Go 1.6 binary) dies with `failed to create new OS thread (errno=22)`, on krun **and** on Docker VMM; with `--entrypoint php` it runs (PHP loop 0.32 s krun, 0.61 s Docker VMM) | same as Docker VMM |
+| host.docker.internal | 192.168.5.2, reaches host servers on 127.0.0.1 and on all interfaces (the first request right after boot timed out once, then 6/6) | ok |
+| DNS, ssh agent | public names resolve; `/run/host-services/ssh-auth.sock` exists and `ssh-add -l` answers (exit 0), as on Docker VMM | ok |
+| disk space | deleting data frees nothing until `fstrim`: 2 GiB written and deleted in a volume, datadisk 10.5 → 12.5 GiB, after `fstrim` 10.5 GiB again (virtio-blk discard works; Ubuntu's `fstrim.timer` runs weekly; no online `discard`) | ok, documented |
+| ownership, modes | as Docker VMM: files created as root or any uid belong to the Mac user on the host and show as 0:0 in containers; any uid can write them; `chown` by root has no effect (by a non-root uid: EPERM on krun, accepted on Docker VMM); `chmod +x` and host chmod round-trip; symlinks both ways and hard links work | ok |
+| case-insensitive names | as Docker VMM: `case.txt` and `CASE.txt` are one file; `mv Dir dir` fails with EINVAL, `mv a.txt A.txt` keeps the old name | same as Docker VMM |
+| paths outside $HOME | `-v /tmp/x:/m`, `/private/tmp`, `$TMPDIR` give an empty directory created in the VM, without an error; Docker VMM shares them | problem, documented |
+| guest clock | systemd-timesyncd active and synchronised (ntp.ubuntu.com, offset 0.8 ms, poll 32 s – 34 min); guest 12.7 ms ahead of the host (median of 5 samples with 0.4 ms RTT) | ok; sleep test pending |
+
+#### inotify (bench/round10-inotify.py; results/round10/inotify-*.txt)
+
+Watchers: `inotifywait -m -r` (alpine) and recursive `fs.watch` in node (node:22-alpine on krun, node:20 on Docker
+VMM), both on a fresh bind-mounted directory; the host edits in place, creates, deletes, saves atomically (temp file
+renamed over the target, as PhpStorm's safe write and vim do), renames, and creates a file in a new subdirectory.
+Seen = the watcher printed a line naming the file within 3 s (5 s with mountInotify), 5 repetitions, latency in ms
+on the host clock.
+
+| Host change | krun | krun + Colima mountInotify | Docker VMM |
+|---|---|---|---|
+| edit in place | 0/5 | 5/5, 184 ms (ATTRIB + CLOSE_WRITE) | 5/5, 16 ms |
+| create | 0/5 | 5/5, 155 ms (ATTRIB + CLOSE_WRITE, no CREATE) | 5/5, 14 ms |
+| delete | 0/5 | 0/5 | 5/5, 13 ms (node 0/5) |
+| atomic save | 0/5 | 0/5 | 5/5, 14 ms |
+| rename | 0/5 | 0/5 | 5/5, 14 ms |
+| new dir + file | 0/5 | 0/5 | node 5/5, inotifywait 0/5 |
+
+Changes made inside the VM (another container) do reach the watcher. Colima's mountInotify (lab Colima, enabled
+for the test in colima.yaml and restored) watches the bind mounts of running containers with FSEvents (every 5 s it
+asks docker for the mounts), takes only "modified" events, and for each runs two ssh commands in the guest (`stat`,
+then `chmod <same mode>` and an empty append, which also changes the host file's ctime); at most 50 paths per
+500 ms. It cannot express deletes or renames, and an atomic save arrives as a rename, so PhpStorm with safe write
+would not trigger a watcher. Not enabled in the install bundle.
+
+The fix that matches Docker VMM belongs in the guest module: the notify stream already carries per-file
+INVAL_INODE (modified) and INVAL_ENTRY (parent + name) messages. After forwarding one to FUSE, the module could look up
+the inode or the name (cached dentry before, lookup after) and call fsnotify itself: FS_MODIFY for a regular file's
+INVAL_INODE, FS_CREATE when a name appears, FS_DELETE when it goes, FS_MODIFY/MOVED_TO when it was replaced. No host
+round trip, no write back to the host. About 100 lines of kernel code with dentry references and locking in the
+notify write path; not built this round. Until then users have to run watchers on the Mac (host npm, as the
+benchmark app does already) or let them poll (`CHOKIDAR_USEPOLLING=1`, webpack `watchOptions.poll`); install/README says so.
+
+#### Stock module fallback (bench/round10-modcheck.sh; results/round10/modcheck-*.txt)
+
+The stock module was made the default with a depmod override (`override virtiofs * kernel/fs/fuse` in
+/etc/depmod.d, `depmod -a`, VM restart); removing the file and `depmod -a` restored ours. virtiofs is not in the
+initramfs, so nothing else was needed. The stock module ignores `poll_us=50` from /etc/modprobe.d with a kernel
+message and loads.
+
+| | our module (before / after) | stock module |
+|---|---|---|
+| correctness.sh | all OK | all OK; host in-place rewrite seen after 479 ms, dir recreate 670 ms (ours 1 ms) |
+| probe.py, 30 in-place host edits | median 16 / 17 ms, max 59 / 63 ms | median 182 ms, max 263 ms, 0 missed |
+| getattr p50 / p90 (µs) | 2.6 / 2.8 | 27.1 / 32.9 (inline off: 24.0 / 30.7) |
+| lookup_missing p50 / p90 | 4.0 / 4.2 | 28.8 / 34.0 |
+| open_close p50 / p90 | 2.5 / 2.9 | 42.7 / 49.4 |
+| virtiofs interrupts during lat | 41.6k (27k/s) | 182k (37k/s) |
+| open_read_bind_20k (s) | 0.092 (round 9) | 1.006 |
+| find_warm / grep_warm / php_like_stat_10k | 0.43 / 0.89 / 0.22 (round 9) | 7.62 / 1.71 / 0.54 |
+| kernel log | clean | clean but for "unknown parameter 'poll_us' ignored" |
+
+Without the module krun works and stays correct, but small requests are about ten times slower than with it and
+slower than Docker VMM (round 8: getattr 3.5 µs, open_read_bind_20k 0.52 s, find_warm 4.7 s), since every reply
+waits for an interrupt and halt polling is off. Inline serving makes no difference there. Host edits show within
+the 1 s attribute cap libkrun applies without an agent.
+
+Found on the way: the notify agent opened `/dev/virtiofs-notify` with Python's `open(..., "wb")`, which creates a
+regular file in /dev when the device does not exist (stock module) and then failed every second with ENOTTY. Fixed in
+guest/notify-agent 97334de (branch `fix/open-without-create`, fast-forwarded into main): `os.open(O_WRONLY)` without
+O_CREAT. Installed in the lab guest; the bundle now pins it.
+
+### Results: host load on the efficiency cores (bench/round10-ecore-load.sh; results/round10/ecore-load.csv)
+
+krun relaunched with `KRUN_LAB_ECORE=1` (krunkit under `taskpolicy -b -g default`: efficiency cores, default disk
+I/O), 11 vCPUs / 8 GiB. Host load: six busy Python loops under `taskpolicy -c background` (the weak-Mac load, as
+separate processes so that killing them leaves nothing behind). One run each.
+
+| | E-cores, alone | E-cores, host load | same, bg-pinned like round 9, alone | round 9 bg, alone | weak-Mac Docker VMM, load | weak-Mac krun full / no polling, load |
+|---|---|---|---|---|---|---|
+| getattr p50 / p90 (µs) | 123 / 426 | 8,669 / 15,505 | 21.5 / 41.6 | 6.0 / 6.6 | 40 / 64 | 10,314 / 11,786; 1,297 / 1,886 |
+| lookup_missing p50 / p90 | 231 / 460 | 8,701 / 16,016 | 54.0 / 65.2 | 9.0 / 27.2 | – | – |
+| open_close p50 / p90 | 312 / 812 | 12,023 / 21,587 | 17.2 / 20.1 | 4.9 / 5.8 | – | – |
+| open_read_bind_20k (s) | 18.7 | 316 | 0.618 | 0.241 | 9.33 | 145 / 51.1 |
+| find_warm (s) | 56.2 | not run | – | 2.05 | 40.5 | 2396 / 318 |
+| round 8 write set | – | not run | – | tar 196, npm 176 | – | – |
+
+Docker VMM was not run (the user worked with it). The weak-Mac rows come from a different session (2026-12-13, on
+battery, 4 vCPU / 4 GiB, bg-pinned, Docker Desktop alone on the Mac).
+
+Under load every file request takes 9–14 ms (p50): getattr 70× this session's unloaded E-core value (open_read 17×)
+and 200× Docker VMM's weak-Mac value under the same kind of load. Even `stat` of a cached file (`stat_cached`) took
+8 ms; a guest stack sample showed the path walk revalidating the directory through FUSE (`fuse_permission` →
+`fuse_do_getattr`). krunkit got 16–21 % of one core in total (vCPU threads 17 %, fs workers
+4 %) while the six loops took 60–76 % each: krun's threads at background priority hardly get scheduled on saturated
+efficiency cores, and each request needs them several times. Inline serving (round 9) does not change this at 11
+vCPUs, and halt polling was off. At that rate the warm-up pass of find_warm (230k files) and the write set (tar alone
+~200k requests) would have taken hours, so they were not run; the lat run alone took 24 min. The load processes
+were stopped after each phase and none was left (`ps`).
+
+Two caveats. The unloaded E-core rows of this session are already 3–5× worse than round 9's (bg-pinned: getattr 21.5
+vs 6.0 µs, open_read 0.62 vs 0.24 s) because the Mac was busy (a Teams call, mediaanalysisd on the efficiency cores).
+And launching krunkit in the background (`KRUN_LAB_ECORE=1`) was 30× slower than pinning the running VM
+(open_read 18.7 vs 0.62 s alone, back to back); round 8 saw the same direction (tar 412 vs 328 s). Why is not known.
+The weak-Mac Docker VMM rows were bg-pinned, so the fair comparison would be a bg-pinned krun under load, which was
+not run (one load run only). Conclusion unchanged from the weak-Mac round: on a Mac whose efficiency cores are
+saturated by background work, krun's share degrades by two orders of magnitude while Docker VMM keeps its latency;
+on P-cores (round 8 load run) krun stays ahead.
+
+### State after the round
+
+Changed: `bench/lando-on.sh` (DOCKER_HOST per call, own proxy cache and ports; original in
+results/round10/backup), install/README.md (watchers, paths outside $HOME, fstrim, stock module speed),
+install/build-bundle.sh (agent pin 97334de), guest/notify-agent 97334de. New: `bench/round10-lib.sh`,
+`round10-lando.sh`, `round10-inotify.py`, `round10-net.sh`, `round10-files.sh`, `round10-modcheck.sh`,
+`round10-ecore-load.sh`. The bundle was rebuilt (install/dist/krun-lab-20261214, now with the agent fix and these
+notes). No change to libkrun, the guest module, Colima or Lima; lib/ = lab/round9 (sha256 c2384c12…).
+
+After the round: guest checked before the stop (`apparmor=0` in /proc/cmdline, our module with `poll_us` 50, agent
+connected over vsock 1030, host edits seen after 20 ms), the benchmark app stopped, krun stopped at 11 CPUs / 8 GiB
+(colima.yaml and lima.yaml identical to results/round10/backup), context desktop-linux, Docker Desktop untouched
+and running, no load or test process left, the test containers and the r10-trim volume removed by name; the Lando
+proxy in the krun engine (rebuilt by `lando start`) stays. Four `limactl usernet` processes from earlier rounds
+(2026-12-13 03:21 and 2026-12-14 07:08, parent 1, idle, their sockets replaced) are still running; they were not
+started in this round and were left alone. Each failed start in a retry loop seems to leave one behind.
+
+Not tested: the sleep test (planned for the lunch break), Docker VMM Lando and E-core runs in this session, a
+bg-pinned krun under host load, the write set and find_warm under load, chokidar itself (its Linux backend is
+`fs.watch`, which was tested).
+
+## Round 11 (2026-12-14)
+
+Review fixes for libkrun, the guest module and the agent, inotify events for host changes, and install bundle
+fixes. Functional tests only, no benchmarks (those run separately). The user worked with Docker Desktop throughout;
+it was not touched. krun started with `bench/round11-lib.sh` (`krun_start`/`krun_stop`: lab lib, notify-bin
+wrapper, attr/entry 60 s, cache always, 4 queues, halt polling off, `--activate=false`, colima.yaml restored after
+the stop). Results in results/round11/.
+
+### Fixes
+
+libkrun `lab/round11` (on lab/round9 ed9b5370):
+
+| Commit | Change |
+| --- | --- |
+| 1447b526 | `long_timeouts_safe` starts false; `start()` clears it first, checks for a NULL FSEvents stream and serves agents only after the stream started (test) |
+| 440d38c0 | notifier only for the first passthrough device, never for a read-only one |
+| eb148b7d | agent stream with SO_NOSIGPIPE and a 1 s write timeout; a failed write clears the long timeouts and shuts the stream down (test) |
+| ab47e479 | the hiprio queue gets its own worker, which does not poll |
+| da9e1c54 | WRITEs over 64 KiB, and every WRITE with writeback, go to the worker instead of the vCPU |
+| c5a9e173 | known directories are tracked and invalidated after lost events |
+| 76e91e79 | unlink keeps no fd for an inode with other links (test: O_TRUNC open of the other name) |
+| 8edcc08c | one handle-less listing per reader (listing id in the offset's high bits), at most 256, dropped on FORGET (tests with interleaved readers) |
+| 701133e4 | while notified, a missing name gets a negative entry |
+| b3b34ca2 | setattr time errors through `linux_error` and `stale_if_unlinked` |
+| e6c6989a | forget/batch_forget close fds after the inode lock is released |
+| 9cd2ad00 | dead code removed (Always-directory arm, `set_num_request_queues`, `num_request_queues = 1`, `Default` on InlineQueues), knob log at debug, bus.rs alias moved |
+| 85b63c0b | inline: 0 requests served hands off to the worker; a bad descriptor chain completes with length 0 instead of a panic |
+| b53b52a5 | EVENT_IDX tests, 1000 requests with 1 worker and 4 notifier threads served exactly once |
+| fdea9ac8 | inotify events (below) |
+
+`cargo test -p krun-devices --lib`: 116 passed (101 before). Guest module (guest/virtiofs-poll, on a9968e8): 3492579
+`BUILD_EXCLUSIVE_KERNEL`, d0a3c07 stop polling on `need_resched()`, 8c10b83 check `connected` under the queue lock
+before disabling the callback or polling, 5afc27f inotify events, f1d0edd tests and README (FLUSH and WRITEs up to
+`poll_write_max` are polled; code 1000). Agent (guest/notify-agent, on 97334de): 4bf7ccb frame length 16..65536,
+7b65480 no connection while more than one virtiofs tag is mounted.
+
+Install bundle: `install.sh` passes `--cpus/--memory/--disk/--activate` (and vm and mount type) only for a new
+profile or when given, restarts use a bare start (Colima saves `--activate=false` in the profile, so the old
+always-pass code reactivated the context on every re-run); a running profile restarts when options are given;
+the edit check now needs < 0.5 s, since without the agent the 1 s cap applies and the old 5 s limit passed anyway.
+`files/provision.sh` reboots when the built module's srcversion differs from the loaded one (a new bundle's module
+was built but not loaded before). `files/krunkit` without `KRUN_FS_NOTIFY`. README: "Switching from Docker
+Desktop", watcher limits instead of the polling workaround, no "mountInotify fix" (that commit is upstream Colima,
+and mountInotify is off), libkrun log line, `lab/round11`. Pins in build-bundle.sh: libkrun fdea9ac8, module f1d0edd,
+agent 7b65480.
+
+### inotify events for host changes
+
+After the invalidations of a change in a directory the guest knows, libkrun sends a private message (code 1000:
+parent and child node id, mask, name) through the agent to the module, which raises the events with `fsnotify()`:
+on the parent with the name and, for MODIFY/ATTRIB, on the child (looked up by name if not cached). FSEvents flags
+accumulate, so libkrun picks the mask from what is at the path now: gone is DELETE; renamed and there, or new with
+an inode the guest does not know, is CREATE, plus MODIFY for a written file or one renamed over a name; otherwise
+MODIFY or ATTRIB; ISDIR from the item flag. node's recursive `fs.watch` watches every file itself and missed deletes
+and atomic saves at first: the INVAL_ENTRY drops the name before the event, and nothing finds the old inode after.
+The module now notes the cached child of each INVAL_ENTRY and raises ATTRIB on it when the event names another
+inode, as the nlink change of a local unlink does.
+
+bench/round10-inotify.py, 5 repetitions, results/round11/inotify-krun-r11.txt (median / max ms, host clock):
+
+| Host change | inotifywait | node fs.watch | round 10 krun | Docker VMM (round 10) |
+| --- | --- | --- | --- | --- |
+| edit in place | 5/5, 14 / 15 | 5/5, 15 / 17 | 0/5 | 5/5, 16 |
+| create | 5/5, 14 / 15 | 5/5, 15 / 19 | 0/5 | 5/5, 14 |
+| delete | 5/5, 16 / 20 | 5/5, 18 / 21 | 0/5 | 5/5, 13 (node 0/5) |
+| atomic save | 5/5, 15 / 16 | 5/5, 17 / 20 | 0/5 | 5/5, 14 |
+| rename | 5/5, 15 / 21 | 5/5, 17 / 22 | 0/5 | 5/5, 14 |
+| new dir + file | 5/5, 14 / 15 | 5/5, 15 / 16 | 0/5 | node 5/5, inotifywait 0/5 |
+
+Guest-side changes (bench/round11-guest-dupes.sh: create, append, delete, mkdir, create, rename, chmod from a second
+container) give exactly the event log of the same changes on a tmpfs: no duplicates, IgnoreSelf holds
+(results/round11/guest-dupes.txt). Limits: a host rename is DELETE + CREATE (no MOVED_FROM/TO pair), changes within
+the 20 ms latency merge, and after dropped FSEvents libkrun invalidates but raises no events (no storm; watchers
+miss those changes until the next one).
+
+### Tests
+
+- correctness.sh: identical to round 9 (results/round11/correctness.txt).
+- probe.py: 30 samples, median 17 ms, max 56 ms, 0 missed (results/round11/probe.csv).
+- Hold test (round7-hold.sh notify): identical to round 9 but for timestamps, SIGBUS on the truncated page as before
+  (results/round11/hold/).
+- In the guest: open `a`, `ln a b`, `rm a`, `echo new > b`: b and the open fd both read `new`, nlink 1; `stat` of a
+  missing name then a guest create works; a host create after a cached negative lookup is seen
+  (results/round11/guest-cases.txt). `docker run` on a bind mount reads and writes (results/round11/docker-run.txt).
+- tests/poll-flip-stress.sh, 30 s: 147 flips of `poll_us` 0/50/5000, 2 × 28k write+read-back, 219 reads of 64 MiB with
+  dropped caches, no kernel message (results/round11/poll-flip-stress.txt).
+- tests/notify-unmount-stress.sh, 30 s, 4 writers cycling INVAL_INODE/INVAL_ENTRY/code 1000: 19932 unmount/mount
+  cycles, 3.6 M writes delivered, PASS (without `slub_debug`; results/round11/notify-unmount-stress.txt). It must run
+  with no process in the share: `limactl shell --workdir /` plus `systemd-run`, since `colima ssh` keeps the shell's
+  working directory in the share.
+
+### Not done / open
+
+- Install/uninstall smoke test skipped: a fresh profile downloads the HWE kernel and builds a VM, and must not
+  touch the lab profile or the context.
+- The notifier is a process-wide `Once`: after a device reset it does not restart, and libkrun stays at the 1 s cap
+  (safe, slower).
+- A negative entry for a name that exists in another case (case-insensitive APFS) is not invalidated by FSEvents
+  for the other spelling; it lasts until the entry timeout.
+- install/files/krun-migrate and krun-netcheck appeared during the round (not from this round, not in the bundle).
+
+### State after the round
+
+New scripts: `bench/round11-lib.sh` (source from bash), `round11-module.sh` (DKMS build of the working tree in the
+guest), `round11-guest-dupes.sh`. lib/ = lab/round11 fdea9ac8, sha256 e1e8529a… (copy in
+results/round11/backup/libkrun-r11.dylib); round 9 dylib in results/round9/backup/libkrun-r9.dylib. Guest: module
+f1d0edd (DKMS), agent 7b65480. Backups of every changed non-git file in results/round11/backup/.
+The bundle was rebuilt (install/dist/krun-lab-20261214, previous tarball in results/round11/backup/install/dist/).
+
+After the round: krun stopped, colima.yaml and lima.yaml identical to results/round11/backup, context desktop-linux,
+Docker Desktop untouched (11 CPUs, 8319299584 bytes), engine inventory as at the start
+(results/round11/engine-*.txt; test containers removed by name), no test process left.
+
+## Round 12 (2026-12-14)
+
+Four small topics: Docker volumes and container files in Finder, idle CPU, memory going back to macOS, disk
+footprint. No load tests or benchmarks; Docker Desktop was running and in use and was not touched. Scripts
+`bench/round12-lib.sh`, `round12-idle.sh` (3 x 60 s, host per thread, guest per process, guest interrupts),
+`round12-mem.sh` (krunkit RSS and `footprint` through four steps); results in results/round12/. Backups of every
+changed non-git file and of the round 11 dylib in results/round12/backup/.
+
+### Native files: krun-files (install/files/krun-files, provision.sh)
+
+What Lima offers: the guest agent reports listening TCP sockets and the host agent forwards each to the same port
+on 127.0.0.1 of the Mac (ssh `-L` for user-v2), also for sockets bound to 127.0.0.1 in the VM. Ports below 1024 are
+not forwarded without root (pkg/portfwd/listener_darwin.go; macOS needs root for them), so Samba gets a port in
+44500-44999 derived from the host name (44691 for colima-krun).
+
+| Variant | Without root on the Mac | Result |
+| --- | --- | --- |
+| NFSv4 (`nfs-kernel-server` bound to 127.0.0.1:2049, `insecure`) + `/sbin/mount_nfs -o vers=4,port=2049,noresvport` | yes (`mount_nfs` works for the user; `mount -t nfs` does not) | `find` over 234,000 files 2.1 s cold / 0.17 s warm, 1000 small files in 7.2 s, out 0.9 s. But no authentication (sec=sys: anyone on the Mac who reaches the port gets the export, and with `all_squash,anonuid=0` writes as root), uid mapping only via squash, no xattrs (`cp` warns on every file). Removed again (packages purged). |
+| Samba (SMB3, user `krunfiles` with a random password) + `mount_smbfs` | yes | `find` over 320,000 files 20 s cold / 3.5 s warm, 1000 small files in 6.0 s, out 2.1 s, 256 MB in 1 s. Password required (wrong password and guest are refused), owner and mode of new files inherited from the folder, xattrs and Finder metadata in streams. **Chosen.** |
+
+Layout in the VM (`krun-files.service`, `krun-files-refresh --watch` on Docker container and volume events):
+`/run/krun-files/volumes/<name>` bind mounts of `/var/lib/docker/volumes/<name>/_data` (Samba with `wide links =
+no` there), `/run/krun-files/containers/<name>` symlinks to `/proc/<pid>/root` (share read-only, `wide links =
+yes`, `/proc`, `/sys`, `/dev` vetoed). Note: with the containerd image store `GraphDriver` is empty and the
+`.../moby/<id>/rootfs` mount exists only in the container's mount namespace, so a path in the host namespace shows
+an empty directory; `/proc/<pid>/root` works. Samba binds `interfaces = 127.0.0.1` (with `lo` it also bound
+`::1`), SMB3 minimum, no NetBIOS; nmbd and samba-ad-dc are disabled; a policy-rc.d keeps the package's default smbd
+(all interfaces, port 445) from starting before our smb.conf is in place. Checked: a new volume shows in under a
+second, a removed one disappears, a started container shows, a stopped one disappears within a second, its
+`/marker` file is readable, writes there are refused. From the Mac, a file created in a `www-data` (33:33, setgid
+2775) volume folder comes out 33:33 `rw-rw-r--`, an edited file keeps 33:33 `rw-r-----`, `.DS_Store` and `._*` are
+not written. On the Mac everything shows as the Mac user with `rwx------` (smbfs). `mount_smbfs` has the password
+in its arguments for a moment; containers can reach the forwarded port through host.docker.internal, so the
+password is the only gate. A restart of smbd (VM restart, `install.sh`) unmounts the shares on the Mac: run
+`krun-files mount` again. Lesson: `Requires=docker.service` made the unit stop for good when Colima restarts
+docker right after boot; it is `Wants=` now. `uninstall.sh` unmounts first and refuses to delete while a share
+is still mounted. Samba costs about 66 MB on the root disk and 3 smbd processes (about 20 MB RSS) idle.
+
+### Idle CPU (results/round12/idle.csv, idle-*.txt)
+
+Measured with the Mac in normal use (the user working with Docker Desktop), krunkit process only:
+
+| State | before: host % of one core | guest % | after: host | guest |
+| --- | --- | --- | --- | --- |
+| docker, no containers | 1.17 (1.15–1.20) | 0.42 | 1.63 (1.44–1.73) | 0.74 |
+| + Lando proxy (traefik) | 1.48 (1.34–1.60) | 0.57 | 1.83 (1.53–2.02) | 0.94 |
+| + benchmark app (mysql, redis, apache, php) | 7.25 (6.95–7.53) | 4.10 | not repeated | |
+
+The goal (< 3 %) already holds without changes: round 9's 7.96 % was measured with the bench containers running
+(same state as the last row). The difference before/after (+0.4 points) is within the noise of a busy Mac and a
+fresh boot (the "after" runs were 5 minutes after boot; one extra "before" window right after a measurement script
+started showed 2.50). Of the host time, 95 % is in the vCPU threads, fs/blk/net workers are at 0.00. In the guest:
+lima-guestagent 0.41–0.45 % (3 s ticker plus an eBPF bind tracepoint; the tick drives port forwarding, so it was
+left alone), containerd 0.21–0.23 %, dockerd 0.02–0.06 %, everything else below 0.01 %. Guest interrupts over
+3 minutes: arch_timer about 100/s across 11 CPUs, IPI function calls about 20/s. With the bench containers the
+cause is their health checks (5 s interval each for mysql, redis, apache: `runc exec` every few seconds, visible as
+`runc` IPIs in the ipi trace); that is the projects' compose config, not the VM. Guest services: no snap, 17
+running units, timers all daily or rarer. Nothing changed for idle CPU, no cmdline options proposed.
+
+### Memory back to macOS (results/round12/mem.csv)
+
+libkrun already has virtio-balloon with free page reporting (on by default in our base f05cc0fa) and, since
+087c29ad/318b9f28/7e74485c (in the base), a macOS "replace" mode that swaps reported 2 MiB blocks for fresh memory
+(`krun_set_balloon_free_page_reporting_mode`). The default mode only `madvise()`s, which on macOS does not release
+pages the guest has written to. krunkit 1.3.2 never calls that function and has no option for it (`--help`, source
+in krunkit/). New commit on lab/round12 (a3584814, cherry-pick of 5c19066f on `feat/balloon-replace-env-1.19`
+from f05cc0fa): `KRUN_BALLOON_REPLACE=1` in the environment sets the replace mode in `krun_create_ctx()`; an
+explicit API call still wins. The install wrapper sets it by default (`install/files/krunkit`). What krunkit would
+need instead: one call `krun_set_balloon_free_page_reporting_mode(ctx, KRUN_FREE_PAGE_REPORTING_MODE_REPLACE)`
+behind an option. The guest kernel has CONFIG_PAGE_REPORTING, `page_reporting_order` 9 (2 MiB).
+
+krunkit RSS / `footprint` in MB, 30 s settle after each step:
+
+| Step | round 11 lib | lab/round12 + `KRUN_BALLOON_REPLACE=1` |
+| --- | --- | --- |
+| 1 min after boot | 1798 / 618 | 1774 / 598 |
+| after reading 3 GiB of the data disk once | 4544 / 3683 | 4352 / 3681 |
+| after `drop_caches` | 4546 / 2029 | **778 / 505** |
+| after a container that allocated 2 GB exited | 4183 / 1709 | **1176 / 567** |
+
+Guest side: `krun-mem-trim.timer` (every 5 min, from 10 min after boot) runs `krun-mem-trim`, which writes the page
+cache above 512 MiB to `/sys/fs/cgroup/memory.reclaim` only when the 5-minute load average is below 0.5, so a busy
+VM keeps its cache. Check: after 3 GiB read, RSS 7327 MB (the guest had used its memory before); one trim run
+left 527 MB buff/cache in the guest and the krunkit RSS at 1762 MB, footprint 901 MB. No change to idle CPU visible
+(table above, "after" has both on). `lib/` is now lab/round12 (sha256 95aac69b…, copy in
+results/round12/backup/libkrun-r12.dylib; round 11 dylib in results/round12/backup/libkrun-r11.dylib); the lab
+starts it with `KRUN_BALLOON_REPLACE=1 krun_start` (notify-bin/krunkit passes the environment through).
+
+### Disk footprint (results/round12/disk.txt)
+
+Bundle: 93 MB unpacked, 42 MB tar.gz (lima 72 MB, colima 16 MB, libkrun 5 MB); nothing cheap to cut. Lab VM before:
+root disk 19 GB sparse file with 3.5 GB allocated, data disk 40 GB with 11 GB allocated (docker images and build
+cache, `docker system df`: 3.7 GB build cache). Guest root before: 4992 MB used, of that 1.3 GB apt cache, 584 MB
+journal, the cloud image's 6.8.0-117 kernel with modules and headers (linux-image-virtual meta), 7.0.0-44 for our
+module. libkrun's virtio-blk offers discard (2 TiB max) and punches holes in the image file: 1 GiB written and
+removed, `fstrim` brought the allocation back exactly. The root file system is mounted with `discard` already
+(cloud image), Lima's data disk is not (relatime only), and Ubuntu's fstrim timer runs weekly.
+
+provision.sh now (only when the tested kernel runs): purges linux-image-virtual, linux-headers-virtual and every
+6.x image, modules and headers package (keeps the 7.0 headers for DKMS), caps the
+journal at 200 MB (journald.conf.d), runs fstrim daily (timer drop-in), `apt-get clean`. Effect in the lab guest:
+root 4992 → 3229 MB used, journal 584 → 192 MB, apt cache 1.3 GB → 0. Host allocation of the root disk 3.5 →
+3.4 GB (online discard had released most of it before), data disk unchanged at 11 GB (nothing deleted there;
+the daily trim keeps it from growing after image and volume removals).
+
+### Changed files
+
+libkrun: `feat/balloon-replace-env-1.19` 5c19066f (on f05cc0fa), `lab/round12` a3584814 (= lab/round11 + it).
+install/: `files/krun-files` (new), `files/provision.sh` (Samba, krun-files-refresh and unit, krun-mem-trim and
+timer, disk section), `files/krunkit` (`KRUN_BALLOON_REPLACE=1`), `install.sh` (checks: Samba only on loopback,
+trim timer active), `uninstall.sh` (unmount first, remove files/<profile>), `build-bundle.sh` (lab/round12,
+krun-files), `README.md` (section "Volumes and container files in Finder", patched table). Bundle rebuilt
+(install/dist/krun-lab-20261214). Applied to the lab guest: provision.sh with the guest's installed module and agent
+(two runs, reboot=0 both times; idempotent). The bundle still carries module f1d0edd as in round 11.
+
+After the round: krun stopped, colima.yaml and lima.yaml identical to results/round12/backup, context desktop-linux,
+Docker Desktop untouched, test volume r12-files and container r12-c removed by name, the bench and proxy containers
+back in their exited state, no krunkit/limactl process left.
