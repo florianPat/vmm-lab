@@ -171,7 +171,6 @@ put 0644 /etc/systemd/system/krun-files.service <<'EOF' && smb=1
 [Unit]
 Description=krun-files: Docker volumes and container files for Samba
 After=docker.service
-Wants=docker.service
 
 [Service]
 ExecStart=/usr/local/sbin/krun-files-refresh --watch
@@ -179,11 +178,12 @@ Restart=always
 RestartSec=5
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=docker.service
 EOF
 if ((smb)); then
   systemctl daemon-reload
   systemctl disable --now nmbd samba-ad-dc >/dev/null 2>&1 || true
+  systemctl disable krun-files >/dev/null 2>&1 # drops the old multi-user.target link
   systemctl enable krun-files smbd >/dev/null 2>&1
   systemctl restart krun-files smbd
 fi
@@ -224,6 +224,13 @@ if printf '[Timer]\nOnCalendar=\nOnCalendar=daily\n' | put 0644 /etc/systemd/sys
 fi
 apt-get clean
 
+# Boot time: Colima starts containerd and docker itself once the data disk is mounted; started at boot they only
+# compete with it (and could write to the root disk's /var/lib/docker). gvproxy has no IPv6, so networkd's wait
+# for an IPv6 link-local address only delays network-online.target (and sshd) by ~1.6 s.
+systemctl disable docker.service docker.socket containerd.service >/dev/null 2>&1
+mkdir -p /etc/systemd/network/10-netplan-eth0.network.d
+printf '[Network]\nLinkLocalAddressing=no\nIPv6AcceptRA=no\n' | put 0644 /etc/systemd/network/10-netplan-eth0.network.d/krun-lab.conf || true
+
 # Memory back to the Mac: the krunkit wrapper turns on libkrun's replace mode for free page reports; this timer
 # makes page cache free when the VM has been idle for minutes, so the guest reports it.
 put 0755 /usr/local/sbin/krun-mem-trim <<'EOF' || true
@@ -234,6 +241,8 @@ read -r _ load5 _ </proc/loadavg
 cache=$(awk '/^(Buffers|Cached):/ { s += $2 } END { print s }' /proc/meminfo)
 ((cache > 524288)) || exit 0
 echo "$((cache - 524288))K" >/sys/fs/cgroup/memory.reclaim 2>/dev/null || true
+# Free page reporting only reports free 2 MiB blocks; reclaimed cache is scattered below that until compacted.
+echo 1 >/proc/sys/vm/compact_memory 2>/dev/null || true
 EOF
 put 0644 /etc/systemd/system/krun-mem-trim.service <<'EOF' || true
 [Unit]
@@ -246,7 +255,7 @@ if put 0644 /etc/systemd/system/krun-mem-trim.timer <<'EOF'; then
 [Unit]
 Description=krun-lab: give idle page cache back to the Mac
 [Timer]
-OnBootSec=10min
+OnBootSec=3min
 OnUnitActiveSec=5min
 AccuracySec=1min
 [Install]

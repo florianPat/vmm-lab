@@ -1,0 +1,9 @@
+engine,label,step,rss,footprint,host_used,guest_free,guest_cached,guest_anon
+krun,mem,boot,1799,609,16033,7063,528,134,
+krun,mem,after_read,2912,1019,16780,6306,672,339,
+krun,mem,idle_1min,3037,1085,16963,6291,992,158,
+krun,mem,mem_trim,2991,1066,16977,6755,569,124,
+krun,mem,drop_caches,2656,998,16714,7476,148,125,
+krun,mem,compact_memory,2017,701,16334,7494,152,105,
+krun,mem,anon_2g_freed,2016,701,16445,7492,154,106,
+krun,mem,anon_2g_compact,1932,663,16120,7488,160,102,

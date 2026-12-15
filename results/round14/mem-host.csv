@@ -1,0 +1,8 @@
+none,baseline_vmm,,,,,,14495,AC
+vmm,boot,3060,79,450,2065,5419,16183,AC
+vmm,after_read,2576,416,616,751,6567,15740,AC
+vmm,idle10,1418,78,402,418,7113,14609,AC
+none,baseline_krun,,,,,,14060,AC
+krun,boot,1779,600,407,562,7093,15035,AC
+krun,after_read,2924,1023,900,972,6267,15147,AC
+krun,idle10,2891,1031,505,809,6794,15396,AC

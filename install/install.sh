@@ -31,7 +31,8 @@ echo "== checks"
 [[ $profile =~ ^[a-z0-9][a-z0-9-]*$ && $profile != default && $profile != colima ]] || die "invalid profile name: $profile"
 command -v docker >/dev/null || die "docker CLI not found (it comes with Docker Desktop, or: brew install docker)"
 free=$(df -g "$HOME" | awk 'NR == 2 { print $4 }')
-((free >= 15)) || die "needs 15 GiB free in $HOME, found $free GiB"
+# A re-run on an existing profile needs no new space; its data disk already counts against the free space.
+[[ -e $prefix/home/$profile/colima.yaml ]] || ((free >= 15)) || die "needs 15 GiB free in $HOME, found $free GiB"
 [[ -e $HOME/.colima/$profile ]] && die "a Homebrew Colima profile named $profile exists; choose another --profile"
 if host=$(docker context inspect "$ctx" --format '{{.Endpoints.docker.Host}}' 2>/dev/null); then
   [[ $host == "unix://$sock" ]] || die "docker context $ctx already points to $host; choose another --profile"

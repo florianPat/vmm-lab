@@ -4,9 +4,11 @@
 # macOS strips DYLD_* from the environment of /usr/bin/env and bash, so the lab library comes in KRUN_LAB_LIB.
 set -euo pipefail
 [[ -n ${KRUN_LAB_LIB:-} ]] && export DYLD_LIBRARY_PATH=$KRUN_LAB_LIB
-args=("$@")
+args=()
 for a in "$@"; do
   [[ $a == unix://*/krunkit-restful.sock ]] && inst=$(dirname "${a#unix://}")
+  [[ $a == virtio-net,* && $a != *offloading=* && ${KRUN_LAB_OFFLOAD:-1} == 1 ]] && a+=,offloading=true
+  args+=("$a")
 done
 if [[ -n ${inst:-} ]]; then
   export KRUN_FS_NOTIFY_SOCKET=$inst/fs-notify.sock

@@ -30,3 +30,4 @@
 !/results/**/*.json
 !/results/**/*.md
 /results/**/backup/
+/results/**/raw/

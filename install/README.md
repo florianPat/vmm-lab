@@ -220,9 +220,9 @@ is removed when no other profile is left in it. Add `--yes` to skip the question
 | libkrun (`lab/round12`) | fewer FUSE round trips, cache and timeout knobs, multiqueue virtio-fs, host file change notifications and inotify events, GETATTR through open files, cheaper setattr/xattr/unlink, serving requests on the vCPU thread, freed guest memory goes back to macOS (`KRUN_BALLOON_REPLACE`) | `lab-notes.md`: FUSE round trips, Round 3, Round 6, Round 8 "Changes", Round 9 "Design", Round 11, Round 12 |
 | guest module `virtiofs-poll` | polls for replies instead of waiting for an interrupt (`poll_us=50`), `/dev/virtiofs-notify` for host notifications, inotify events for host changes | Round 3 "Guest polling", Round 6 "Guest module through DKMS", Round 11 |
 | guest `krun-notify-agent` | forwards host notifications from vsock port 1030 into the virtiofs mount | Round 3 "Host change notifications" |
-| Lima (`lab/all-fixes`) | cidata after the additional disks for krunkit, `/run/host-services` created before SSH is ready (no "degraded" starts) | Round 5 "degraded start" |
-| Colima (`lab/all-fixes`) | virtiofs mounts for krunkit VMs, data disk mount check fix | |
-| guest setup (`provision.sh`) | Samba for `krun-files`, page cache trimmed when idle (`krun-mem-trim.timer`), cloud-image 6.x kernel removed, journal capped at 200 MB, daily `fstrim`, apt cache cleaned | Round 12 |
+| Lima (`lab/round15`) | cidata after the additional disks for krunkit, `/run/host-services` created before SSH is ready (no "degraded" starts), DHCP lease checked at once instead of after a 500 ms tick, guest agent no longer blocks the guest's poweroff (no SIGKILL after 30 s on `colima stop`) | Round 5 "degraded start", Round 15 |
+| Colima (`lab/round15`) | virtiofs mounts for krunkit VMs, data disk mount check fix, containerd/docker restarted only when their config changed | Round 15 |
+| guest setup (`provision.sh`) | Samba for `krun-files`, page cache trimmed when idle (`krun-mem-trim.timer`), cloud-image 6.x kernel removed, journal capped at 200 MB, daily `fstrim`, apt cache cleaned; containerd/docker not started at boot (Colima starts them), no IPv6 link-local wait on eth0 | Round 12, Round 15 |
 | guest kernel command line | `apparmor=0` | Round 7 "Kernel command line" |
 
 Exact branches and commits: `MANIFEST`.

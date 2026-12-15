@@ -7,11 +7,13 @@ set -euo pipefail
 . "$(dirname "$0")/app.sh"
 ctx=$1; shift
 sock=$(docker context inspect "$ctx" --format '{{.Endpoints.docker.Host}}')
-backup=$(cd "$(dirname "$0")/.." && pwd)/results/round10/backup/lando-proxy
+backup=${LANDO_PROXY_BACKUP:-$(cd "$(dirname "$0")/.." && pwd)/results/round10/backup/lando-proxy}
 cd "$APP_DIR"
 # Own proxy cache key and fixed ports: the shared proxyCache would otherwise make the Docker Desktop Lando move its
 # proxy off 80/443 on its next start. Quoted, so Lando keeps them as strings like the cached ones.
-export LANDO_PROXY_CACHE=proxyCacheBench LANDO_PROXY_HTTP_PORT='"18080"' LANDO_PROXY_HTTPS_PORT='"18443"'
+# LANDO_NORMAL_PROXY=1 keeps Lando's own cache key and ports, for runs where only this engine is up.
+[[ -n ${LANDO_NORMAL_PROXY:-} ]] ||
+  export LANDO_PROXY_CACHE=proxyCacheBench LANDO_PROXY_HTTP_PORT='"18080"' LANDO_PROXY_HTTPS_PORT='"18443"'
 restore_proxy_files() {
   if [[ -d $backup ]] && grep -q 18080 ~/.lando/proxy/proxy-*.yml 2>/dev/null; then cp -p "$backup"/proxy-*.yml ~/.lando/proxy/; fi
 }

@@ -1,0 +1,193 @@
+krun-idle-1,host_proc,fs-notify.sock,listen[8500],1.47
+krun-idle-1,host_total,all,1.47
+krun-idle-1,host_thread,fs-notify.sock,listen[8500]#25,0.25
+krun-idle-1,host_thread,fs-notify.sock,listen[8500]#17,0.25
+krun-idle-1,host_thread,fs-notify.sock,listen[8500]#22,0.22
+krun-idle-1,host_thread,fs-notify.sock,listen[8500]#23,0.17
+krun-idle-1,host_thread,fs-notify.sock,listen[8500]#16,0.15
+krun-idle-1,host_thread,fs-notify.sock,listen[8500]#20,0.13
+krun-idle-1,guest_total,all,0.62
+krun-idle-1,guest_proc,lima-guestagent[393],0.43
+krun-idle-1,guest_proc,containerd[1280],0.20
+krun-idle-1,guest_proc,systemd-timesyn[302],0.03
+krun-idle-1,guest_proc,dockerd[1385],0.03
+krun-idle-1,guest_proc,kworker/u44:5-events_unbound[3115],0.02
+krun-idle-1,guest_proc,kcompactd0[91],0.02
+krun-idle-2,host_proc,fs-notify.sock,listen[8500],1.68
+krun-idle-2,host_total,all,1.68
+krun-idle-2,host_thread,fs-notify.sock,listen[8500]#20,0.27
+krun-idle-2,host_thread,fs-notify.sock,listen[8500]#18,0.23
+krun-idle-2,host_thread,fs-notify.sock,listen[8500]#22,0.20
+krun-idle-2,host_thread,fs-notify.sock,listen[8500]#17,0.18
+krun-idle-2,host_thread,fs-notify.sock,listen[8500]#16,0.18
+krun-idle-2,host_thread,fs-notify.sock,listen[8500]#25,0.15
+krun-idle-2,guest_total,all,0.78
+krun-idle-2,guest_proc,lima-guestagent[393],0.42
+krun-idle-2,guest_proc,containerd[1280],0.22
+krun-idle-2,guest_proc,kworker/u44:5-events_unbound[3115],0.02
+krun-idle-2,guest_proc,dockerd[1385],0.02
+krun-idle-2,guest_proc,watchdogd[106],0.00
+krun-idle-2,guest_proc,systemd-udevd[232],0.00
+krun-idle-3,host_proc,fs-notify.sock,listen[8500],1.30
+krun-idle-3,host_total,all,1.30
+krun-idle-3,host_thread,fs-notify.sock,listen[8500]#22,0.21
+krun-idle-3,host_thread,fs-notify.sock,listen[8500]#19,0.16
+krun-idle-3,host_thread,fs-notify.sock,listen[8500]#20,0.16
+krun-idle-3,host_thread,fs-notify.sock,listen[8500]#18,0.16
+krun-idle-3,host_thread,fs-notify.sock,listen[8500]#24,0.11
+krun-idle-3,host_thread,fs-notify.sock,listen[8500]#23,0.11
+krun-idle-3,guest_total,all,0.57
+krun-idle-3,guest_proc,lima-guestagent[393],0.43
+krun-idle-3,guest_proc,containerd[1280],0.16
+krun-idle-3,guest_proc,dockerd[1385],0.03
+krun-idle-3,guest_proc,kworker/u44:2-events_power_efficient[104],0.02
+krun-idle-3,guest_proc,kworker/0:2-events[115],0.02
+krun-idle-3,guest_proc,kcompactd0[91],0.02
+vmm-idle-1,host_proc,com.docker.backend services[13151],0.80
+vmm-idle-1,host_proc,com.docker.sailor[13192],10.02
+vmm-idle-1,host_proc,Docker Desktop[13193],0.08
+vmm-idle-1,host_total,all,10.92
+vmm-idle-1,host_thread,com.docker.sailor[13192]#18,1.02
+vmm-idle-1,host_thread,com.docker.sailor[13192]#19,0.95
+vmm-idle-1,host_thread,com.docker.sailor[13192]#21,0.93
+vmm-idle-1,host_thread,com.docker.sailor[13192]#24,0.92
+vmm-idle-1,host_thread,com.docker.sailor[13192]#20,0.90
+vmm-idle-1,host_thread,com.docker.sailor[13192]#28,0.88
+vmm-idle-1,guest_total,all,5.40
+vmm-idle-1,guest_proc,containerd[281],2.07
+vmm-idle-1,guest_proc,dockerd[302],1.88
+vmm-idle-1,guest_proc,initd-services[161],0.15
+vmm-idle-1,guest_proc,containerd-shim[1427],0.10
+vmm-idle-1,guest_proc,rcuog/6[58],0.03
+vmm-idle-1,guest_proc,kworker/6:1-events[162],0.03
+vmm-idle-2,host_proc,com.docker.backend services[13151],1.20
+vmm-idle-2,host_proc,com.docker.sailor[13192],12.43
+vmm-idle-2,host_proc,Docker Desktop[13193],0.26
+vmm-idle-2,host_total,all,13.97
+vmm-idle-2,host_thread,com.docker.sailor[13192]#18,1.25
+vmm-idle-2,host_thread,com.docker.sailor[13192]#20,1.20
+vmm-idle-2,host_thread,com.docker.sailor[13192]#23,1.15
+vmm-idle-2,host_thread,com.docker.sailor[13192]#22,1.11
+vmm-idle-2,host_thread,com.docker.sailor[13192]#19,1.11
+vmm-idle-2,host_thread,com.docker.sailor[13192]#24,1.11
+vmm-idle-2,guest_total,all,6.75
+vmm-idle-2,guest_proc,containerd[281],2.74
+vmm-idle-2,guest_proc,dockerd[302],2.52
+vmm-idle-2,guest_proc,initd-services[161],0.18
+vmm-idle-2,guest_proc,containerd-shim[1427],0.10
+vmm-idle-2,guest_proc,rcuog/9[77],0.03
+vmm-idle-2,guest_proc,kworker/2:0-events_long[9692],0.03
+vmm-idle-3,host_proc,com.docker.backend services[13151],1.32
+vmm-idle-3,host_proc,com.docker.sailor[13192],12.92
+vmm-idle-3,host_proc,Docker Desktop[13193],0.17
+vmm-idle-3,host_total,all,14.42
+vmm-idle-3,host_thread,com.docker.sailor[13192]#21,1.27
+vmm-idle-3,host_thread,com.docker.sailor[13192]#18,1.25
+vmm-idle-3,host_thread,com.docker.sailor[13192]#22,1.17
+vmm-idle-3,host_thread,com.docker.sailor[13192]#27,1.15
+vmm-idle-3,host_thread,com.docker.sailor[13192]#19,1.15
+vmm-idle-3,host_thread,com.docker.sailor[13192]#25,1.13
+vmm-idle-3,guest_total,all,6.72
+vmm-idle-3,guest_proc,containerd[281],2.80
+vmm-idle-3,guest_proc,dockerd[302],2.60
+vmm-idle-3,guest_proc,initd-services[161],0.17
+vmm-idle-3,guest_proc,containerd-shim[1427],0.10
+vmm-idle-3,guest_proc,rcuog/0[16],0.05
+vmm-idle-3,guest_proc,kworker/0:2-virtio_vsock[218],0.03
+vmm-idle0-1,host_proc,com.docker.backend[17790],0.08
+vmm-idle0-1,host_proc,com.docker.backend services[17808],1.93
+vmm-idle0-1,host_proc,com.docker.build[17848],0.07
+vmm-idle0-1,host_proc,Docker Desktop[17851],0.43
+vmm-idle0-1,host_total,all,2.53
+vmm-idle0-1,host_thread,com.docker.backend services[17808]#29,0.28
+vmm-idle0-1,host_thread,com.docker.backend services[17808]#16,0.27
+vmm-idle0-1,host_thread,Docker Desktop[17851]#0,0.23
+vmm-idle0-1,host_thread,com.docker.backend services[17808]#13,0.22
+vmm-idle0-1,host_thread,com.docker.backend services[17808]#23,0.15
+vmm-idle0-1,host_thread,com.docker.backend services[17808]#22,0.15
+vmm-idle0-1,guest_total,all,8.95
+vmm-idle0-1,guest_proc,containerd[287],3.97
+vmm-idle0-1,guest_proc,dockerd[303],3.47
+vmm-idle0-1,guest_proc,initd-services[161],0.22
+vmm-idle0-1,guest_proc,kworker/5:1H-kblockd[263],0.08
+vmm-idle0-1,guest_proc,containerd-shim[1383],0.08
+vmm-idle0-1,guest_proc,rcuog/6[58],0.03
+vmm-idle0-2,host_proc,com.docker.backend services[17808],1.23
+vmm-idle0-2,host_proc,Docker Desktop[17851],0.12
+vmm-idle0-2,host_proc,com.docker.sailor[18290],12.58
+vmm-idle0-2,host_total,all,13.98
+vmm-idle0-2,host_thread,com.docker.sailor[18290]#21,1.17
+vmm-idle0-2,host_thread,com.docker.sailor[18290]#22,1.15
+vmm-idle0-2,host_thread,com.docker.sailor[18290]#25,1.13
+vmm-idle0-2,host_thread,com.docker.sailor[18290]#18,1.13
+vmm-idle0-2,host_thread,com.docker.sailor[18290]#23,1.12
+vmm-idle0-2,host_thread,com.docker.sailor[18290]#27,1.12
+vmm-idle0-2,guest_total,all,6.72
+vmm-idle0-2,guest_proc,containerd[287],2.83
+vmm-idle0-2,guest_proc,dockerd[303],2.50
+vmm-idle0-2,guest_proc,initd-services[161],0.15
+vmm-idle0-2,guest_proc,containerd-shim[1383],0.08
+vmm-idle0-2,guest_proc,khugepaged[96],0.03
+vmm-idle0-2,guest_proc,rcuog/9[77],0.02
+vmm-idle0-3,host_proc,com.docker.backend services[17808],1.21
+vmm-idle0-3,host_proc,Docker Desktop[17851],0.46
+vmm-idle0-3,host_proc,com.docker.sailor[18290],12.64
+vmm-idle0-3,host_total,all,14.41
+vmm-idle0-3,host_thread,com.docker.sailor[18290]#28,1.25
+vmm-idle0-3,host_thread,com.docker.sailor[18290]#18,1.20
+vmm-idle0-3,host_thread,com.docker.sailor[18290]#23,1.13
+vmm-idle0-3,host_thread,com.docker.sailor[18290]#27,1.11
+vmm-idle0-3,host_thread,com.docker.sailor[18290]#25,1.11
+vmm-idle0-3,host_thread,com.docker.sailor[18290]#19,1.11
+vmm-idle0-3,guest_total,all,6.84
+vmm-idle0-3,guest_proc,containerd[287],2.85
+vmm-idle0-3,guest_proc,dockerd[303],2.61
+vmm-idle0-3,guest_proc,initd-services[161],0.21
+vmm-idle0-3,guest_proc,containerd-shim[1383],0.08
+vmm-idle0-3,guest_proc,kworker/0:2-virtio_vsock[218],0.03
+vmm-idle0-3,guest_proc,khugepaged[96],0.03
+krun-idle0-1,host_proc,fs-notify.sock,listen[19644],1.33
+krun-idle0-1,host_total,all,1.33
+krun-idle0-1,host_thread,fs-notify.sock,listen[19644]#18,0.25
+krun-idle0-1,host_thread,fs-notify.sock,listen[19644]#20,0.21
+krun-idle0-1,host_thread,fs-notify.sock,listen[19644]#17,0.20
+krun-idle0-1,host_thread,fs-notify.sock,listen[19644]#15,0.15
+krun-idle0-1,host_thread,fs-notify.sock,listen[19644]#16,0.11
+krun-idle0-1,host_thread,fs-notify.sock,listen[19644]#25,0.08
+krun-idle0-1,guest_total,all,0.49
+krun-idle0-1,guest_proc,lima-guestagent[397],0.25
+krun-idle0-1,guest_proc,containerd[1330],0.18
+krun-idle0-1,guest_proc,watchdogd[106],0.00
+krun-idle0-1,guest_proc,systemd-udevd[229],0.00
+krun-idle0-1,guest_proc,systemd-timesyn[303],0.00
+krun-idle0-1,guest_proc,systemd-network[323],0.00
+krun-idle0-2,host_proc,fs-notify.sock,listen[19644],1.33
+krun-idle0-2,host_total,all,1.33
+krun-idle0-2,host_thread,fs-notify.sock,listen[19644]#21,0.30
+krun-idle0-2,host_thread,fs-notify.sock,listen[19644]#17,0.20
+krun-idle0-2,host_thread,fs-notify.sock,listen[19644]#20,0.20
+krun-idle0-2,host_thread,fs-notify.sock,listen[19644]#16,0.15
+krun-idle0-2,host_thread,fs-notify.sock,listen[19644]#24,0.10
+krun-idle0-2,host_thread,fs-notify.sock,listen[19644]#22,0.08
+krun-idle0-2,guest_total,all,0.48
+krun-idle0-2,guest_proc,lima-guestagent[397],0.27
+krun-idle0-2,guest_proc,containerd[1330],0.18
+krun-idle0-2,guest_proc,dockerd[1439],0.03
+krun-idle0-2,guest_proc,systemd[1],0.02
+krun-idle0-2,guest_proc,kworker/u44:2-events_power_efficient[104],0.02
+krun-idle0-2,guest_proc,watchdogd[106],0.00
+krun-idle0-3,host_proc,fs-notify.sock,listen[19644],1.43
+krun-idle0-3,host_total,all,1.43
+krun-idle0-3,host_thread,fs-notify.sock,listen[19644]#20,0.28
+krun-idle0-3,host_thread,fs-notify.sock,listen[19644]#18,0.23
+krun-idle0-3,host_thread,fs-notify.sock,listen[19644]#21,0.20
+krun-idle0-3,host_thread,fs-notify.sock,listen[19644]#17,0.15
+krun-idle0-3,host_thread,fs-notify.sock,listen[19644]#16,0.13
+krun-idle0-3,host_thread,fs-notify.sock,listen[19644]#15,0.10
+krun-idle0-3,guest_total,all,0.55
+krun-idle0-3,guest_proc,lima-guestagent[397],0.25
+krun-idle0-3,guest_proc,containerd[1330],0.17
+krun-idle0-3,guest_proc,systemd[1],0.02
+krun-idle0-3,guest_proc,kworker/u44:1-flush-253:0[86],0.02
+krun-idle0-3,guest_proc,kworker/3:1-events[115],0.02
+krun-idle0-3,guest_proc,kworker/0:3-mm_percpu_wq[3256],0.02

@@ -1,0 +1,46 @@
+net-base,host,static_keepalive,0.245,0.290,0.252
+net-base,host,static_close,0.421,0.456,0.424
+net-base,host,static_parallel16,15657 req/s
+net-base,host,dyn_keepalive,0.534,0.585,0.541
+net-base,host,dyn_close,0.565,0.645,0.573
+net-base,host,dyn_parallel16,1545 req/s
+net-base,c2c,static_keepalive,0.061,0.084,0.064
+net-base,c2c,static_close,0.082,0.106,0.089
+net-base,c2c,static_parallel16,44444 req/s
+net-base,c2c,dyn_keepalive,0.158,0.267,0.180
+net-base,c2c,dyn_close,0.157,0.244,0.176
+net-base,c2c,dyn_parallel16,11428 req/s
+net-offload,host,static_keepalive,0.245,0.302,0.259
+net-offload,host,static_close,0.404,0.454,0.416
+net-offload,host,static_parallel16,15998 req/s
+net-offload,host,dyn_keepalive,0.531,0.591,0.550
+net-offload,host,dyn_close,0.584,0.659,0.587
+net-offload,host,dyn_parallel16,1522 req/s
+net-offload,c2c,static_keepalive,0.061,0.092,0.067
+net-offload,c2c,static_close,0.080,0.105,0.086
+net-offload,c2c,static_parallel16,44444 req/s
+net-offload,c2c,dyn_keepalive,0.155,0.243,0.175
+net-offload,c2c,dyn_close,0.152,0.248,0.173
+net-offload,c2c,dyn_parallel16,11428 req/s
+net-offload-mtu,host,static_keepalive,0.252,0.343,0.278
+net-offload-mtu,host,dyn_keepalive,0.542,0.593,0.550
+net-offload-mtu,host,dyn_close,0.603,0.699,0.638
+net-offload-mtu,host,dyn_parallel16,1349 req/s
+net-vmm,host,static_keepalive,0.272,0.366,0.326
+net-vmm,host,static_close,0.710,0.829,0.720
+net-vmm,host,static_parallel16,15675 req/s
+net-vmm,host,dyn_keepalive,0.780,0.925,0.800
+net-vmm,host,dyn_close,0.802,0.941,0.827
+net-vmm,host,dyn_parallel16,1091 req/s
+sock-ssh,host,static_keepalive,0.243,0.284,0.243
+sock-ssh,host,static_close,0.419,0.459,0.426
+sock-ssh,host,static_parallel16,15441 req/s
+sock-ssh,host,dyn_keepalive,0.529,0.581,0.540
+sock-ssh,host,dyn_close,0.602,0.778,0.644
+sock-ssh,host,dyn_parallel16,1518 req/s
+sock-grpc,host,static_keepalive,0.273,0.308,0.276
+sock-grpc,host,static_close,0.464,0.511,0.469
+sock-grpc,host,static_parallel16,15364 req/s
+sock-grpc,host,dyn_keepalive,0.574,0.652,0.587
+sock-grpc,host,dyn_close,0.575,0.663,0.590
+sock-grpc,host,dyn_parallel16,1617 req/s

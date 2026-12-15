@@ -1603,3 +1603,322 @@ krun-files), `README.md` (section "Volumes and container files in Finder", patch
 After the round: krun stopped, colima.yaml and lima.yaml identical to results/round12/backup, context desktop-linux,
 Docker Desktop untouched, test volume r12-files and container r12-c removed by name, the bench and proxy containers
 back in their exited state, no krunkit/limactl process left.
+
+## Round 14 (2026-12-14/15, on AC power, low power mode off)
+
+Same-method comparison of krun (Colima + krunkit + lab/round12 libkrun 95aac69b, the install bundle's settings:
+`KRUN_FS_NOTIFY=1`, attr/entry 60 s, cache always, 4 queues, `KRUN_BALLOON_REPLACE=1`, halt polling 0, guest
+`poll_us=50`, `apparmor=0`, mem-trim timer active) against Docker VMM (Docker Desktop 4.102, engine 29.10.1), both
+11 vCPUs / 8 GiB (`docker info`: 8295030784 and 8319299584 bytes). Only one engine ran during a measurement; the two
+engines of a comparison ran back to back. The Mac was on AC power at 100 % for the whole run (the round started
+on battery at 100 % and the charger was on by the first check), no sleep or wake in `pmset -g log` during the run.
+Scripts `bench/round14-*.sh` and `round14-summary.py` (medians into results/round14/summary.csv); results in
+results/round14/. Lando used its normal proxy cache key and ports in this round (`LANDO_NORMAL_PROXY=1` in
+lando-on.sh), since only one engine was up at a time; `~/.lando/cache/proxyCache*` and `~/.lando/proxy/*.yml` were
+backed up first and were byte-identical at the end.
+
+### P-cores (medians of 3, min–max; bench/round14-p.sh)
+
+Read and latency (round9-read.sh, micro.sh; µs for the lat rows, otherwise s):
+
+| Test | krun | Docker VMM |
+|---|---|---|
+| getattr p50 / p90 (µs) | **2.3** / 2.5 | 4.4 / 6.1 |
+| lookup_missing p50 / p90 (µs) | **0.3** / 0.3 | 6.0 / 7.3 |
+| open_close p50 / p90 (µs) | **2.4** / 2.5 | 23.1 / 27.9 |
+| open_read_bind_20k | **0.091** (0.091–0.093) | 0.509 (0.481–0.625) |
+| stat_bind_200k | 0.132 | 0.141 |
+| php_cpu_loop | 0.061 | **0.052** |
+| http_static_x50 (in the app) | 3.54 | **2.49** |
+| find_cold | 3.59 (3.55–9.04) | 3.42 (3.37–8.10) |
+| find_warm | **0.48** | 4.10 |
+| grep_warm | **1.17** | 1.81 |
+| php_like_stat_10k | **0.22** | 0.76 |
+
+The first find_cold of each engine (fresh VM, cold host cache) took 8–9 s; the median ignores it.
+
+Write set on the bind mount (round9-write.sh, s; host edits were visible after 0 s on both):
+
+| Test | krun | Docker VMM |
+|---|---|---|
+| tar_extract_22k | **8.80** (8.64–9.44) | 10.21 (10.09–10.83) |
+| cache warmup | **2.32** | 3.32 |
+| cache rewarm | **2.82** | 3.53 |
+| npm_extract_33k | **5.30** | 6.76 |
+| rm_rf_all | 10.68 (9.88–12.02) | **9.51** (9.35–9.57) |
+
+Database and fsync (round7-db.sh, single runs as in round 8):
+
+| Test | krun | Docker VMM |
+|---|---|---|
+| fio named volume: IOPS / fsync p50 / p99 (µs) | 10117 / 64.8 / 432 | **33342 / 21.4 / 181** |
+| fio bind mount: IOPS / fsync p50 / p99 (µs) | **22250 / 28.8 / 69** | 6938 / 109 / 502 |
+| MariaDB on a volume, 5000 single INSERTs, flush=1 | 1.80 s | **1.08 s** |
+| same, flush=2 | 0.48 s | 0.49 s |
+| MariaDB 1000-row INSERTs, flush=1 / 2 | 0.67 / 0.62 s | 0.72 / 0.72 s |
+
+HTTP (round7-http.sh, p50 ms; parallel16 in req/s):
+
+| Path | krun | Docker VMM |
+|---|---|---|
+| host → static, keep-alive / close | **0.25 / 0.43** | 0.53 / 0.65 |
+| host → PHP, keep-alive / close | **0.54 / 0.53** | 0.82 / 0.86 |
+| host parallel16 static / PHP | 15931 / **1591** | 15013 / 1083 |
+| container → container static / PHP keep-alive | **0.053 / 0.167** | 0.090 / 0.258 |
+
+Idle CPU (round12/idle2.sh method, 3 × 60 s, % of one core; VM without containers, measured in minutes 7–10
+of an idle phase after the read set; bench/round14-mem.sh):
+
+| | krun | Docker VMM |
+|---|---|---|
+| host, VM processes | **1.33 / 1.33 / 1.43** | 13.98 / 14.41 (window 1 missed the VM process: 2.53) |
+| guest, all processes | **0.48–0.55** | 6.72–6.84 |
+
+Docker VMM's host share is almost all `com.docker.sailor` (12.6 %), krun's the krunkit process (1.3–1.4 %). An
+earlier pass in block 1 gave the same picture (krun 1.30–1.68 %, Docker VMM 10.9–14.4 %, two of the user's own
+always-restart containers running there).
+
+### Lando (bench/lando-bench.sh, s, medians of 3)
+
+| Test | krun | Docker VMM |
+|---|---|---|
+| lando_start | **4.42** | 5.66 |
+| typo3_cache_flush | **2.59** | 3.07 |
+| fe_first_after_flush | **0.242** | 0.323 |
+| fe_warm (median 10) | 0.043 | 0.046 |
+| be (median 10) | **0.037** | 0.050 |
+| symfony_cache_clear | **4.51** | 5.11 |
+| api_first_after_clear | **0.235** | 0.280 |
+| api_warm (median 20) | 0.072 | **0.043** |
+| composer_dump_autoload_cms | **2.58** | 3.42 |
+| typo3_list | **0.82** | 0.93 |
+
+The app answers its front-end and back-end pages with HTTP 500 on both engines, as in round 10, so the request
+timings are error-page timings.
+
+### Efficiency cores (bench/round14-ecore.sh)
+
+The round 9 way for both engines: the running VM processes under `taskpolicy -b` (darwin background), lat, micro,
+read (bench-fs.sh with find_cold) and the write set, three runs alone, then one run under six busy Python loops under
+`taskpolicy -c background` (round 10). Each loaded step was capped at 3× the engine's own median unloaded step time
+or 20 min (caps: krun lat 16 s, micro 81 s, fs 110 s, write 1200 s; Docker VMM 42 s, 62 s, 295 s, 1200 s); the
+cap is checked once a second and the Python poller is slow under load, so aborts land a few seconds past the cap.
+
+Alone (medians of 3; µs for lat, otherwise s):
+
+| Test | krun | Docker VMM |
+|---|---|---|
+| getattr / lookup_missing / open_close p50 (µs) | **6.2 / 0.6 / 5.0** | 11.4 / 16.3 / 88.4 |
+| open_read_bind_20k | **0.41** | 3.09 |
+| http_static_x50 | 23.8 | **13.7** |
+| find_cold | **21.7** (17.4–29.2) | 33.8 (24.4–46.6) |
+| find_warm | **2.05** | 23.5 |
+| grep_warm | **4.44** | 13.3 |
+| tar_extract_22k | 181.5 (181.5–208.6) | 183.6 (180.9–239.6) |
+| cache warmup / rewarm | **44.1 / 44.7** | 62.2 / 59.7 |
+| npm_extract_33k | **185.7** | 219.6 |
+| rm_rf_all | **64.2** | 84.0 |
+| step times lat / micro / fs / write | 5.4 / 27.0 / 36.5 / 525 | 14.1 / 20.5 / 98.2 / 614 |
+
+Under host load (one run per engine, results/round14/ecore-steps.csv):
+
+| Step | krun | Docker VMM |
+|---|---|---|
+| lat | aborted after 21 s | aborted after 50 s |
+| micro | 63.7 s (php_cpu_loop 0.30, stat_bind_200k 0.64, open_read_bind_20k 13.3, http_static_x50 45.9) | aborted after 71 s (php_cpu_loop 1.34, stat_bind_200k 2.37, open_read_bind_20k 9.2, then cut in http_static_x50) |
+| fs (find_cold, …) | aborted after 115 s | aborted after 302 s |
+| write set | aborted after 1204 s (tar_extract_22k not finished) | aborted after 1229 s (tar_extract_22k not finished) |
+
+Both engines collapse under this load: none of the lat, read or write steps finished within 3×
+its unloaded time, and neither finished one tar in 20 min. The only step that finished was krun's micro set;
+there krun's CPU and stat rows are 3–4× faster than Docker VMM's, open_read_bind_20k is slower (13.3 vs 9.2 s).
+
+### Memory (bench/round14-mem.sh; MiB)
+
+Each engine from a stopped state: host memory in use (active + wired + compressor from `vm_stat`) with no engine
+running, then after boot (+30 s), after one read set, and after 10 min idle without containers. `footprint` of
+Docker VMM's VM process (`com.docker.sailor`) does not include its guest RAM (79 MiB footprint at 3 GiB RSS), so
+the host-wide delta is the comparable number.
+
+| Step | krun: krunkit RSS / footprint | krun: host in use over baseline | Docker VMM: sailor RSS / footprint | Docker VMM: host in use over baseline |
+|---|---|---|---|---|
+| baseline, no engine | – | 14060 | – | 14495 |
+| after boot | 1779 / 600 | **+975** | 3060 / 79 | +1688 |
+| after read set | 2924 / 1023 | **+1087** | 2576 / 416 | +1245 |
+| 10 min idle | 2891 / 1031 | +1336 | 1418 / 78 | **+114** |
+
+Guest view after 10 min idle: krun 505 MiB used, 809 MiB page cache; Docker VMM 402 used, 418 cache. Docker VMM gives
+its guest memory back to macOS within the 10 minutes; krun keeps about 1 GiB (the mem-trim timer only trims page cache
+above 512 MiB, and the free page reporting replace mode did not bring the krunkit footprint down here). The two
+baselines differ by 435 MiB, which is the noise floor of the host-wide column.
+
+### Start times (bench/round14-start.sh and the starts of the other blocks; s)
+
+| | krun | Docker VMM |
+|---|---|---|
+| VM start until `docker info` answers (7 / 6 starts) | 9.06–9.91, median 9.28 | 2.75–4.95, median 3.68 |
+| `docker run --rm alpine true`, median of 10 (4 sets) | **0.135–0.148** | 0.243–0.266 |
+
+In one set Docker VMM's first container after the start took 30.3 s although `docker info` already answered and the
+image check before it had passed; the other nine took 0.24 s.
+
+### Lando proxy on 80/443 with krun (bench/round14-proxy.sh, results/round14/proxy.txt)
+
+Docker Desktop quit, Lando's normal proxy cache (`80`/`443`). `lando start` on krun bound the proxy to
+127.0.0.1:80 and :443 in the krun engine (Lima's port forward). From the Mac with normal name resolution
+(`*.lndo.site` → 127.0.0.1): in the first seconds after `lando start` Traefik had no routes yet and answered 404;
+a few seconds later http://<app host>/ and https://<app host>/ answered through krun with `server: Apache`,
+`x-powered-by: PHP` (the app's own 500, as inside the engine), TLS with the Lando development CA certificate. Lando
+proxy files byte-identical afterwards.
+
+### Notes
+
+- `round9-lib.sh` takes its result directory from `R9_RESULTS` and `lando-on.sh` takes `LANDO_PROXY_BACKUP` and
+  `LANDO_NORMAL_PROXY`; the defaults are unchanged.
+- Quitting "Docker" can leave the dashboard ("Docker Desktop") running without the engine; `vmm_down` in
+  round14-lib.sh quits that app too.
+- The first krun start of the round left its `lima-driver-krunkit` process running (parent 1, idle) after the VM
+  stopped; the later starts and stops did not. It was killed by PID at the end.
+
+After the round: krun stopped, colima.yaml and lima.yaml identical to results/round14/backup, Docker Desktop quit,
+context desktop-linux, Lando proxy cache and files identical to the backup, no load or test process left, the test
+containers and volumes removed by name.
+
+### Round 14b: network, vCPU, DAX, Docker socket, memory (results/round14b, bench/round14b-*.sh)
+
+Plan: results/round14/plan-dax-net-vcpu.md. krun with the bundle settings (round14-lib.sh `krun_up`), AC power. Medians
+of 3 unless noted; Gbit/s for throughput, ms for latency.
+
+| Network | baseline | N1 `offloading=true` | N1 + N2 MTU 65520 | Docker VMM |
+| --- | --- | --- | --- | --- |
+| Mac → container (1 GiB over a published port) | 4.87 | **14.8** | 15.7 | 3.48 |
+| container → Mac (2 GiB via host.docker.internal) | 4.79 | **22.8** | 25.9 | 18.9 |
+| internet download (1 run, link-bound) | 0.113 | 0.112 | 0.104 | 0.108 |
+| `docker pull node:22-bookworm` (s, 1 run) | 36.6 | 35.9 | 37.9 | 38.8 |
+| HTTP Mac → PHP keep-alive p50 (ms) | 0.534 | 0.531 | 0.542 | 0.78 |
+| HTTP Mac → PHP parallel16 (req/s) | 1545 | 1522 | 1349 | 1091 |
+
+N1 (one line in the krunkit wrapper: append `,offloading=true` to the virtio-net device) is a 3–5× gain in both
+directions (Mac → container now 4× Docker VMM, container → Mac 1.2×), no HTTP latency change, gvproxy CPU per run 61 → 37 s. Adopt in `install/files/krunkit`. N2 adds 5–15 % on top
+but needs a Lima patch (Colima wipes `_lima/_networks` on start, so a hand-started `limactl usernet --mtu` only works
+with a `limactl` restart, `krun_relima_mtu` in round14b-lib.sh) and gives the shared `user-v2` network a 65520 lease:
+drop for now.
+
+vCPU (V1–V3, bench/round14b-wake.sh, round14b-vcpu.sh): cross-vCPU pipe ping-pong (`perf bench sched pipe`) 9.8 µs
+on krun vs 4.5 µs on Docker VMM; with `KRUN_HALT_POLL_US=50` 4.1 µs, i.e. the gap is the wakeup of a halted vCPU and
+halt polling closes it (Python pipe pinned to two vCPUs 9.96 → 8.52 µs, Docker VMM 9.36). Pinned to one vCPU 1.6 vs
+1.3 µs. With 8 or 5 vCPUs (no polling) the pinned cross-vCPU case gets worse (21 µs) and pipe_any stays 10.1 µs.
+11/8/5 vCPUs on micro and find/grep/php_like_stat: within noise (grep_warm 1.12 / 0.96 / 1.30 s, find_cold 2.91 /
+2.55 / 2.91 s). THP `always`: no gain, http_static_x50 3.68 → 4.30 s. Keep 11 vCPUs and `madvise`. Halt polling stays
+off by default (round 8: idle CPU 1.5 → 3.5 % of a core, share collapse on oversubscribed E-cores); its effect on the
+P-core suite was not measured this round.
+
+DAX (libkrun `lab/round14-dax` = lab/round12 + upstream 2c7689f8 + 6c7b5d4a + a 5-line `KRUN_FS_DAX_MB` knob, test
+dylib only): the 4 GiB window works on HVF, correctness.sh identical to round 11, host truncate under a guest mmap gives
+SIGBUS in the guest process and no VM crash. But every read path is slower: 20k PHP files cat cold 2.87 vs 1.69 s,
+warm 2.45 vs 0.50 s, grep_warm 2.35 vs 0.86 s; only a 1 GiB file cold read wins (0.365 vs 0.464 s), and krunkit RSS after the reads is 2269 vs 2588 MiB (guest page
+cache 589 vs 773 MiB). Unmounting the
+share after DAX use hangs in `virtio_fs_drain_queue`, and a `WARNING: fs/dax.c:415` comes from the notify agent's
+reverse invalidation. Drop.
+
+Docker socket (S1 `portForwarder: grpc`): `_ping` p50 0.30 → 0.23 ms (Docker VMM 0.94), `docker version`/`ps`/`exec`
+and `lando php -v` unchanged (17 / 27 / 37 / 520–530 ms, CLI-bound), HTTP through published ports and forwarded
+throughput unchanged, 200 sequential `docker ps` without a failure on both. Not worth a config change: adopt later at
+most.
+
+Memory: free page reporting is negotiated (virtio-balloon feature bit 5, `page_reporting_order` 9 = 2 MiB) and works,
+but it only reports free blocks of 2 MiB. After the read set the krunkit footprint is ~1020 MiB; `krun-mem-trim`
+(cache 992 → 569 MiB) gives back 19 MiB, `drop_caches` 68 MiB more, because the freed page cache sits in < 2 MiB
+fragments (~930 MiB in orders 0–8 per /proc/buddyinfo). `vm.compact_memory=1` then gives back 297 MiB within a minute
+(footprint 998 → 701 MiB). The trim timer also first runs 10 min after boot. Cheapest fix: one line
+`echo 1 > /proc/sys/vm/compact_memory` after the reclaim in krun-mem-trim (install/files/provision.sh), optionally
+`OnBootSec=3min`; not implemented.
+
+After the round: krun stopped, Docker Desktop quit, context desktop-linux; lib/libkrun.1.dylib (95aac69b),
+notify-bin/krunkit, install/files/krunkit, colima.yaml and lima.yaml identical to results/round14b/backup/start.sha256;
+Lando proxy files identical; images pulled by the tests removed by name; no lima/krunkit/test process left.
+`round14-lib.sh` takes `R14_RESULTS`, `restart-krun.sh` takes `KRUN_LAB_LIB_DIR`; the defaults are unchanged.
+
+## Round 15 (2026-12-15, on AC power, low power mode off): krun start time and the stop path
+
+Scripts `bench/round15-*.sh` (`round15-lib.sh` harness, `round15-series.sh` warm-up + 5 starts, `round15-guest.sh`
+reversible guest variants, `round15-build-lima.sh`, `round15-phases.py`); data in `results/round15/` (`start.csv`,
+`stop.csv`, `phases.csv`). Start time = `colima start` until `docker info` answers; stop, status checks and the context
+switch are outside the timed window, so the numbers are ~0.4 s lower than round 14's for the same setup. Lab profile
+(11 vCPU, 8 GiB). Variants are cumulative in table order, each one warm-up plus 5 starts, median.
+
+### Timeline of a warm start
+
+| Phase | Baseline (s) | Round 15 (s) | Source |
+|---|---|---|---|
+| to krunkit "guest RAM mapped" (colima/limactl checks, cidata ISO, usernet, driver, krunkit exec) | 1.29 | 1.28 | `phases.csv` |
+| EFI + GRUB | 0.24 | 0.24 | guest `date` minus `/proc/uptime` vs. krunkit.log |
+| kernel to `/sbin/init` | 0.09 | 0.09 | `systemd-analyze` |
+| guest userspace to `graphical.target` | 3.47 | 1.47 | `systemd-analyze` |
+| of which `systemd-networkd-wait-online` (waits for IPv6 link-local; gvproxy has no IPv6) | 1.73 | 0.02 | blame, critical-chain |
+| of which networkd start (networkd, timesyncd and binfmt start at ~0.44 s and all finish at ~1.25 s; cause open) | 0.78 | 0.81 | journal `short-monotonic` |
+| cloud-init stages before sshd (local, network, config) / cloud-final (Lima boot scripts) | 0.65 / 0.86 | 0.65 / 0.87 | critical-chain |
+| usernet `ResolveIPAddress` after sshd is reachable | 0.50 | 0.003 | krunkit.log vsock probe vs. hostagent `sshLocalPort` |
+| to hostagent "ssh port" / "running" (all requirements incl. boot-done) | 4.72 / 6.00 | 3.18 / 4.27 | `phases.csv` |
+| Colima after READY (DNS, binfmt, docker provision and start) | 3.70 | 2.36 | call-timing shim |
+| limactl/lima calls per start; containerd/docker restarts + daemon-reload | 71; 3 | 61; 0 | call-timing shim |
+| one `limactl shell` round trip | 0.078 | 0.060 | call-timing shim |
+| **total, median of 5** | **8.81** | **6.31** | `start.csv` |
+
+Settled open questions: cloud-init 26.1 runs as the four classic units; snapd, multipath-tools, ModemManager,
+unattended-upgrades, pollinate and fwupd are not installed (nothing on the boot path to mask); Colima's `fstrim -a`
+runs on every boot but off the critical path; EFI + GRUB is 0.24 s; the boot-time dockerd start/stop costs ~0.2 s.
+
+### Ideas
+
+| Idea | Saving (median of 5) | Cost | Risk | Verdict |
+|---|---|---|---|---|
+| 1 Lima usernet: check the DHCP leases at once, then every 100 ms | phase 0.50 -> 0.003 s; total unchanged at first (8.81 -> 8.94) because the start then waited for boot-done instead; pays off with the faster guest | Lima, 11 lines, upstreamable | none | adopt |
+| 6 Lima: no external-driver `--inspect-status` exec while host agent and driver PIDs are live | 0.84 s with a test hack that always skipped it; 0.35 s for the final version (6.66 -> 6.31) | Lima `pkg/store`, 9 lines, upstreamable | a future driver with a custom status other than Running while both processes live | adopt |
+| 5-light Colima: write daemon.json / docker drop-in only when changed, restart containerd/docker only then, 100 ms polls | 0.48 s (8.94 -> 8.46) | Colima, 3 files, ~40 lines, upstreamable | a hand edit in the guest is not overwritten unless Colima's content differs | adopt |
+| 3 no containerd/docker/docker.socket at boot, krun-files `WantedBy=docker.service` | ~0.2 s (with 7: 8.46 -> 8.24) | `provision.sh`, 5 lines | `docker` in the guest before Colima starts it fails (intended) | adopt |
+| 7 wait-online `--ipv4`, cfg80211 blacklist | 0 (reverting it changed nothing) | | | drop |
+| 7b eth0 `LinkLocalAddressing=no`, `IPv6AcceptRA=no` | 1.44 s (8.24 -> 6.80) | `provision.sh`, 3 lines | no IPv6 link-local in the VM (unused) | adopt |
+| 4b trim cloud-init modules | not measured; est. <= 0.3 s of the 0.65 s cloud-init stages before sshd | ~20 lines, drifts with Lima | silent breakage | later |
+| 4 skip cloud-init on unchanged boots | on paper ~1.0-1.5 s | ~40 lines, tied to Lima's boot script layout | config drift | later |
+| 10 direct kernel boot | on paper <= 0.24 s (measured EFI + GRUB) | three repos | no GRUB fallback | drop |
+
+### Stop path
+
+About every `colima stop` within ~2 minutes of a boot ended with `signal: killed` after exactly 30 s, followed by ext4
+journal recovery and corrupted journald files. The driver side works (REST `Stop`, the guest sees the reboot key,
+systemd shuts down, PSCI reset, krunkit exits). The guest hung in shutdown on `lima-guestagent.service`: its SIGTERM
+handler calls gRPC `GracefulStop`, which waits for a server connection whose HTTP/2 handshake never completes (the
+host agent opens a vsock connection right after boot); gRPC's default connection timeout is 120 s. A goroutine dump of
+the stuck agent shows only the handshake reader. Fix in Lima: `grpc.ConnectionTimeout(5*time.Second)` (3 lines).
+Before: 5/5 baseline stops killed (32.1 s). After: 51 lab stops and 10 install-test stops, none killed (2.2-5.0 s; a
+stop within 5 s of a boot waits for the handshake timeout), no ext4 recovery, no corrupted journal files. The EFI
+partition of a VM that was killed before keeps its FAT dirty bit; one-time repair in the guest:
+`sudo umount /boot/efi && sudo fsck.vfat -a /dev/vda15 && sudo mount /boot/efi`.
+
+### Adopted
+
+- Lima `lab/round15` (from `lab/all-fixes`): usernet lease check, guest agent handshake timeout, status exec skip.
+- Colima `lab/round15` (from `lab/all-fixes`): containerd/docker restarted only on config change, 100 ms polls.
+- `install/files/provision.sh`: no docker/containerd at boot, krun-files pulled in by docker.service, eth0 without
+  IPv6 link-local; plus round 14b: `compact_memory` in krun-mem-trim, `OnBootSec=3min`.
+- `install/files/krunkit`: `offloading=true` on virtio-net (round 14b).
+- `install/install.sh`: the 15 GiB free-space check applies only to a new profile (a re-run failed on a nearly full
+  disk although it needs no new space).
+- `install/build-bundle.sh` pins the `lab/round15` commits. The lab profile got the same guest changes and runs the lab
+  Lima/Colima trees built from `lab/round15`.
+
+End-to-end install test (throw-away profile, 4 vCPU, 4 GiB): install, all checks ok, second run without a restart,
+`docker run`, krun-files mount with a test volume, uninstall. The installed krunkit runs with
+`virtio-net,...,offloading=true`; krun-mem-trim contains `compact_memory`, its timer has `OnBootSec=3min`.
+
+| Start (median) | |
+|---|---|
+| krun, round 14 harness | 9.1-9.5 s |
+| krun, round 15 baseline (fair harness) | 8.81 s |
+| krun, round 15, lab profile | 6.31 s |
+| krun, round 15, installed bundle (4 vCPU, 4 GiB) | 5.86 s |
+| Docker VMM (round 14, not re-measured) | 2.75-3.7 s |
+
+Left: ~1.3 s on the host before krunkit runs, an unexplained ~0.8 s guest stall between 0.44 and 1.25 s, cloud-init
+plus Lima's boot scripts (~1.5 s), and Colima's ~25 guest commands after READY (~2.4 s).

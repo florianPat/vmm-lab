@@ -9,7 +9,7 @@ for _ in 1 2 3; do
   colima status krun >/dev/null 2>&1 || break
 done
 if [[ $1 == lab ]]; then
-  export DYLD_LIBRARY_PATH=$lab/lib KRUN_LAB_LIB=$lab/lib
+  lib=${KRUN_LAB_LIB_DIR:-$lab/lib}; export DYLD_LIBRARY_PATH=$lib KRUN_LAB_LIB=$lib
   # Halt polling stays off unless asked for (round 8): it collapses the share when E-cores are oversubscribed.
   export KRUN_HALT_POLL_US=${KRUN_HALT_POLL_US-0}
 fi

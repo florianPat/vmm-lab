@@ -1,0 +1,32 @@
+krun-bg-1,lat,5.4,AC
+krun-bg-1,micro,27.0,AC
+krun-bg-1,fs,30.2,AC
+krun-bg-1,write,588.3,AC
+krun-bg-2,lat,3.2,AC
+krun-bg-2,micro,21.6,AC
+krun-bg-2,fs,41.0,AC
+krun-bg-2,write,521.5,AC
+krun-bg-3,lat,6.5,AC
+krun-bg-3,micro,33.2,AC
+krun-bg-3,fs,36.5,AC
+krun-bg-3,write,525.1,AC
+krun-bg-load,lat,aborted after 21.1 s (cap 16.200000000000003 s),AC
+krun-bg-load,micro,63.7,AC
+krun-bg-load,fs,aborted after 114.6 s (cap 109.5 s),AC
+krun-bg-load,write,aborted after 1204.1 s (cap 1200 s),AC
+vmm-bg-1,lat,14.1,AC
+vmm-bg-1,micro,23.8,AC
+vmm-bg-1,fs,98.2,AC
+vmm-bg-1,write,547.0,AC
+vmm-bg-2,lat,11.9,AC
+vmm-bg-2,micro,16.2,AC
+vmm-bg-2,fs,86.4,AC
+vmm-bg-2,write,614.1,AC
+vmm-bg-3,lat,16.2,AC
+vmm-bg-3,micro,20.5,AC
+vmm-bg-3,fs,137.2,AC
+vmm-bg-3,write,707.7,AC
+vmm-bg-load,lat,aborted after 50.0 s (cap 42.3 s),AC
+vmm-bg-load,micro,aborted after 70.7 s (cap 61.5 s),AC
+vmm-bg-load,fs,aborted after 302.4 s (cap 294.6 s),AC
+vmm-bg-load,write,aborted after 1229.3 s (cap 1200 s),AC
