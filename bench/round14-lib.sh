@@ -130,6 +130,12 @@ pin() { # krun|vmm on|off
 }
 
 ctx_of() { [[ $1 == krun ]] && echo colima-krun || echo desktop-linux; }
+# Engine dispatch for the round14-*.sh scripts; round18-lib.sh redefines them with a third engine.
+eng_up() { if [[ $1 == krun ]]; then vmm_down; krun_up "${@:2}"; else krun_down; vmm_up "${@:2}"; fi; }
+eng_down() { if [[ $1 == krun ]]; then krun_down; else vmm_down; fi; }
+all_down() { krun_down; vmm_down; }
+eng_pid() { if [[ $1 == krun ]]; then krun_pid; else vmm_pid; fi; }
+guest_free() { if [[ $1 == krun ]]; then kssh free -m; else vdocker run --rm alpine free -m; fi; }
 edocker() { docker --context "$(ctx_of "$1")" "${@:2}"; }
 
 # VM process RSS and footprint (MiB) and guest used/buff-cache/free (MiB) -> mem.csv: engine,step,rss,footprint,used,buff,free[,host_used],power
@@ -137,8 +143,7 @@ edocker() { docker --context "$(ctx_of "$1")" "${@:2}"; }
 host_used() { vm_stat | awk -F: '/Pages active/ {a=$2} /Pages wired down/ {w=$2} /occupied by compressor/ {c=$2} END {printf "%d", (a + w + c) * 16384 / 1048576}'; }
 mem_snap() { # engine step
   local pid rss fp g
-  if [[ $1 == krun ]]; then pid=$(krun_pid); g=$(kssh free -m | awk '/^Mem:/ {print $3","$6","$4}')
-  else pid=$(vmm_pid); g=$(vdocker run --rm alpine free -m | awk '/^Mem:/ {print $3","$6","$4}'); fi
+  pid=$(eng_pid "$1"); g=$(guest_free "$1" | awk '/^Mem:/ {print $3","$6","$4}')
   rss=$(($(ps -o rss= -p "$pid") / 1024))
   fp=$(footprint -p "$pid" 2>/dev/null | sed -n 's/.*Footprint: \([0-9.]*\) \([MG]B\).*/\1 \2/p' | head -1 | awk '{print ($2 == "GB") ? $1 * 1024 : $1}')
   echo "$1,$2,$rss,$fp,$g,$(host_used),$(power_src)" | tee -a "$r14/${MEM_CSV:-mem.csv}"

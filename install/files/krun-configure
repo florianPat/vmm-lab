@@ -1,0 +1,19 @@
+#!/bin/bash
+# Switches to the krun profile again after krun-unconfigure: starts its VM and makes its docker context the current one.
+set -euo pipefail
+
+profile=krun
+while (($#)); do
+  case $1 in
+    -p) profile=$2; shift 2 ;;
+    -h|--help) echo "usage: krun-configure [-p PROFILE]"; exit 0 ;;
+    *) echo "usage: krun-configure [-p PROFILE]" >&2; exit 2 ;;
+  esac
+done
+prefix=$(cd "$(dirname "$0")/.." && pwd)
+[[ -d $prefix/home/$profile ]] || { echo "krun-configure: no profile $profile in $prefix" >&2; exit 1; }
+
+"$prefix/bin/krun-colima" start -p "$profile"
+docker context use "colima-$profile" >/dev/null
+echo "docker context: colima-$profile"
+echo "Lando: export LANDO_ENGINE_CONFIG='{\"socketPath\":\"$prefix/home/$profile/docker.sock\",\"host\":\"127.0.0.1\",\"port\":2376}'"

@@ -6,13 +6,13 @@
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/app.sh"
-. "$here/round14-lib.sh"
+. "$here/${R14_LIB:-round14-lib.sh}"
 e=$1 ctx=$(ctx_of "$1") l=$1-p
 export R9_RESULTS=$r14
 proxy=landoproxyhyperion5000gandalfedition-proxy-1
 
 power_check "block1 $e start" || exit 4
-if [[ $e == krun ]]; then vmm_down; krun_up fresh; else krun_down; vmm_up fresh; fi
+eng_up "$e" fresh
 ctr_start "$e" fresh
 sleep 30; mem_snap "$e" boot
 lando_e "$e" start >"$r14/lando-start-$e.log" 2>&1; lando_check "lando start $e"

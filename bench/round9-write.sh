@@ -8,7 +8,7 @@ set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/round9-lib.sh"
 vm=$1 label=$2 runs=${3:-3}
-ctx=colima-krun; [[ $vm == vmm ]] && ctx=desktop-linux
+ctx=colima-krun; [[ $vm == vmm ]] && ctx=desktop-linux; [[ $vm == vz ]] && ctx=colima-vz
 for mode in ${MODES:-normal ecore}; do
   l=$label
   case $mode in

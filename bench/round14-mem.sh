@@ -5,14 +5,14 @@
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/app.sh"
-. "$here/round14-lib.sh"
+. "$here/${R14_LIB:-round14-lib.sh}"
 e=$1; export MEM_CSV=mem-host.csv R9_RESULTS=$r14/memrun
 mkdir -p "$R9_RESULTS"
 power_check "mem $e" || exit 4
-krun_down; vmm_down; sleep 60
+all_down; sleep 60
 echo "none,baseline_$e,,,,,,$(host_used),$(power_src)" | tee -a "$r14/$MEM_CSV"
 w0=$(date +%s)
-if [[ $e == krun ]]; then krun_up mem; else vmm_up mem; fi
+eng_up "$e" mem
 sleep 30; mem_snap "$e" boot
 lando_e "$e" start >>"$r14/lando-start-$e.log" 2>&1; lando_check "lando start mem $e"
 MODES=normal "$here/round9-read.sh" "$e" "$e-mem" 1 >/dev/null 2>&1

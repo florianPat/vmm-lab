@@ -6,7 +6,7 @@
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/app.sh"
-. "$here/round14-lib.sh"
+. "$here/${R14_LIB:-round14-lib.sh}"
 e=$1 ctx=$(ctx_of "$1")
 out=$r14/ecore.csv steps=$r14/ecore-steps.csv
 
@@ -14,7 +14,7 @@ lat_step() {
   if [[ $e == krun ]]; then
     kssh sh -c "sudo sh -c 'echo 3 > /proc/sys/vm/drop_caches'; $lab/tools/lat-linux-arm64 $lab/lat 20000"
   else
-    vdocker run --rm --privileged -v "$lab/lat:/lat" -v "$lab/tools:/t:ro" alpine:3 sh -c 'echo 3 > /proc/sys/vm/drop_caches; /t/lat-linux-arm64 /lat 20000'
+    edocker "$e" run --rm --privileged -v "$lab/lat:/lat" -v "$lab/tools:/t:ro" alpine:3 sh -c 'echo 3 > /proc/sys/vm/drop_caches; /t/lat-linux-arm64 /lat 20000'
   fi | tee -a "$r14/lat-$1.txt" | awk -v l="$1" '$1 ~ /^(getattr|lookup_missing|open_close)$/ {
       for (f = 2; f <= NF; f++) { if ($f ~ /^p50=/) p50 = (substr($f, 5) != "" ? substr($f, 5) : $(f+1)); if ($f ~ /^p90=/) p90 = (substr($f, 5) != "" ? substr($f, 5) : $(f+1)) }
       print l "," $1 "_p50," p50; print l "," $1 "_p90," p90 }' | tee -a "$out"

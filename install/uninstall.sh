@@ -29,7 +29,9 @@ fi
 
 ours() { [[ $(docker context inspect "$ctx" --format '{{.Endpoints.docker.Host}}' 2>/dev/null) == "unix://$sock" ]]; }
 if ours && [[ $(docker context show 2>/dev/null) == "$ctx" ]]; then
-  docker context use desktop-linux >/dev/null 2>&1 || docker context use default >/dev/null
+  prev=$(cat "$prefix/home/$profile/previous-context" 2>/dev/null || true)
+  docker context use "${prev:-desktop-linux}" >/dev/null 2>&1 || docker context use desktop-linux >/dev/null 2>&1 ||
+    docker context use default >/dev/null
   echo "docker context switched to $(docker context show)"
 fi
 if [[ -x $prefix/bin/krun-files ]]; then

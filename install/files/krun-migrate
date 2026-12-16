@@ -1,21 +1,87 @@
 #!/bin/bash
-# Copies named volumes (and with --images, images) from Docker Desktop into the krun VM.
-# Docker Desktop is only read. Volumes keep their names and labels, so `lando start` on krun finds them.
+# Moves Docker data into the krun VM. From Docker Desktop it copies named volumes (and with --images, images).
+# From a Homebrew Colima profile it clones the whole data disk (volumes, images, containers) when it can, else it
+# copies volumes and images. The source is only read. Volumes keep their names and labels, so `lando start` finds them.
 set -euo pipefail
 
-from=desktop-linux to=colima-krun dry=0 force=0 images=0
+prefix=$(cd "$(dirname "$0")/.." && pwd)
+from=desktop to=colima-krun dry=0 force=0 images=0 replace=0
 helper=debian:bookworm-slim
+gib=$((1024 * 1024)) # in KiB
 usage() {
   cat <<EOF
-usage: krun-migrate [--from CONTEXT] [--to CONTEXT] [--images] [--dry-run] [--force] [VOLUME...]
-  --from     docker context to read from (default: $from)
-  --to       docker context to write to (default: $to)
+usage: krun-migrate [--from desktop|colima[:PROFILE]|CONTEXT] [--to CONTEXT] [--images] [--dry-run] [--force]
+                    [--replace] [VOLUME...]
+  --from     where to read from (default: desktop). colima[:PROFILE] is a Homebrew Colima profile (default: the
+             default profile); its data disk is cloned when possible, see "Switching from Homebrew Colima" in the README
+  --to       docker context of the krun profile to write to (default: $to)
   --images   also copy images: registry images are pulled again, local-only ones go through save/load
-  --dry-run  only list what would be copied
-  --force    replace volumes that already exist on the target (their contents are deleted)
+             (always on when a Colima profile is copied instead of cloned)
+  --dry-run  only show what would be done
+  --force    replace volumes that already exist on the target (their contents are deleted); for a Colima source,
+             clone even when the krun profile already has volumes or containers (they stay on the backup disk)
+  --replace  delete the krun profile's previous data disk after a successful clone instead of keeping it
 Without VOLUME arguments every named volume is copied (anonymous ones only when named). Stop the containers that use a volume first.
 EOF
 }
+
+die() { echo "krun-migrate: $*" >&2; exit 1; }
+kib() { awk -v k="$1" 'BEGIN { printf "%.1f GiB", k / 1048576 }'; }
+
+# space_ok NEEDED FREE (KiB): after the copy at least max(10 % of it, 5 GiB) must stay free.
+space_ok() {
+  local margin=$(($1 / 10))
+  ((margin > 5 * gib)) || margin=$((5 * gib))
+  (($2 - $1 >= margin))
+}
+
+space_check() { # <where> <needed KiB> <free KiB>
+  local need=$(($2 + ${KRUN_MIGRATE_EXTRA_KB:-0})) # only to test the abort
+  echo "space on $1: needs $(kib "$need"), $(kib "$3") free"
+  space_ok "$need" "$3" ||
+    die "not enough space on $1: max(10 % of the copy, 5 GiB) must stay free after it; free up space or name fewer volumes"
+}
+
+newer() { # <version A> <version B>: true when A is newer than B
+  local IFS=. a b i
+  read -r -a a <<<"${1%%[!0-9.]*}"
+  read -r -a b <<<"${2%%[!0-9.]*}"
+  for i in 0 1 2; do
+    ((10#${a[i]:-0} > 10#${b[i]:-0})) && return 0
+    ((10#${a[i]:-0} < 10#${b[i]:-0})) && return 1
+  done
+  return 1
+}
+
+colima_home() { # the directory Homebrew Colima uses
+  if [[ -n ${COLIMA_HOME:-} && -d $COLIMA_HOME ]]; then echo "$COLIMA_HOME"
+  elif [[ -d $HOME/.colima ]]; then echo "$HOME/.colima"
+  else echo "${XDG_CONFIG_HOME:-$HOME/.config}/colima"
+  fi
+}
+
+colima_layout() { # <colima home> <profile>: prints "clone DATADISK", "copy REASON" or "error REASON"
+  local inst=colima-$2 conf=$1/$2/colima.yaml rt disk
+  [[ $2 == default ]] && inst=colima
+  [[ -f $conf ]] || { echo "error no Colima profile $2 in $1"; return; }
+  rt=$(awk '$1 == "runtime:" { print $2 }' "$conf")
+  [[ $rt == docker ]] || { echo "error Colima profile $2 uses runtime ${rt:-unknown}, only docker is supported"; return; }
+  disk=$1/_lima/_disks/$inst/datadisk
+  if [[ -f $disk ]]; then
+    if [[ $(head -c 4 "$disk" | od -An -tx1 | tr -d ' \n') == 514649fb ]]; then
+      echo "copy its data disk is qcow2 (vmType qemu), krun needs raw"
+    else
+      echo "clone $disk"
+    fi
+  elif [[ -f $1/_lima/$inst/diffdisk || -f $1/_lima/$inst/disk ]]; then
+    echo "copy it has no separate data disk (Colima before 0.9 keeps containers on the VM disk)"
+  else
+    echo "error unknown Colima layout in $1/_lima/$inst"
+  fi
+}
+
+(return 0 2>/dev/null) && return 0 # sourced by the self-test
+
 while (($#)); do
   case $1 in
     --from) from=$2; shift ;;
@@ -23,6 +89,7 @@ while (($#)); do
     --images) images=1 ;;
     --dry-run) dry=1 ;;
     --force) force=1 ;;
+    --replace) replace=1 ;;
     -h|--help) usage; exit 0 ;;
     -*) usage >&2; exit 2 ;;
     *) break ;;
@@ -30,10 +97,102 @@ while (($#)); do
   shift
 done
 
+srcp= layout=
+case $from in
+  desktop) from=desktop-linux ;;
+  colima | colima:*)
+    srcp=${from#colima}; srcp=${srcp#:}; srcp=${srcp:-default}
+    shome=$(colima_home)
+    [[ $shome != "$prefix/home" ]] || die "COLIMA_HOME points to the krun lab ($shome); unset it"
+    layout=$(colima_layout "$shome" "$srcp")
+    [[ $layout == error* ]] && die "${layout#error }"
+    from=colima-$srcp
+    [[ $srcp == default ]] && from=colima
+    ;;
+esac
+
 src() { docker --context "$from" "$@"; }
 dst() { docker --context "$to" "$@"; }
-src info >/dev/null 2>&1 || { echo "cannot reach docker context '$from' (is Docker Desktop running?)" >&2; exit 1; }
-dst info >/dev/null 2>&1 || { echo "cannot reach docker context '$to' (is the krun VM running?)" >&2; exit 1; }
+if [[ -n $srcp ]]; then
+  src info >/dev/null 2>&1 || die "Colima profile $srcp is not running: start it with colima start -p $srcp" \
+    "(krun-migrate reads its engine version, and stops it again before a disk clone)"
+else
+  src info >/dev/null 2>&1 || die "cannot reach docker context '$from' (is Docker Desktop running?)"
+fi
+dst info >/dev/null 2>&1 || die "cannot reach docker context '$to' (is the krun VM running?)"
+
+# The engine on the cloned disk must read what the source engine wrote: same storage, not older.
+storage() { "$1" info -f '{{.Driver}}{{range .DriverStatus}}{{if eq (index . 0) "driver-type"}} {{index . 1}}{{end}}{{end}}'; }
+mnt() { df -P "$1" | awk 'NR == 2 { print $NF }'; }
+if [[ $layout == clone* ]]; then
+  sdisk=${layout#clone }
+  tp=${to#colima-}
+  tdisk=$prefix/home/_lima/_disks/colima-$tp/datadisk
+  sv=$(src version -f '{{.Server.Version}}') tv=$(dst version -f '{{.Server.Version}}')
+  ss=$(storage src)
+  why=
+  if (($#)); then why="volumes were named"
+  elif [[ $to != colima-* || ! -f $tdisk ]]; then why="$to is not a krun profile in $prefix"
+  elif newer "$sv" "$tv"; then why="the source engine ($sv) is newer than krun's ($tv)"
+  elif [[ $ss != "$(storage dst)" ]]; then why="the storage differs ($ss here, $(storage dst) on krun)"
+  elif [[ $(mnt "$sdisk") != "$(mnt "$tdisk")" ]] || ! mount | grep -qF " on $(mnt "$tdisk") (apfs"; then
+    why="its disk is not on the same APFS volume as $prefix"
+  elif ((force == 0)) && [[ -n $(dst volume ls -q)$(dst ps -aq) ]]; then
+    why="the krun profile already has volumes or containers (--force clones anyway, they stay on the backup disk)"
+  fi
+  if [[ -n $why ]]; then
+    layout="copy $why"
+  else
+    [[ ! -e $tdisk.before-migrate ]] || die "an earlier backup exists, restore or delete it first: $tdisk.before-migrate"
+    command -v colima >/dev/null || die "the colima command (Homebrew) is not on PATH, it is needed to stop $srcp"
+    echo "cloning the data disk of Colima profile $srcp: engine $sv -> $tv, storage $ss"
+    space_check "the Mac ($(mnt "$tdisk"), APFS clone)" 0 "$(df -Pk "$tdisk" | awk 'NR == 2 { print $4 }')"
+    if ((dry)); then
+      echo "would stop Colima profile $srcp and $to, and replace $tdisk with a clone of $sdisk"
+      exit 0
+    fi
+    COLIMA_HOME=$shome colima stop -p "$srcp"
+    [[ ! -e $(dirname "$sdisk")/in_use_by ]] || die "the source disk is still in use: $(dirname "$sdisk")/in_use_by"
+    "$prefix/bin/krun-files" -p "$tp" unmount
+    "$prefix/bin/krun-colima" stop -p "$tp"
+    [[ ! -e $(dirname "$tdisk")/in_use_by ]] || die "the krun data disk is still in use: $(dirname "$tdisk")/in_use_by"
+    mv "$tdisk" "$tdisk.before-migrate"
+    restore() {
+      echo "krun-migrate: $1; going back to the previous data disk" >&2
+      "$prefix/bin/krun-colima" stop -p "$tp" >/dev/null 2>&1 || true
+      mv -f "$tdisk.before-migrate" "$tdisk"
+      "$prefix/bin/krun-colima" start -p "$tp" || true
+      exit 1
+    }
+    cp -c "$sdisk" "$tdisk" || restore "the APFS clone failed"
+    # Colima resizes only when colima.yaml's disk changes; Lima grows partition and file system at the next boot.
+    want=$(awk '$1 == "disk:" { print $2 }' "$prefix/home/$tp/colima.yaml")
+    if [[ -n $want ]] && (($(stat -f %z "$tdisk") < want * 1024 * 1024 * 1024)); then
+      LIMA_HOME=$prefix/home/_lima "$prefix/lima/bin/limactl" disk resize "colima-$tp" --size "${want}GiB" ||
+        restore "growing the clone to $want GiB failed"
+    fi
+    "$prefix/bin/krun-colima" start -p "$tp" || restore "the krun profile did not start on the clone"
+    [[ $(storage dst 2>/dev/null) == "$ss" ]] || restore "docker on the clone does not answer with storage $ss"
+    echo "done: $(dst volume ls -q | wc -l | tr -d ' ') volumes, $(dst image ls -q | sort -u | wc -l | tr -d ' ') images," \
+      "$(dst ps -aq | wc -l | tr -d ' ') containers on $to. Colima profile $srcp is stopped and unchanged."
+    if ((replace)); then
+      rm -f "$tdisk.before-migrate"
+      echo "deleted the previous krun data disk"
+    else
+      cat <<EOF
+The previous krun data disk is kept. Once you have checked the result, delete it:
+  rm $tdisk.before-migrate
+To go back to it instead:
+  $prefix/bin/krun-colima stop -p $tp && mv -f $tdisk.before-migrate $tdisk && $prefix/bin/krun-colima start -p $tp
+EOF
+    fi
+    exit 0
+  fi
+fi
+if [[ $layout == copy* ]]; then
+  echo "no disk clone: ${layout#copy }; copying volumes and images instead"
+  images=1
+fi
 
 # macOS ships bash 3.2: no mapfile, and empty arrays trip set -u.
 if (($# == 0)); then
@@ -41,9 +200,42 @@ if (($# == 0)); then
   set -- $(src volume ls -q | grep -vE '^[0-9a-f]{64}$')
 fi
 
+imgs=()
+if ((images)); then
+  while read -r ref; do
+    [[ $ref == *"<none>"* ]] && continue
+    if dst image inspect "$ref" >/dev/null 2>&1; then echo "skip image $ref: present on $to"; continue; fi
+    imgs+=("$ref")
+  done < <(src image ls --format '{{.Repository}}:{{.Tag}}' | sort -u)
+fi
+
+dst image inspect "$helper" >/dev/null 2>&1 || dst pull -q "$helper" >/dev/null
+if (($# || ${#imgs[@]})); then
+  # Sizes from the source's own accounting, so even the dry run starts no container there. Shared image layers count
+  # once per image, which errs on the safe side.
+  need_kb=$(
+    {
+      src system df -v --format '{{range .Volumes}}{{.Name}} {{.Size}}{{println}}{{end}}{{range .Images}}{{.Repository}}:{{.Tag}} {{.Size}}{{println}}{{end}}'
+      echo "--"
+      for v in "$@"; do
+        ((force == 0)) && dst volume inspect "$v" >/dev/null 2>&1 && continue
+        echo "v $v"
+      done
+      for ref in ${imgs[@]+"${imgs[@]}"}; do echo "v $ref"; done
+    } | awk '
+      $1 == "--" { list = 1; next }
+      !list { n = $2 + 0; u = $2; sub(/^[0-9.]+/, "", u)
+              size[$1] = n * (u == "kB" ? 1e3 : u == "MB" ? 1e6 : u == "GB" ? 1e9 : u == "TB" ? 1e12 : 1); next }
+      $1 == "v" { t += size[$2] }
+      END { printf "%d\n", t / 1024 }'
+  )
+  space_check "the Mac ($prefix/home)" "$need_kb" "$(df -Pk "$prefix/home" | awk 'NR == 2 { print $4 }')"
+  space_check "the krun VM's data disk" "$need_kb" \
+    "$(dst run --rm -v /var/lib/docker:/d:ro "$helper" df -Pk /d | awk 'NR == 2 { print $4 }')"
+fi
+
 if ((dry == 0)) && (($#)); then
   src image inspect "$helper" >/dev/null 2>&1 || src pull -q "$helper" >/dev/null
-  dst image inspect "$helper" >/dev/null 2>&1 || dst pull -q "$helper" >/dev/null
 fi
 
 count() { "$1" run --rm -v "$2":/v:ro "$helper" sh -c 'find /v | wc -l'; }
@@ -85,22 +277,20 @@ for v in "$@"; do
   fi
 done
 
-if ((images)); then
-  while read -r ref; do
-    [[ $ref == *"<none>"* ]] && continue
-    if dst image inspect "$ref" >/dev/null 2>&1; then echo "skip image $ref: present on $to"; continue; fi
-    platform=$(src image inspect -f '{{.Os}}/{{.Architecture}}' "$ref")
-    if [[ $(src image inspect -f '{{len .RepoDigests}}' "$ref") != 0 ]]; then
-      if ((dry)); then echo "would pull $ref ($platform)"; continue; fi
-      echo "pulling $ref ($platform)"
-      dst pull -q --platform "$platform" "$ref" >/dev/null && continue
-      echo "  pull failed, copying instead"
-    elif ((dry)); then
-      echo "would copy local image $ref"; continue
-    fi
-    echo "copying image $ref"
-    src save "$ref" | dst load -q >/dev/null || { echo "  FAILED" >&2; failed=1; }
-  done < <(src image ls --format '{{.Repository}}:{{.Tag}}')
-fi
+for ref in ${imgs[@]+"${imgs[@]}"}; do
+  platform=$(src image inspect -f '{{.Os}}/{{.Architecture}}' "$ref")
+  # By digest: with the containerd image store local builds have one too, and the pull must not fetch another image.
+  digest=$(src image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$ref" | head -1)
+  if [[ -n $digest ]]; then
+    if ((dry)); then echo "would pull $ref ($platform) by digest, or copy it if that fails"; continue; fi
+    echo "pulling $ref ($platform)"
+    dst pull -q --platform "$platform" "$digest" >/dev/null 2>&1 && dst tag "$digest" "$ref" && continue
+    echo "  not in a registry, copying instead"
+  elif ((dry)); then
+    echo "would copy local image $ref"; continue
+  fi
+  echo "copying image $ref"
+  src save "$ref" | dst load -q >/dev/null || { echo "  FAILED" >&2; failed=1; }
+done
 
 exit "$failed"

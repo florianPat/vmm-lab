@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: idle2.sh krun|vmm <label> <seconds> [busy-dir]
+# Usage: idle2.sh krun|vmm|vz <label> <seconds> [busy-dir]
 # Host CPU per process and per thread (krunkit, or the com.docker.* processes) and guest CPU per process over a
 # window, as % of one core. With busy-dir, a host process churns files there (FSEvents load).
 # CSV lines: label,scope,name,percent_of_one_core
@@ -10,6 +10,9 @@ engine=$1 label=$2 secs=$3 busy=${4:-}
 if [[ $engine == krun ]]; then
   pids=$(pgrep -f 'bin/krunkit .*colima-krun' | head -1)
   guest() { colima ssh -p krun -- sh -c 'cat /proc/stat | head -1; cat /proc/[0-9]*/stat 2>/dev/null; true'; }
+elif [[ $engine == vz ]]; then # Homebrew Colima profile vz in $VZ_COLIMA_HOME (round18-lib.sh)
+  pids=$(pgrep -f "com.apple.Virtualization.VirtualMachine|$VZ_COLIMA_HOME" | tr '\n' ' ')
+  guest() { COLIMA_HOME=$VZ_COLIMA_HOME /opt/homebrew/bin/colima ssh -p vz -- sh -c 'cat /proc/stat | head -1; cat /proc/[0-9]*/stat 2>/dev/null; true'; }
 else
   pids=$(pgrep -f '/Applications/Docker.app/Contents/' | tr '\n' ' ')
   guest() { docker --context desktop-linux run --rm --privileged --pid=host alpine sh -c 'cat /proc/stat | head -1; cat /proc/[0-9]*/stat 2>/dev/null; true'; }

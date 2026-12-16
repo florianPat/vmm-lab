@@ -9,10 +9,21 @@ export KRUN_FS_ENTRY_TIMEOUT_MS=${KRUN_FS_ENTRY_TIMEOUT_MS:-60000}
 export KRUN_FS_CACHE=${KRUN_FS_CACHE:-always}
 export KRUN_FS_QUEUES=${KRUN_FS_QUEUES:-4}
 export KRUN_BALLOON_REPLACE=${KRUN_BALLOON_REPLACE:-1}
-args=()
+export KRUN_BLK_POLL_US=${KRUN_BLK_POLL_US:-50}
+export KRUN_BLK_WRITE_RA_KB=${KRUN_BLK_WRITE_RA_KB:-256}
+args=() fd=3
 for a in "$@"; do
   [[ $a == unix://*/krunkit-restful.sock ]] && inst=$(dirname "${a#unix://}")
   [[ $a == virtio-net,* && $a != *offloading=* ]] && a+=,offloading=true
+  disk=
+  [[ $a == virtio-blk,path=* ]] && disk=${a#virtio-blk,path=} disk=${disk%%,*}
+  if [[ -n $disk && $disk != *.iso ]]; then
+    # libkrun does not lock disk images. krunkit inherits the locked fd, so the lock ends only when krunkit has
+    # exited, also after SIGKILL; a second krunkit on the same disk would corrupt it.
+    eval "exec $fd<\"\$disk\""
+    lockf -s -t 10 "$fd" || { echo "krunkit: $disk is in use by another krunkit" >&2; exit 75; }
+    fd=$((fd + 1))
+  fi
   args+=("$a")
 done
 if [[ -n ${inst:-} ]]; then

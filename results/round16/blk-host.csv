@@ -1,0 +1,8 @@
+host-1,pwrite_fsync,18.7,29.6,3000
+host-1,fsync_clean,0.3,0.4,3000
+host-1,pwrite_only,2.4,3.1,3000
+host-1,pwrite_fullfsync,2944.6,3954.2,3000
+host-2,pwrite_fsync,18.3,27.8,3000
+host-2,fsync_clean,0.3,0.4,3000
+host-2,pwrite_only,2.2,2.7,3000
+host-2,pwrite_fullfsync,1819.3,4026.7,3000

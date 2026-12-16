@@ -37,6 +37,7 @@ free=$(df -g "$HOME" | awk 'NR == 2 { print $4 }')
 if host=$(docker context inspect "$ctx" --format '{{.Endpoints.docker.Host}}' 2>/dev/null); then
   [[ $host == "unix://$sock" ]] || die "docker context $ctx already points to $host; choose another --profile"
 fi
+prev=$(docker context show 2>/dev/null || true) # krun-unconfigure switches back to it
 echo "ok ($free GiB free)"
 
 echo "== installing into $prefix"
@@ -83,6 +84,9 @@ if "$kc" status -p "$profile" >/dev/null 2>&1; then
   fi
 else
   start
+fi
+if [[ ! -e $prefix/home/$profile/previous-context && -n $prev && $prev != "$ctx" ]]; then
+  echo "$prev" >"$prefix/home/$profile/previous-context"
 fi
 
 echo "== guest provisioning"
@@ -145,7 +149,7 @@ cat <<EOF
 Done in $SECONDS s. The Colima profile $profile runs on the patched krun stack.
 
   docker context      $ctx   (docker --context $ctx ..., or: docker context use $ctx)
-  back to Desktop     docker context use desktop-linux
+  going back          $prefix/bin/krun-unconfigure -p $profile   (and again: $prefix/bin/krun-configure -p $profile)
   start / stop        $kc start|stop -p $profile
   uninstall           $prefix/uninstall.sh --profile $profile
 

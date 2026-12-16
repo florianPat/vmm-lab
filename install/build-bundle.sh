@@ -9,12 +9,12 @@ name=krun-lab-$(date +%Y%m%d)
 build=$here/build
 out=$here/dist/$name
 
-LIBKRUN=a3584814 KRUNKIT=a096d4aa COLIMA=4bfcd2a LIMA=c05f0f9c MODULE=d2bb2a7 AGENT=69d2020
+LIBKRUN=8789ee55 KRUNKIT=a096d4aa COLIMA=4bfcd2a LIMA=02917af4 MODULE=d2bb2a7 AGENT=69d2020
 repos=(
-  "libkrun lab/round12 $LIBKRUN"
+  "libkrun lab/round17-pwritev $LIBKRUN"
   "krunkit v1.3.2 $KRUNKIT"
   "colima lab/round15 $COLIMA"
-  "lima lab/round15 $LIMA"
+  "lima lab/round16 $LIMA"
   "guest/virtiofs-poll main $MODULE"
   "guest/notify-agent main $AGENT"
 )
@@ -88,7 +88,8 @@ echo "== guest"
 export_tree guest/virtiofs-poll $MODULE "$p/guest/virtiofs-poll"
 export_tree guest/notify-agent $AGENT "$p/guest/notify-agent"
 
-install -m 0755 "$here/files/krun-colima" "$here/files/krun-migrate" "$here/files/krun-netcheck" "$here/files/krun-debug" "$here/files/krun-files" "$p/bin/"
+install -m 0755 "$here/files/krun-colima" "$here/files/krun-migrate" "$here/files/krun-netcheck" "$here/files/krun-debug" "$here/files/krun-files" \
+  "$here/files/krun-configure" "$here/files/krun-unconfigure" "$p/bin/"
 install -m 0755 "$here/files/krunkit" "$p/libexec/"
 install -m 0755 "$here/files/provision.sh" "$p/guest/"
 install -m 0755 "$here/install.sh" "$here/uninstall.sh" "$out/"

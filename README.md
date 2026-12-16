@@ -1922,3 +1922,657 @@ End-to-end install test (throw-away profile, 4 vCPU, 4 GiB): install, all checks
 
 Left: ~1.3 s on the host before krunkit runs, an unexplained ~0.8 s guest stall between 0.44 and 1.25 s, cloud-init
 plus Lima's boot scripts (~1.5 s), and Colima's ~25 guest commands after READY (~2.4 s).
+
+## Round 16: idle memory (2026-12-15, battery, user working on the Mac)
+
+`bench/round16-mem.sh`, data `results/round16/mem.csv` (30 s samples), `mem-floor.csv` (variant B),
+`mem-host-baseline.csv`. Throw-away profile from the 20261215 bundle (11 vCPU = installer default, 8 GiB, no
+context switch), VM restarted, read set lat + bench-fs.sh (no bench app) plus one `tar` of the whole corpus (1.5 GB
+read, page cache 2.06 GiB; the read set alone filled only ~0.5 GiB, below the trim's 512 MiB threshold), then 15 min
+idle. Per-process numbers (krunkit footprint) are the reliable ones; host in use moved by several hundred MiB with
+the user's work and is listed for completeness only. `free_2m_blocks` in mem.csv counts only orders 9-10 (the
+kernel has orders up to 13; fixed in the script afterwards, mem-floor.csv is correct).
+
+| idle since | krunkit footprint (MiB) | guest Cached / MemFree (MiB) | krun-mem-trim runs |
+|---|---|---|---|
+| boot | 577 | 519 / 7127 | 0 |
+| after read (0 s) | 2204 | 2059 / 5211 | 0 |
+| 120 s | 2216 | 2095 / 5205 | 0 |
+| 150 s | 856 | 509 / 6793 | 1 (3 min after boot) |
+| 480 s | 829 | 509 / 6790 | 2 |
+| 600 s (10 min) | 823 | 509 / 6790 | 2 |
+| 780 s | 820 | 509 / 6782 | 3 |
+| 900 s | 571 | 264 / 7376 | 3 |
+
+Guest load5 stayed at 0.02-0.20, so the trim ran at every timer tick (OnBootSec 3 min, then every 5 min); each run
+compacted (`compact_migrate_scanned` up). One trim returned 1.36 GiB within 30 s; what stays is the 512 MiB cache the
+trim keeps by design. The drop at 870-900 s (Cached 509 -> 264, footprint -255 MiB) came 15 min after boot together
+with `systemd-tmpfiles-clean`; cause not verified. Variant B (manual trim, drop_caches, compact_memory) from there:
+footprint 572 -> 571 -> 543 MiB, the boot level.
+
+Compared with round 14 (10 min idle, smaller read set): krun footprint 1031 MiB, now 823 MiB after twice the page
+cache (+246 MiB over boot, round 14 +417). Docker VMM's +114 MiB host in use is not directly comparable (its
+footprint excludes guest RAM, host in use is noisy today: +1403 MiB at 10 min against a baseline taken without the
+VM, while the footprint was 823). The cached part of the gap is closed; the rest is the 512 MiB keep and the
+~575 MiB a booted guest costs.
+
+## Round 16: block flush (2026-12-15, battery, low power mode off, user working on the Mac)
+
+libkrun branch `lab/round16-blk-flush` (on `lab/round12`): `183d9b83` optional poll window in the virtio-blk worker
+(`KRUN_BLK_POLL_US`, default 0 = unchanged), `01ee74e3` FLUSH coalescing (skip the fsync of a FLUSH when no write,
+discard or write-zeroes ran since the last sync started). Scripts `bench/round16-blk-host.sh` (host fsync floor),
+`round16-blk-lib.sh` (test dylib into an ignored dir, installed `lib/` untouched), `round16-blk.sh stats|ab|crash`.
+Data `results/round16/blk-host.csv`, `blk-stats.csv`, `blk.csv`, `blk-sanity.csv`, `blk-crash.csv`. The worker
+counters came from a throw-away build (lab/round12 + `results/round16/raw/stats.patch`, not committed).
+
+### Where the time goes
+
+Host floor next to the data disk image (python loop, 3000 rounds, p50): 4 KiB pwrite 2.3 µs, pwrite + fsync
+18.5 µs, fsync with nothing dirty 0.3 µs, pwrite + F_FULLFSYNC 1.8-2.9 ms. A guest FLUSH is the plain fsync.
+
+Worker counters (installed code, one boot) per guest operation:
+
+| | fio volume randwrite+fsync | MariaDB single INSERT, flush=1 |
+|---|---|---|
+| wall time per op | 97.9 µs | 97 µs |
+| requests per op | 1.27 writes + 1.13 FLUSH | 1.14 writes + 1.09 FLUSH |
+| worker busy per op | 51.1 µs (pwritev 16.0 µs, fsync 26.7 µs each) | 33.1 µs (pwritev 3.8, fsync 26.0) |
+| worker wakeups per op | 2.41 | 2.25 |
+| idle gap between completing and the next kick | 84 % 10-25 µs, 8 % 25-50 µs | 48 % 10-25 µs, 45 % 25-50 µs |
+| FLUSH with nothing written since the last sync | 4 of 173 798 | 181 of 21 726 (0.8 %) |
+| drains holding two or more FLUSHes | 0 | 0 |
+
+The guest never has two FLUSHes queued (ext4 waits for each write before its FLUSH, jbd2 waits for each FLUSH), so
+coalescing has nothing to merge, and the rare clean FLUSH costs 0.3 µs on the host anyway. The time is the fsync
+(~27 µs, a hard floor while a FLUSH means fsync) plus ~2.4 sleep/kick/wakeup round trips per operation. Docker VMM's
+21 µs guest fsync p50 leaves almost nothing above the host pwrite + fsync floor (18.5 µs), so it very likely does
+not pay one full host fsync per guest flush (not verified).
+
+### A/B (interleaved A, B, P50 x3, then A2, P200 x3; fresh boot each; median [runs])
+
+A = installed lib (95aac69b), B = test lib with coalescing only (poll 0), P50/P200 = test lib with
+`KRUN_BLK_POLL_US=50`/`200`.
+
+| test | A | B | P50 | A2 | P200 |
+|---|---|---|---|---|---|
+| fio volume IOPS | 13625 [13437 14284 13625] | 13973 [13973 14098 13795] | **16801** [16342 16801 16935] | 13521 [13521 14028 13077] | 15878 [15906 15878 15844] |
+| fio volume fsync p50 µs | 57.6 [58.1 57.1 57.6] | 57.1 | **48.9** [49.4 48.9 48.9] | 58.1 | 50.4 |
+| fio volume fsync p99 µs | 193.5 [197.6 185.3 193.5] | 191.5 | **169** [166.9 169 169] | 195.6 | 173.1 |
+| fio bind IOPS (virtiofs, not touched) | 30185 [23098 30185 31531] | 29324 | 25979 [25979 19651 31128] | 30585 | 27768 [13525 30570 27768] |
+| fio bind fsync p50 / p99 µs | 25.5 / 41.2 | 25.5 / 42.2 | 25.5 / 41.2 | 25.7 / 40.7 | 25.7 / 41.2 |
+| MariaDB 20k single INSERTs flush=1 s | 1.80 [1.80 1.81 1.77] | 1.80 [1.84 1.74 1.80] | **1.62** [1.53 1.65 1.62] | 1.84 [1.84 1.87 1.81] | 1.65 [1.78 1.65 1.58] |
+| MariaDB single flush=2 s | 0.50 | 0.49 | 0.48 | 0.51 | 0.51 |
+| MariaDB extended flush=1 / =2 s | 0.68 / 0.61 | 0.67 / 0.62 | 0.66 / 0.61 | 0.68 / 0.65 | 0.67 / 0.65 |
+
+The bind mount rows are virtiofs and only show the day's noise. Sanity (first run of each variant,
+`blk-sanity.csv`): container start x10 median 0.135-0.140 s, round7-write.sh on a volume (tar 22k, npm 33k, rm -rf)
+within ±0.05 s across A, B, P50, P200 except one A2 tar outlier (1.51 s vs 1.25).
+
+Poll 50 µs: fio volume +23 % IOPS, fsync p50 -15 %, MariaDB flush=1 -10 %; 200 µs is no better. Coalescing alone:
+nothing. Gap left to Docker VMM (33k IOPS, 1.08 s): the fsync per FLUSH. The pwritev cost in fio (16 µs vs 2.3 µs on
+a small host file) is open.
+
+Crash check (`blk-crash.csv`, P50 lib): 4 writers in a container `dd conv=fsync` numbered 4 KiB records on a named
+volume and report each after its fsync; krunkit killed with SIGKILL after 593-3287 reports, fresh boot: 10/10 runs,
+every reported record present (0 missing of 900-3639), 0-3 unreported records also present. This covers a VMM
+crash; host page cache survives it, so power loss is covered only by the code argument (a FLUSH still completes only
+after an fsync that started after all earlier writes completed; the poll window does not change request order).
+
+Verdict: poll window adopt for the lab build (`KRUN_BLK_POLL_US=50` in the krunkit wrapper, ~23 lines, upstreamable
+as an opt-in like the virtiofs `POLL_TIME`; costs up to 50 µs of spinning per I/O burst, none when idle); coalescing
+drop (no measurable effect, extra state to carry). After the round: krun stopped (last boot on the installed lib),
+lib/libkrun.1.dylib 95aac69b, notify-bin/krunkit, colima.yaml and lima.yaml unchanged, context desktop-linux, libkrun
+back on lab/round12.
+
+## Round 16: migration from Colima, disk space check, way back (2026-12-15)
+
+Install bundle only (`install/`): `krun-migrate --from colima[:PROFILE]`, a space check in every copy, and
+`krun-unconfigure` / `krun-configure`. Self-test without a VM: `install/tests/krun-migrate-selftest.sh` (space
+formula, engine version compare, Colima layout detection on fake trees, 20/20 ok).
+
+Colima layout (0.9+, read from the Colima source): Docker data lives on a separate raw ext4 disk
+`$COLIMA_HOME/_lima/_disks/colima[-PROFILE]/datadisk` (Lima additional disk, label `lima-colima-PROFILE`), bind
+mounted to `/var/lib/{docker,containerd,rancher,cni,ramalama}` in the guest; the image store is containerd's
+(`containerd-snapshotter: true`). Colima 0.8 kept everything on the VM disk (`diffdisk`); vmType `qemu` stores
+qcow2. The krun profile uses the same layout, so the data disk of a stopped Homebrew profile can be swapped in.
+
+Strategy: an APFS clone (`cp -c`) of the source data disk replaces the stopped krun profile's data disk; the old
+one stays as `datadisk.before-migrate` (or is deleted with `--replace`). Only when: raw data disk, runtime docker,
+same storage driver, source engine not newer than krun's, same APFS volume, krun profile empty (or `--force`).
+Colima resizes a data disk only when `disk:` in colima.yaml changes, so krun-migrate grows a smaller clone with
+`limactl disk resize`; Lima's boot script grows partition and ext4. Anything else copies volumes and images
+through containers like the Docker Desktop path. Images are pulled by digest (with the containerd store local
+builds have a RepoDigest too) and copied with save/load when that fails. Space: needed bytes from
+`docker system df -v` (volumes, images at unpacked size) against the Mac and the krun VM's data disk; at least
+max(10 % of the copy, 5 GiB) must stay free.
+
+End to end (throw-away Homebrew Colima 0.10.3 / Lima 2.3.1 profile, vz, engine 29.5.2; throw-away krun profile,
+engine 29.5.2): copy path (volume named) and clone path both kept the volume checksum (sha256 over all files
+`dfb43de1...`), its label and the local-only image; the clone took 21 s end to end, brought a running container
+with restart policy along, grew 20 -> 30 GiB, and the Homebrew profile started again afterwards with unchanged
+data next to the running krun VM. Forced space abort:
+`space on the krun VM's data disk: needs 30.0 GiB, 27.7 GiB free` -> `not enough space ...` exit 1.
+`krun-unconfigure` stopped the VM and restored the recorded context (`desktop-linux`), `krun-configure` brought
+it back, data intact. Docker Desktop path: Docker Desktop was not running, only its "cannot reach" message
+checked. Note: `colima delete` keeps the data disk unless `--data`.
+
+## Round 16: integration (2026-12-15, battery then AC, user working on the Mac)
+
+Adopted into the install bundle (`install/dist/krun-lab-20261215.tar.gz`) and the lab profile:
+
+- libkrun `lab/round16` `6e303f07` (= `lab/round12` + "virtio/block: optionally poll the queue before sleeping");
+  `install/files/krunkit` and `notify-bin/krunkit` default `KRUN_BLK_POLL_US` to 50.
+- Lima `lab/round16` `ef9c35cf` (= `lab/round15` + "driver/external: start the driver server in its own process
+  group" + the unlock warning fix below). Colima stays `lab/round15` `4bfcd2a`.
+- Disk lock in both wrappers: each non-ISO `virtio-blk` image is opened on an inherited fd and locked with
+  `lockf -s -t 10`; a second krunkit on the same disk exits 75 ("in use by another krunkit"), self-test
+  `install/tests/krunkit-lock-selftest.sh`.
+- Lab profile: `lima/_output` rebuilt with `bench/round15-build-lima.sh` (previous binaries in
+  `results/round16/raw/lima-output-r15/`); `lib/libkrun.1.dylib` replaced by `mv` of a new signed file built with
+  `bench/round16-blk-lib.sh` (round 12 dylib kept as `results/round16/raw/libkrun-r12.dylib`).
+
+Tests: `cargo test -p krun-devices --lib` 116 ok, `--features blk` 119 ok; `go test ./pkg/driver/external/...` ok;
+both `install/tests` self-tests ok. End to end with a throw-away profile (data `results/round16/integration/`):
+install 11/11 checks, re-run 11/11 in 12 s, docker run, krun-files mount/unmount, unconfigure/configure round trip.
+The krunkit process had `offloading=true`, `KRUN_BLK_POLL_US=50`, the lock fds on both disks, driver pgid = pid.
+
+| Check | Result |
+| --- | --- |
+| 10 stop/start right after install (Mac awake) | stops 2.3-5.1 s, starts 5.8-6.8 s, no `drv.sock`/timeout, no krunkit left |
+| SIGTERM to the process group of `colima start; sleep 600` (during start ×2, after start ×1), then stop | 3/3 clean (3.2-6.9 s), no krunkit, hostagent or driver left |
+| second wrapper on the running VM's disks | exit 75 after 11 s, VM untouched, docker still works |
+| SIGKILL hostagent, then start | Lima force-stops the orphaned driver, never two krunkit-bin (0.2 s samples), guest ext4 only journal replay, no errors |
+| fio volume randwrite fsync=1 30 s | 17472 / 13116 / 10070; interleaved A/B: poll 0 15572 / 13341, poll 50 15844 / 16801 |
+| `docker run --rm alpine true` | 0.10-0.11 s |
+| start (stop to `colima start` done) | 5.8-7.0 s |
+
+The fio numbers were taken with the user working on the Mac; they are noisy and only show that nothing regressed.
+A first 10× series ran into clamshell sleep (lid closed on battery, 08:55-09:37): two runs took 21 s and
+329/1079 s while the Mac slept. Nothing failed, and the series was repeated under `caffeinate`.
+
+`Failed to unlock disk colima-<profile>` (printed by `uninstall.sh` in the migration test) is upstream Lima and
+not caused by the wrapper lock: `StopForcibly` (`limactl delete --force`, `limactl stop -f`) removes each
+additional disk's `in_use_by` symlink and warns when it is missing, which is always the case after a clean stop.
+Reproduced on a stopped profile with no krunkit running; `uninstall.sh` on a running profile prints nothing.
+Same code in Lima v2.3.1. Harmless; fixed afterwards, see below. After `uninstall.sh` a `limactl usernet` process and an ssh mux of the deleted
+profile stayed behind (killed by hand; not checked whether older bundles do the same).
+
+Fixed afterwards: Lima `lab/round16` `ef9c35cf` ("instance: do not warn when an unlocked disk has no in_use_by
+link") ignores `fs.ErrNotExist` in `StopForcibly` and still warns on any other error. The bundle pin is now
+`LIMA=ef9c35cf`, the bundle was rebuilt and `lima/_output` rebuilt with `bench/round15-build-lima.sh`. Throw-away profile from the
+new bundle: install 11/11, docker run, stop, `uninstall.sh` on the stopped profile without the warning
+(`results/round16/integration/unlock-fixed.txt`); no `limactl usernet` or ssh mux left behind this time.
+
+## Round 17: pwritev in the block worker (2026-12-15, AC power, Mac idle)
+
+Question from Round 16: the virtio-blk worker spent 16.0 µs per `pwritev` under fio 4 KiB randwrite + fsync on a
+named volume, 3.8 µs under MariaDB single INSERTs, 2.3 µs for a python 4 KiB `pwrite` next to the image.
+
+**Answer: host page cache misses on partial 16 KiB pages.** APFS on Apple silicon caches files in 16 KiB pages. A
+write that does not cover a whole page makes the kernel read that page first, synchronously, when it is not cached:
+~80 µs per page, fsync or not, whatever the open flags. The guest writes in 4 KiB ext4 blocks, so every first write
+to a page the host has not cached since it was last evicted pays that read. MariaDB was cheap because its pages were
+already cached (fio had just run in the same boot); the python floor wrote a small file it had just created.
+
+Guest trace (throw-away dylib: `lab/round16` + `results/round16/raw/stats.patch` + `results/round17/raw/trace.patch`,
+one line per data disk write and FLUSH; `bench/round17-blk.sh trace|analyze`, `results/round17/trace-*.csv`):
+
+| boot / phase | writes | mean µs | writes into a 16 KiB page not touched since boot | their mean µs | share of writev time |
+| --- | --- | --- | --- | --- | --- |
+| T0 (host cache as found) fio first run | 214 932 | 14.6 | 18 478 (8.6 %) | 135 | 80 % |
+| T0 fio second run, same boot | 257 845 | 3.2 | 7 | - | - |
+| T0 MariaDB 20k single INSERTs | 22 542 | 3.1 | 298 | 5.8 | 3 % |
+| TA (image evicted from host cache) fio first run | 156 461 | 42.0 | 17 479 | 343 | 91 % |
+| TB (evicted, write readahead 256 KiB) fio first run | 279 522 | 3.8 | 18 482 | 5.0 | 9 % |
+
+Those first-touch writes are the jbd2 journal (8 and 12 KiB writes across page boundaries, sequential, one per
+commit) and fio's data blocks. Writes into host holes were rare (2 064) and cheap (6 µs mean). FLUSH stayed at
+23-28 µs throughout.
+
+Host micro benchmark (`bench/round17-host.sh` with `bench/round17-pwbench.c` on scratch files next to the image,
+2 reps, median; `results/round17/host.csv`):
+
+| case | pwritev p50 / p90 / mean µs |
+| --- | --- |
+| 4 KiB random, page cached | 2.2 / 2.5 / 2.3 |
+| 4 KiB random, allocated but not cached | 80.8 / 154 / 95.5 |
+| same without fsync | 78.0 / 82.9 / 76.2 |
+| same on an `F_NOCACHE` fd | 81.4 / 186 / 97.7 |
+| 12 KiB as 3 iovecs, not cached | 82.5 / 136 / 96.9 |
+| whole 16 KiB page, not cached | 3.7 / 4.8 / 4.0 |
+| sparse file, first write into holes (then 2nd pass) | 2.5 / 85.3 / 28.9 (2.2 / 2.5 / 2.3) |
+| `F_PREALLOCATE`d (unwritten extents), first write | 2.5 / 83.7 / 28.4 |
+| APFS clone of a cached file (fsync p99 149 µs) | 80.0 / 143 / 91.5 |
+| 12 KiB sequential journal-like stream, not cached | 79.7 / 88.6 / 90.7 |
+| same with `F_RDADVISE` 64 KiB / 256 KiB ahead | 2.9 / 112 / 24.1 and 2.8 / 3.3 / 6.4 |
+| same, cached | 2.7 / 3.0 / 2.7 |
+
+Cold-cache runs use `pwbench <file> evict` (msync `MS_SYNC|MS_INVALIDATE` over a read-only mapping: writes back,
+then drops the file's pages; no sudo, VM stopped). Trap: `lseek(SEEK_DATA)` on the 40 GiB image after eviction
+took ~70 ms per call (a first trace with it in the write path ran fio at 14 IOPS), so never use it per request.
+
+**Fix: write readahead.** libkrun `lab/round17-pwritev` `8789ee55` (on `lab/round16`), +97/-3 lines including a unit test: with
+`KRUN_BLK_WRITE_RA_KB` set and a raw image, the worker tracks up to four sequential streams of writes below 16 KiB
+and issues `F_RDADVISE` for the next window when a stream gets within half a window of the advised end. Reads only,
+asynchronous, advisory; write and FLUSH paths untouched. Writes of 16 KiB and more are ignored, so image pulls and
+other large sequential writes read nothing extra.
+
+A/B, fresh boot each, image evicted from the host cache before every boot, 3 runs interleaved (`bench/round17-blk.sh
+ab`, `results/round17/ab.csv`; A = test dylib with `KRUN_BLK_WRITE_RA_KB=0`, B = 256). Cold = first run after boot,
+warm = second run in the same boot. Median [runs]:
+
+| | A off | B 256 KiB |
+| --- | --- | --- |
+| fio volume IOPS cold | 13 785 [13 806 13 785 6 411] | **15 611** [15 611 15 594 15 680] |
+| fio volume fsync p50 / p99 µs cold | 50.4 / 330 [326 330 1 532] | 51.5 / **181** [177 183 181] |
+| fio volume IOPS warm | 16 331 [16 331 16 345 15 712] | 15 992 [16 109 14 207 15 992] |
+| fio volume fsync p50 / p99 µs warm | 49.9 / 167 | 50.9 / 169 |
+| MariaDB 20k single INSERTs flush=1 s cold | 1.78 [1.78 1.84 1.76] | **1.66** [1.66 1.68 1.60] |
+| MariaDB 20k single INSERTs flush=1 s warm | 1.65 [1.65 1.59 1.72] | 1.65 [1.67 1.65 1.62] |
+
+With readahead the cold runs reach the warm numbers; warm runs are unchanged within noise. fio's random data writes
+also became cheap because fio lays out its file with sequential 4 KiB writes, which the readahead follows.
+
+Verdicts:
+
+- Write readahead: **adopt** for the lab build. Disk space 0. Cost: one fork commit, one wrapper line
+  (`install/files/krunkit` and `notify-bin/krunkit` now default `KRUN_BLK_WRITE_RA_KB` to 256; ignored by older
+  dylibs). Downsides: up to 256 KiB of extra host reads per stream that stops, page cache use for pages the
+  read-modify-write would have read anyway, one `fcntl` per 128 KiB of a stream; random writes into uncached pages
+  stay slow; macOS only; a heuristic upstream would want to discuss. It only matters when the host has evicted the
+  image (after a Mac restart, under memory pressure, or the first pass through the journal).
+- Preallocating the data disk (`F_PREALLOCATE`, fallocate): **drop**. Unwritten preallocated extents behave like holes
+  (same 28 µs mean on first write) and the cost is up to the full disk size on the Mac.
+- iovec count / alignment / open flags (`F_NOCACHE`, `O_SYNC`): **drop**, no effect; only covering whole 16 KiB pages
+  helps, which would need 16 KiB filesystem blocks in the guest.
+- APFS clone CoW: **drop**, a clone is one more uncached copy (first write per page 80 µs, then cached); nothing to fix.
+- fsync interleaving: **drop**, the miss costs the same without fsync.
+
+To integrate: pin libkrun to `lab/round17-pwritev` `8789ee55`, rebuild the bundle and the lab `lib/libkrun.1.dylib`,
+and add the readahead to the libkrun row in `install/README.md`. Not done here; the installed lab state is unchanged.
+
+## Round 18: VZ vs Docker VMM vs krun (2026-12-15/16, on AC power, low power mode off)
+
+The round 14 suite again, now with three engines, because the Gatsby `.cache` directories in the bench trees `pk`
+and `pk-storm` were deleted (find/grep numbers are not comparable with round 14) and the krun lab state changed.
+Engines, each 11 vCPUs / 8 GiB, only one running during a measurement, the engines of a comparison back to back:
+
+- **krun**: lab profile `krun` (Colima `v0.10.3-29-g16fc9e2`, Lima `lab/round16` `ef9c35cf`, libkrun
+  `lab/round17-pwritev` `8789ee55`, `lib/libkrun.1.dylib` sha256 `1a686925`), started by `krun_up` with the bundle
+  settings. Checked in the running krunkit: `KRUN_BLK_POLL_US=50`, `KRUN_BLK_WRITE_RA_KB=256`, virtio-net
+  `offloading=true`, lsof shows `lib/libkrun.1.dylib`. Guest kernel 7.0.0-44, engine 29.5.2, docker started on
+  demand, mem-trim with `compact_memory` (timer 3 min).
+- **Docker VMM**: Docker Desktop 4.102.0 (247973), engine 29.10.1, settings untouched.
+- **VZ**: Homebrew Colima 0.10.3 / Lima 2.3.1, throw-away profile `vz` in its own `COLIMA_HOME`:
+  `--vm-type vz --mount-type virtiofs --cpus 11 --memory 8 --disk 40`, Rosetta off, home directory mounted
+  writable (`~ type virtiofs (rw,relatime)`, Lima offers no cache option for virtiofs), Ubuntu 24.04 kernel
+  6.8.0-117, engine 29.5.2, docker context `colima-vz`. Deleted after the round.
+
+macOS 27.2.1 (26B131), M3 Pro (5 P + 6 E cores), 36 GiB. AC power at 100 % for the whole run, no sleep or wake in
+`pmset -g log`. Scripts: `bench/round18-run.sh <block> <engine>` runs `round14-<block>.sh` with `round18-lib.sh`
+(vz as a third engine: `vz_up`/`vz_down`, `ctx_of vz`, `vm_pids vz`, ...; results in results/round18),
+`round18-all.sh` (order of the night), `round18-lando.sh` (Lando part only), `round18-summary.py` (medians into
+results/round18/summary.csv). Lando proxy cache and `proxy/*.yml` were backed up first and were byte-identical at
+the end.
+
+### What changed since round 14
+
+krun: libkrun round 17 (virtio-blk polling 50 µs, write readahead 256 KiB), virtio-net offloading, disk lock in the
+wrapper, Lima round 16, docker on demand, mem-trim with compaction. Its numbers moved where those changes act:
+fio on a named volume 10117 → 13765 IOPS, fsync p99 432 → 214 µs, MariaDB single INSERTs 1.80 → 1.66 s, VM start
+9.28 → 6.83 s (median). Everything else within noise of round 14 (latency, open/read, write set, HTTP, Lando).
+find/grep are faster on all engines because the trees lost their `.cache` directories. Docker VMM reproduces its
+round 14 numbers.
+
+### P-cores (medians of 3, min–max; bench/round14-p.sh)
+
+Read and latency (µs for the lat rows, otherwise s):
+
+| Test | krun | Docker VMM | VZ |
+|---|---|---|---|
+| getattr p50 / p90 (µs) | **2.6** / 2.6 | 4.5 / 5.6 | 24.0 / 26.6 |
+| lookup_missing p50 / p90 (µs) | **0.3** / 0.3 | 6.0 / 7.0 | 24.5 / 27.1 |
+| open_close p50 / p90 (µs) | **2.5** / 3.0 | 23.4 / 26.0 | 64.4 / 66.4 |
+| open_read_bind_20k | **0.092** (0.091–0.095) | 0.586 (0.552–0.664) | 2.44 (2.44–2.48) |
+| stat_bind_200k | **0.142** | 0.143 | 0.206 |
+| scandir_bind_2k | **0.010** | 0.011 | 0.27 |
+| php_cpu_loop | 0.058 | 0.066 | 0.057 |
+| http_static_x50 (in the app) | 3.86 | **2.59** | 6.32 |
+| find_cold | **2.28** (2.20–2.81) | 3.57 (3.35–7.82) | 14.7 (14.7–16.7) |
+| find_warm | **0.47** | 3.79 | 14.8 |
+| grep_warm | **0.86** | 1.83 | 5.28 (4.65–12.3) |
+| php_like_stat_10k | **0.23** | 0.75 | 0.82 |
+
+Write set on the bind mount (s; host edits visible after 0 s on all three):
+
+| Test | krun | Docker VMM | VZ |
+|---|---|---|---|
+| tar_extract_22k | **8.96** (8.85–9.03) | 10.24 (10.14–10.92) | 18.13 (17.97–18.28) |
+| cache warmup / rewarm | **2.45 / 2.90** | 3.18 / 3.43 | 4.16 / 4.42 |
+| npm_extract_33k | **5.19** | 6.36 | 11.32 |
+| rm_rf_all | 9.59 | **9.51** | 12.29 |
+
+Database and fsync (single runs):
+
+| Test | krun | Docker VMM | VZ |
+|---|---|---|---|
+| fio named volume: IOPS / fsync p50 / p99 (µs) | 13765 / 49.4 / 214 | **34016 / 21.4 / 136** | 12517 / 56.6 / 363 |
+| fio bind mount: IOPS / fsync p50 / p99 (µs) | **27906 / 28.5** / 54 | 6822 / 110 / 485 | 13603 / 35.1 / **40** |
+| MariaDB on a volume, 5000 single INSERTs, flush=1 | 1.66 s | **1.08 s** | 1.80 s |
+| same, flush=2 | 0.52 s | 0.50 s | 0.53 s |
+| MariaDB 1000-row INSERTs, flush=1 / 2 | 0.70 / 0.65 s | 0.74 / 0.70 s | 0.69 / 0.66 s |
+
+HTTP (p50 ms; parallel16 in req/s):
+
+| Path | krun | Docker VMM | VZ |
+|---|---|---|---|
+| host → static, keep-alive / close | **0.248 / 0.425** | 0.525 / 0.700 | 0.246 / 0.425 |
+| host → PHP, keep-alive / close | **0.536 / 0.598** | 0.782 / 0.807 | 0.670 / 0.723 |
+| host parallel16 static / PHP | 15272 / **1491** | 16831 / 1076 | 15455 / 1306 |
+| container → container static / PHP keep-alive | **0.062 / 0.157** | 0.103 / 0.250 | 0.064 / 0.284 |
+
+Idle CPU (3 × 60 s in minutes 7–10 of an idle phase after the read set, VM without containers; % of one core):
+
+| | krun | Docker VMM | VZ |
+|---|---|---|---|
+| host, VM processes | 1.28 / 1.36 / 1.30 | 10.6 / 13.6 / 13.9 | **1.00 / 1.08 / 1.13** |
+| guest, all processes | 0.37–0.52 | 5.18–6.48 | 0.47–0.60 |
+
+The memory block (round14-mem.sh) gave the same picture (krun 1.27–1.36 %, Docker VMM 13.8–14.1 % with one window
+missing the VM process, VZ 1.07–1.12 %).
+
+### Lando (bench/lando-bench.sh, s, medians of 3)
+
+| Test | krun | Docker VMM | VZ |
+|---|---|---|---|
+| lando_start | **4.48** | 5.62 | 4.81 |
+| typo3_cache_flush | **2.67** | 3.12 | 4.05 |
+| fe_first_after_flush | **0.241** | 0.317 | 0.519 |
+| fe_warm (median 10) | **0.043** | 0.046 | 0.057 |
+| be (median 10) | **0.042** | 0.050 | 0.056 |
+| symfony_cache_clear | **4.56** | 5.12 | 6.04 |
+| api_first_after_clear | **0.243** | 0.281 | 0.574 |
+| api_warm (median 20) | 0.069 | **0.044** | 0.120 |
+| composer_dump_autoload_cms | **2.67** | 3.39 | 5.09 |
+| typo3_list | **0.85** | 0.97 | 1.01 |
+
+The app answers its pages with HTTP 500 on all engines, as in rounds 10 and 14.
+
+### Efficiency cores (bench/round14-ecore.sh)
+
+The round 14 method: VM processes under `taskpolicy -b`, lat, micro, read (bench-fs.sh) and the write set, three runs
+alone, then one run under six busy Python loops, each loaded step capped at 3× its unloaded median or 20 min.
+
+Alone (medians of 3; µs for lat, otherwise s):
+
+| Test | krun | Docker VMM | VZ |
+|---|---|---|---|
+| getattr / lookup_missing / open_close p50 (µs) | **6.1 / 0.6 / 4.8** | 11.0 / 16.7 / 75.7 | 55.7 / 61.3 / 242 |
+| open_read_bind_20k | **0.26** | 3.76 | 12.8 |
+| http_static_x50 | 17.9 | **11.6** | 42.6 |
+| find_cold | **15.2** | 34.0 | 106 |
+| find_warm | **2.2** | 26.1 | 83.4 |
+| grep_warm | **4.8** | 17.4 | 26.8 |
+| tar_extract_22k | 181 | **117** | 252 |
+| cache warmup / rewarm | 44.2 / 45.7 | **33.8 / 33.6** | 54.2 / 56.8 |
+| npm_extract_33k | 179 | **65.9** | 260 |
+| rm_rf_all | 64.8 | **63.0** | 72.2 |
+| step times lat / micro / fs / write | 3.2 / 20.5 / 28.1 / 519 | 12.9 / 18.4 / 109 / 320 | 31.3 / 60.5 / 391 / 702 |
+
+Under host load (one run per engine, results/round18/ecore-steps.csv):
+
+| Step | krun | Docker VMM | VZ |
+|---|---|---|---|
+| lat | aborted after 13 s (cap 10 s) | **39.0 s** | aborted after 98 s |
+| micro | 61.6 s | **38.9 s** | aborted after 185 s (open_read_bind_20k 109 s) |
+| fs | **68.0 s** (find_cold 45.0, grep_warm 10.8) | 274 s (find_cold 59.5, grep_warm 72.9) | aborted after 1178 s |
+| write set | aborted after 1207 s | aborted after 968 s | aborted after 1204 s |
+
+Different from round 14, Docker VMM finished three of four loaded steps and krun two (round 14: krun one, Docker VMM
+none); no engine finished the write set. On the efficiency cores Docker VMM's write set is now faster than krun's
+(tar 117 vs 181 s, npm 66 vs 179 s; round 14 had both near 180 s); the first of its three write runs took 533 s,
+the other two 308–320 s. VZ is the slowest engine on the E-cores in every metadata row.
+
+Caveat, open: the Docker VMM write rows are suspect. Its first write run matches round 14 (tar 181 s, npm 169 s)
+and the next two are 2–3× faster, while krun repeats round 14 exactly. `pin` applies `taskpolicy -b` once per
+block to the processes found at that moment; if Docker VMM's work moved to threads or processes that escaped the
+background policy after the first run, those runs were partly on P-cores. To be re-measured with the pin re-applied
+and checked (priority 4 in `ps`) before every step.
+
+### Memory (bench/round14-mem.sh; MiB)
+
+| Step | krun: krunkit RSS / footprint | Docker VMM: sailor RSS / footprint | VZ: VM process RSS / footprint |
+|---|---|---|---|
+| after boot (+30 s) | 1745 / 596 | 1629 / 111 | 1675 / 1074 |
+| after read set | 2892 / 1002 | 2522 / 393 | 2824 / 1896 |
+| 10 min idle | 2860 / 1013 | **1363 / 75** | 2826 / 1896 |
+
+Guest after 10 min idle (used / page cache): krun 511 / 801, Docker VMM 381 / 370, VZ 449 / 745. Host-wide memory in
+use (active + wired + compressor) is not usable this round: the no-engine baselines before the three runs were
+15274, 12205 and 13605 MiB, a spread larger than the effect (krun ended 1180 MiB *below* its baseline). VZ keeps
+its guest memory (footprint 1.9 GiB after the read set and after 10 idle minutes; the Ubuntu guest has no trim
+timer); krun keeps about 1 GiB as in round 14; Docker VMM gives its guest memory back.
+
+### Start times (bench/round14-start.sh and the starts of the other blocks; s)
+
+| | krun | Docker VMM | VZ |
+|---|---|---|---|
+| VM start until `docker info` answers | 6.42–7.76, median 6.83 (8 starts) | **2.16–4.05, median 2.23** (5) | 8.21–9.35, median 8.61 (7) |
+| `docker run --rm alpine true`, median of 10 (4 sets) | **0.136–0.144** | 0.223–0.228 | 0.169–0.175 |
+
+The first VZ start after creating the profile took 18.2 s (not counted).
+
+### Lando proxy on 80/443 (bench/round14-proxy.sh krun and vz)
+
+Docker Desktop quit, Lando's normal proxy ports. On both krun and VZ the proxy ports 80/443 are forwarded by Lima's
+host agent (`limactl` listening on `*:80` and `*:443`) and the app host resolves to 127.0.0.1; the script's
+requests right after `lando start` got Traefik's 404 on both, exactly as in round 14 (routes not there yet).
+VZ behaves like krun here; nothing VZ-specific was skipped.
+
+### Notes and incidents
+
+- The first `lando start` against an engine where the app has no containers removes Lando's build lock
+  (`~/.lando/cache/<app>.build.lock`, a hash of the app config, not engine-specific). Every later start on any
+  engine then reruns the build steps; `composer install` needs a proxy that only runs under Docker Desktop, so
+  `lando start` failed on krun (P block Lando part empty) and each start appended the Apache `Alias` lines once
+  more. Fixed by one successful `lando start` on Docker VMM (writes the lock again) and by removing the
+  appended `Alias` lines in the bench Apache containers; krun's Lando part was rerun alone
+  (`round18-lando.sh krun`, fresh VM). The Lando setup on VZ also needed the external volume `socket_dir`.
+- The first `vmm-bench` image built in Docker Desktop had 0-byte binaries (find, tar, fio, coreutils:
+  `exec format error`); the scripts send stderr to /dev/null, so that Docker VMM P block produced impossible
+  numbers (find_cold 0.24 s, no fio rows). Rebuilt with `--no-cache`, the block was rerun; the discarded rows are in
+  `results/round18/raw/aborted-vmm-p*.txt`. The images in krun and VZ were checked.
+- `round14-ecore.sh` does not start an engine, it expects it running; in the overnight order (after the proxy block
+  on VZ) krun was stopped and the krun E-core block recorded only errors in 31 s. krun and Docker VMM E-core blocks
+  were rerun with the engine started first; discarded rows in `raw/aborted-ecore-krun-vmm.txt`.
+- Changes to shared scripts (defaults unchanged for krun/vmm): `round14-*.sh` source `${R14_LIB:-round14-lib.sh}`;
+  `round14-lib.sh` has `eng_up`/`eng_down`/`all_down`/`eng_pid`/`guest_free`; `round14-start.sh` takes
+  `R14_ENGINES`, `round14-proxy.sh` an engine; `idle2.sh`, `round9-read.sh` and `round9-write.sh` know `vz`.
+
+After the round: krun stopped, Docker Desktop quit, context desktop-linux, the vz profile, its `COLIMA_HOME` and the
+`colima-vz` context deleted, the test images pulled into Docker Desktop removed by name, Lando proxy files identical
+to the backup, no krunkit/limactl/VZ process left.
+
+## Round 19: block writes (2026-12-16, AC power, Mac idle, 05:00–06:10)
+
+Goal: close the gap to Docker VMM on named-volume fsync writes (round 18: krun 13.8k fio IOPS, Docker VMM 34k).
+Three ideas, each A/B against the installed lib (libkrun `lab/round17-pwritev` 8789ee55, wrapper defaults
+`KRUN_BLK_POLL_US=50`, `KRUN_BLK_WRITE_RA_KB=256`, halt polling 0). Scripts `bench/round19-host.sh`,
+`bench/round19-syncbench.c`, `bench/round19-blk.sh inline|halt|crash`; data `results/round19/host.csv`,
+`inline.csv`, `halt.csv`, `blk-crash.csv`. All VM rows: fresh boot per variant and run, variants interleaved,
+medians of 3 [runs]. The baseline today is higher than in round 18 (fio volume ~16.2k IOPS instead of 13.8k on the
+same lib): quiet Mac on AC instead of a working day.
+
+### (a) fsync vs fdatasync on the host (`round19-host.sh 5`, 5000 x 4 KiB pwrite + sync, 5 runs, µs, median of runs)
+
+| file next to the data disk image | pwrite+fsync p50 / p99 | pwrite+fdatasync p50 / p99 | sync alone, fsync vs fdatasync p50 / p99 |
+|---|---|---|---|
+| 64 MiB, written and cached (the data disk's steady state) | 18.7 / 27.3 | 18.5 / 22.2 | 16.6 / 22.9 vs 16.5 / 19.5 |
+| 1 GiB sparse, every write fills a hole | 51.5 / 202.7 | 48.9 / 141.9 | 46.8 / 162.1 vs 44.6 / 75.6 |
+
+Without a sync, a pwrite takes 1.8 µs. On an allocated file fdatasync is no cheaper at the median (-0.1 µs) and
+trims only the tail. It only pays off when blocks are being allocated, and there it most likely skips metadata
+that fsync commits. macOS does not document fdatasync: there is no man page and the SDK headers do not declare it
+(the syscall is `SYS_fdatasync`). In xnu (`bsd/vfs/vfs_syscalls.c`) `fsync` calls `VNOP_FSYNC(MNT_WAIT)` and
+`fdatasync` calls `VNOP_FSYNC(MNT_DWAIT)`, which promises only "file data retrievable", without timestamps. Neither
+asks the drive to flush its cache (that is `F_FULLFSYNC`, unchanged). Whether APFS keeps allocation and extent
+metadata under `MNT_DWAIT` is closed source and cannot be checked. Verdict: drop. There is no gain in the case that
+matters, and the only gain is in the case whose durability cannot be verified. Not tried in the worker.
+
+### (b) vCPU halt polling (`round19-blk.sh halt 3`, installed lib, `KRUN_HALT_POLL_US` 0 / 20 / 50)
+
+| | 0 (in-kernel GIC) | 20 (userspace GIC) | 50 (userspace GIC) |
+|---|---|---|---|
+| idle, host CPU (60 s, % of a core) | **1.32** [1.32 1.30 1.45] | 1.77 [1.77 1.83 1.72] | 2.07 [2.12 2.07 2.03] |
+| idle, guest CPU | 0.48 | 0.47 | 0.43 |
+| fio volume IOPS | 16252 [16109 16512 16252] | 15235 [15235 15028 15538] | **17204** [17204 17540 17098] |
+| fio volume fsync p50 / p99 µs | 48.9 / 169 | 52.5 / 185 | **45.3** / 171 |
+| fio bind fsync p50 / p99 µs | 28.0 / 39.7 | 31.9 / 52.5 | 26.2 / 45.3 |
+| MariaDB 5000 single INSERTs flush=1 s | 1.64 [1.66 1.63 1.64] | 1.80 [1.84 1.80 1.76] | **1.61** [1.62 1.58 1.61] |
+| MariaDB single INSERTs flush=2 s | 0.50 | 0.47 | 0.47 |
+
+Any value above 0 also switches to the userspace GICv3, because HVF puts a vCPU that waits on the in-kernel GIC
+to sleep without a WFI exit. At 20 µs the poll mostly misses the completion interrupt, so only the slower GIC
+remains, and every write row is worse. At 50 µs the fio volume IOPS rise by 6 % and fsync p50 drops by 3.6 µs, and
+MariaDB flush=1 is 2 % faster. The cost is idle host CPU +57 % (+0.75 points of a core). The weak-Mac round
+measured worse: halt polling made krun's request latency over 100x worse once the E-cores were oversubscribed,
+because a spinning vCPU takes the core that the device worker needs. Verdict: drop (keep 0). The gain is a fraction
+of the gap to Docker VMM, and it costs battery and E-core behaviour.
+
+### (c) virtio-blk requests served on the vCPU thread (`round19-blk.sh inline 3`, test lib, `KRUN_BLK_INLINE=1`)
+
+libkrun patch on `lab/round17-pwritev` (not committed; kept locally as `results/round19/raw/inline.patch`): the block device registers
+a queue-notify fast-write handler, like the virtio-fs inline path. The worker state sits behind a mutex. On a
+notify, the vCPU thread `try_lock`s it and serves the ring the way the worker does: notifications disabled, in
+order, used ring and interrupt per request, then re-enabled and rechecked. It serves at most `KRUN_BLK_INLINE_MAX`
+requests (16). When the lock is taken (the worker is busy or in its poll window), when the budget runs out, or when
+the ring holds a bad head, the notify falls through to the eventfd and the worker. That gives one owner at a time,
+and reset waits for inline callers through an RwLock. Four unit tests (in-order completion of write, write, FLUSH
+with data on disk; busy/other/inactive queue left to the worker; budget; bad head) plus the 124 existing ones pass
+(`cargo test -p krun-devices --lib --features blk`). A = installed lib, I = test lib with inline on. Mixed load: 5 x
+(drop caches, `find | xargs cat` of 20k files) plus `tools/lat` on a bind mount, alone, then while fio runs on a
+volume.
+
+| | A (worker, poll 50 µs) | I (inline) |
+|---|---|---|
+| fio volume IOPS | **16205** [16617 15504 16205] | 14946 [14951 14946 14866] |
+| fio volume fsync p50 / p99 µs | **48.9** / 175 | 54.5 / 177 |
+| MariaDB single INSERTs flush=1 / flush=2 s | **1.66** / 0.52 | 1.75 / 0.52 |
+| bind mount find+cat 20k files, alone / during fio s | 1.15 / 1.07 | 1.11 / 1.05 |
+| lat open_close p99 during fio µs | 3.5 [3.3 14.2 3.5] | 2.8 [3.4 2.8 2.7] |
+| fio during the mixed load: IOPS / fsync p99 µs | 14064 / 189 | 14361 / 179 |
+
+Inline is consistently slower on the volume: fsync p50 is +5.6 µs in all three runs, MariaDB flush=1 +5 %. The
+round 16 poll window already removes the worker wakeups inside a burst. In that window the guest submits without
+notifying at all, while the inline path needs a notify, so an MMIO exit, for every request. That exit costs more
+than the worker wakeup it replaces. The mixed load shows no vCPU stall (the bind mount test is unchanged), but that
+does not rescue it. Crash test (`round19-blk.sh crash`, inline variant, krunkit killed with SIGKILL during 4 dd
+writers with fsync): 10/10 runs without a missing acknowledged record (0 of 20 630 missing, 0–4 unacknowledged ones
+also present). Verdict: drop. It is slower, and it puts a mutex in the worker and a fsync on vCPU
+threads.
+
+### Where the time goes now
+
+Per fio operation (write + fsync), the guest issues about 1.1 FLUSH, so one host fsync of 17–27 µs. Over the host
+floor (pwrite+fsync 18.5 µs), 16.2k IOPS (62 µs per operation) still leave ~30 µs per fsync. Most of that is the
+completion interrupt waking a sleeping vCPU (halt polling at 50 µs recovers only ~4 µs of it, because it needs the
+slower GIC) and the guest's own ext4/jbd2 path. Docker VMM's 21 µs guest fsync is below one host fsync per flush.
+None of the three ideas closes that gap. A remaining lever would be the interrupt path with the in-kernel GIC (not
+reachable from userspace on HVF) or a cheaper flush primitive whose durability can be proven.
+
+After the round: lab profile `krun` stopped, no krunkit/limactl left, context desktop-linux, libkrun checkout back on
+`lab/round16`, `lib/libkrun.1.dylib` and the bundle unchanged, nothing committed or pushed. Each SIGKILL in the crash
+test leaves one `limactl usernet` behind (ten here). They were killed by start time.
+
+## Round 20: bind mounts
+
+Question: how far are create/delete-heavy workloads on a virtio-fs bind mount from native macOS, and do longer guest
+entry/attr timeouts (or the FUSE writeback cache) close part of it. Lab profile `krun` with the install bundle
+settings (lab lib, notify agent, 4 queues, attr/entry 60 s, `cache=always`; `bench/round20-lib.sh`), one fresh boot
+per configuration and run, A/B values interleaved (`bench/round20-ab.sh`). Results in results/round20
+(`summary.csv`: medians; `native.csv`, `ab.csv`, `final.csv`: runs; `ops.csv`, `ops-summary.csv`: FUSE requests).
+
+**The round 18 workload is not the same on both sides.** tree.tar holds 26,752 AppleDouble (`._*`) entries next to
+its 22,065 files. GNU tar in the container writes them as files (48,817 files), macOS bsdtar folds them into xattrs
+and by default restores Mac metadata per file, which alone triples its time (8.90 s, against
+2.58 s with `--no-mac-metadata`). `bench/round20-write.sh` therefore measures the same file set everywhere:
+`tar_noad` (tree.tar without `._*`), `npm_extract_33k`, `rm_rf_noad`, then the round 18 sequence in containers only.
+
+| s, median of 3 | native APFS | bind mount (krun) | bind / native | named volume (ext4) |
+|---|---|---|---|---|
+| tar_noad (22k files, 4.7k dirs) | 2.58 | 4.82 | 1.87 | 0.87 |
+| npm_extract_33k | 3.14 | 5.12 | 1.63 | 0.68 |
+| rm_rf_noad (55k files) | 4.12 | 6.54 | 1.59 | 0.52 |
+| round 18 sequence: tar_extract_22k / npm / rm_rf_all | – | 8.49 / 5.04 / 8.81 | – | 1.15 / 0.65 / 0.65 |
+
+The bind mount is 1.6–1.9 x native; the guest's ext4 is 3–8 x faster than native APFS.
+
+### FUSE requests per workload (`bench/round20-trace.sh`, ftrace hist on fuse_request_send/end)
+
+| traced run | requests | per file | main requests (count x mean guest round trip) |
+|---|---|---|---|
+| tar_noad | 314k | 14 | CREATE 22k x 57 µs, SETATTR 80k x 13, GETATTR 46k x 6, GETXATTR 44k x 6, WRITE 43k x 8, LOOKUP 30k x 8, RELEASE 22k x 16 |
+| npm_extract_33k | 436k | 13 | CREATE 33k x 52, SETATTR 100k x 14, GETATTR 68k x 7, GETXATTR 67k x 6, LOOKUP 55k x 8 |
+| rm_rf_noad | 143k | 2.6 | UNLINK 55k x 69, RMDIR 11k x 87, READDIRPLUS 22k x 37, GETATTR 56k x 7 |
+| Homebrew libkrun 1.19.8, tar_extract_22k (17.2 s) | 1,150k | 24 | GETATTR 612k |
+
+Per extracted file GNU tar costs CREATE, ~3.6 SETATTR (fchown, fchmod, utimensat), two GETXATTR of
+`security.capability` (the VFS kill-priv check on chown and on the first write; the FUSE inodes never get `S_NOSEC`), two
+GETATTR (`fuse_permission` and `may_o_create` after the guest's own changes invalidated the attributes), a LOOKUP,
+WRITE, FLUSH and RELEASE. CREATE, UNLINK and RMDIR are dominated by the host APFS call, which native pays too. The gap
+is the fixed cost of ~5–8 µs per request on the ~10 requests per file that native handles as cheap syscalls. None of
+these requests depends on a cache timeout.
+
+### Longer entry/attr timeouts (`KRUN_FS_ATTR_TIMEOUT_MS` = `KRUN_FS_ENTRY_TIMEOUT_MS`)
+
+| median of 3 boots | 1 s | 60 s (bundle) | 3600 s |
+|---|---|---|---|
+| tar_noad / npm / rm_rf_noad s | 4.84 / 5.19 / 6.93 | 4.82 / 5.12 / 6.54 | 4.85 / 5.08 / 6.88 |
+| tar_extract_22k / rm_rf_all s | 8.76 / 9.21 | 8.49 / 8.81 | 8.41 / 8.71 |
+| find_cold / find_warm / grep_warm s | 2.75 / 1.45 / 0.90 | 2.78 / 0.46 / 0.87 | 2.74 / 0.47 / 0.86 |
+| php_like_stat_10k s | 0.27 | 0.22 | 0.22 |
+| 10k stat in one container: warm / after 70 s idle ms | 15 / 115 | 15 / 114 | 15 / 38 |
+| host change seen in container, ms (edit, editor save, create, delete, rename, new dir; git checkout of 220 files) | 73–82; 112 | 72–86; 111 | 73–83; 114 |
+| same, container reads only by path with cached and negative entries (2 boots) | – | 50–59; 91–93 | 50–61; 93–95 |
+| edit of a cached file while the guest notify agent is stopped | – | stale 58.8 s | stale > 90 s (up to 1 h) |
+| ... after the agent restarts | – | 0.27 s | 0.31 s |
+
+(`bench/round20-notify.sh`: a running container polls every 20 ms for host changes in a git work tree; agent stop
+only in round 1.) Create/delete workloads do not move: the difference between the timeouts is inside run noise
+(rm_rf at 1 s +5 %). With notify, the visibility of host changes does not depend on the timeout. The only gain of
+3600 s over 60 s is a stat pass after more than 60 s of idle (114 → 38 ms per 10k files). The cost: the timeout is
+the only safety net when notifications stop (agent crashed or stopped, DKMS module missing after a kernel update).
+Then a file the guest has cached stays stale for up to an hour instead of up to a minute. Verdict: drop; keep 60 s.
+
+### FUSE writeback cache (`KRUN_FS_WRITEBACK=1`, 60 s timeouts, 2 runs; `bench/round20-wb.sh`)
+
+tar_noad 5.28 s (+10 %), npm 5.81 s (+13 %), rm_rf_noad 7.31 s (+12 %), round 18 sequence 9.80 / 6.21 / 9.72 s. All
+are slower. A host reader saw a file the container wrote and closed, an append through a held fd (after 1 s) and the
+mtime the same way as without writeback (an mmap store without msync stays invisible after 3 s in both
+configurations). Notify latencies are unchanged. But host edits of files the guest wrote get lost on the guest side:
+after the extraction the host appended a line to 100 extracted files, and a new container saw 99 of them without
+the line (0 of 100 without writeback). With writeback the guest kernel trusts its own size and mtime over the
+server's, so an editor or a `git checkout` on the host that changes a file the container created shows up
+truncated or old in the container. Verdict: drop, as in round 8.
+
+### What could still close the gap (not built)
+
+- Fewer requests per file. The two `security.capability` GETXATTRs (~0.3–0.6 s per extraction, 6–7 %) and the two
+  GETATTRs after the guest's own SETATTR/CREATE come from the stock guest fuse module. Removing them needs a kernel
+  change, for example `SB_NOSEC`-style trust or a cached negative xattr. Later; it is outside the DKMS transport
+  module.
+- Cheaper round trips. ~6 µs for a GETATTR is mostly virtqueue and interrupt cost, the same floor as in rounds 16–19.
+
+Nothing was adopted: no libkrun branch, no provision or bundle change. After the round: lab profile `krun` stopped,
+no krunkit/limactl left, context desktop-linux, libkrun checkout on `lab/round16`, nothing committed or pushed.
+
+## Round 20b: usernet leftover (2026-12-16)
+
+Cause: after a SIGKILL of krunkit or of the host agent nobody runs `limactl stop`, so the `limactl usernet` process
+(gvproxy for `user-v2`) keeps running; Colima clears `_networks` before the next start when no instance runs (and an
+uninstall deletes the Lima home), so the PID file is gone, Lima starts a second usernet and the old one plus the ssh mux
+connected through it stay forever, one per crash; nothing fails, they just pile up. Fix: Lima `lab/round16` `02917af4`
+("limactl usernet: exit once the PID file no longer names this process", +23 lines and a unit test), which polls the PID
+file every 5 s; upstream has no fix. With bundle `krun-lab-20261216` on a throw-away profile: SIGKILL krunkit or the
+host agent, then stop/start, leaves exactly one usernet and one mux; three normal stop/start cycles and a crash followed
+by `uninstall.sh` leave no process behind.

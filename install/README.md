@@ -46,7 +46,7 @@ Without `--no-activate` your docker context now points to the new profile.
 ## Use it
 
     docker context use colima-krun        # this profile
-    docker context use desktop-linux      # back to Docker Desktop
+    docker context use desktop-linux      # Docker Desktop for one moment (to leave krun: Going back)
     docker --context colima-krun ps       # one command against the profile
 
 Start and stop the VM with `~/.krun-lab/bin/krun-colima start -p krun` and `... stop -p krun` (add
@@ -88,6 +88,54 @@ and database volumes are not shared between Docker Desktop and this profile.
   and 443.
 - Lando caches the proxy ports globally in `~/.lando/cache`: if the proxy found 80/443 taken, it picks other ports
   and keeps them. Stop the proxy on one engine (`lando poweroff`) before you start Lando on the other.
+
+## Switching from Homebrew Colima
+
+`krun-migrate --from colima` takes over a Homebrew Colima profile (`--from colima:NAME` for a profile other than
+`default`; runtime docker only). Both the Homebrew profile and the krun profile must run when you start it:
+
+    ~/.krun-lab/bin/krun-migrate --from colima --dry-run   # shows clone or copy, engine versions and space
+    ~/.krun-lab/bin/krun-migrate --from colima
+
+- **Disk clone** (Colima 0.9 and newer with vmType `vz` or `krunkit`): Colima keeps all Docker data (volumes, images,
+  containers, networks, build cache) on a separate raw disk, `~/.colima/_lima/_disks/colima-NAME/datadisk`, mounted
+  in its VM under `/var/lib/docker` and `/var/lib/containerd`. krun-migrate stops the Homebrew profile, stops the
+  krun profile, puts an APFS clone of that disk in place of the krun profile's data disk and starts krun again. The
+  clone takes seconds and no extra space at first; the Homebrew profile and its disk stay untouched, and both can
+  run afterwards because each has its own file. The krun profile's previous data disk is kept next to it
+  (`datadisk.before-migrate`); the command prints how to delete it or go back to it (`--replace` deletes it right
+  away). Containers with a restart policy start on krun as they did on Colima. A clone smaller than the krun profile's
+  `--disk` is grown to it; a larger one keeps its size (it takes only what is used on the Mac).
+- It clones only when the krun engine can read the data: same storage driver (Colima's default containerd image
+  store on both), source engine not newer than krun's, both disks on the same APFS volume, and the krun profile has
+  no volumes or containers yet (`--force` clones anyway; they stay on the backup disk).
+- Otherwise (Colima 0.8 and older keep the data on the VM disk; vmType `qemu` uses qcow2; one of the checks above
+  failed; or you named volumes) it copies volumes and images through containers, as from Docker Desktop, and
+  says why.
+
+## Disk space
+
+Before it copies anything krun-migrate estimates what the copy needs (volume sizes from `docker system df -v`,
+image sizes) and compares it with the free space on the Mac and inside the krun VM's data disk. It stops before the
+copy unless at least max(10 % of the copy, 5 GiB) stays free on both, and prints what it needs and what is free:
+
+    space on the Mac (/System/Volumes/Data): needs 12.3 GiB, 40.0 GiB free
+
+A disk clone counts as 0 bytes, but the 5 GiB minimum still applies: the clone grows as krun writes to it.
+
+## Going back
+
+    ~/.krun-lab/bin/krun-unconfigure -p krun
+
+stops the krun VM (after unmounting `krun-files`) and switches the docker context back to the one that was active
+before `install.sh` (for installs made before this command existed: `desktop-linux`, else `default`). It keeps the
+profile with all its data and starts nothing: start Docker Desktop or Homebrew Colima yourself, it prints the
+command. If your shell still exports `DOCKER_HOST` or `LANDO_ENGINE_CONFIG` for krun it tells you to unset them.
+To switch to krun again:
+
+    ~/.krun-lab/bin/krun-configure -p krun
+
+starts the VM and makes `colima-krun` the docker context again. To delete the profile instead, see Uninstall.
 
 ## Debug shell
 
@@ -164,12 +212,6 @@ up and a host name only your VPN resolves:
 
 Mac, VM and container should show the same addresses.
 
-## Switch back
-
-    unset LANDO_ENGINE_CONFIG
-    docker context use desktop-linux
-    ~/.krun-lab/bin/krun-colima stop -p krun   # optional, frees the VM's memory
-
 ## Uninstall
 
     ~/.krun-lab/uninstall.sh --profile krun
@@ -217,10 +259,11 @@ is removed when no other profile is left in it. Add `--yes` to skip the question
 
 | Component | Change | Notes |
 | --- | --- | --- |
-| libkrun (`lab/round12`) | fewer FUSE round trips, cache and timeout knobs, multiqueue virtio-fs, host file change notifications and inotify events, GETATTR through open files, cheaper setattr/xattr/unlink, serving requests on the vCPU thread, freed guest memory goes back to macOS (`KRUN_BALLOON_REPLACE`) | `lab-notes.md`: FUSE round trips, Round 3, Round 6, Round 8 "Changes", Round 9 "Design", Round 11, Round 12 |
+| libkrun (`lab/round17-pwritev`) | fewer FUSE round trips, cache and timeout knobs, multiqueue virtio-fs, host file change notifications and inotify events, GETATTR through open files, cheaper setattr/xattr/unlink, serving requests on the vCPU thread, freed guest memory goes back to macOS (`KRUN_BALLOON_REPLACE`), virtio-blk polls its queue for 50 µs before it sleeps (`KRUN_BLK_POLL_US`), sequential small writes read their host pages ahead so they do not wait for a synchronous read (`KRUN_BLK_WRITE_RA_KB`) | `lab-notes.md`: FUSE round trips, Round 3, Round 6, Round 8 "Changes", Round 9 "Design", Round 11, Round 12, Round 16 "Block flush", Round 17 |
+| krunkit wrapper (`libexec/krunkit`) | lab libkrun settings, virtio-net offloading (`offloading=true`), a lock on each disk image: a second krunkit on the same disk exits with 75 after 10 s instead of corrupting it | Round 14b, Round 16 |
 | guest module `virtiofs-poll` | polls for replies instead of waiting for an interrupt (`poll_us=50`), `/dev/virtiofs-notify` for host notifications, inotify events for host changes | Round 3 "Guest polling", Round 6 "Guest module through DKMS", Round 11 |
 | guest `krun-notify-agent` | forwards host notifications from vsock port 1030 into the virtiofs mount | Round 3 "Host change notifications" |
-| Lima (`lab/round15`) | cidata after the additional disks for krunkit, `/run/host-services` created before SSH is ready (no "degraded" starts), DHCP lease checked at once instead of after a 500 ms tick, guest agent no longer blocks the guest's poweroff (no SIGKILL after 30 s on `colima stop`) | Round 5 "degraded start", Round 15 |
+| Lima (`lab/round16`) | cidata after the additional disks for krunkit, `/run/host-services` created before SSH is ready (no "degraded" starts), DHCP lease checked at once instead of after a 500 ms tick, guest agent no longer blocks the guest's poweroff (no SIGKILL after 30 s on `colima stop`), the krunkit driver server runs in its own process group (a Ctrl-C or SIGTERM to the shell that started Colima no longer kills it and breaks the next stop), no "Failed to unlock disk" warning when a stopped profile is deleted, `limactl usernet` exits once its PID file is gone or taken over (no leftover network process and ssh mux after krunkit or the host agent is killed) | Round 5 "degraded start", Round 15, Round 16, Round 20b |
 | Colima (`lab/round15`) | virtiofs mounts for krunkit VMs, data disk mount check fix, containerd/docker restarted only when their config changed | Round 15 |
 | guest setup (`provision.sh`) | Samba for `krun-files`, page cache trimmed when idle (`krun-mem-trim.timer`), cloud-image 6.x kernel removed, journal capped at 200 MB, daily `fstrim`, apt cache cleaned; containerd/docker not started at boot (Colima starts them), no IPv6 link-local wait on eth0 | Round 12, Round 15 |
 | guest kernel command line | `apparmor=0` | Round 7 "Kernel command line" |

@@ -1,0 +1,47 @@
+#!/bin/bash
+# Steps back from the krun profile without deleting it: stops its VM and switches the docker context back to the one
+# that was active before install.sh. Starts nothing else; krun-configure switches to krun again.
+set -euo pipefail
+
+profile=krun
+while (($#)); do
+  case $1 in
+    -p) profile=$2; shift 2 ;;
+    -h|--help) echo "usage: krun-unconfigure [-p PROFILE]"; exit 0 ;;
+    *) echo "usage: krun-unconfigure [-p PROFILE]" >&2; exit 2 ;;
+  esac
+done
+prefix=$(cd "$(dirname "$0")/.." && pwd)
+ctx=colima-$profile
+[[ -d $prefix/home/$profile ]] || { echo "krun-unconfigure: no profile $profile in $prefix" >&2; exit 1; }
+
+cur=$(env -u DOCKER_HOST docker context show 2>/dev/null || true)
+"$prefix/bin/krun-files" -p "$profile" unmount
+"$prefix/bin/krun-colima" stop -p "$profile"
+
+# Installs from before previous-context was recorded came from Docker Desktop, or from nothing.
+prev=$(cat "$prefix/home/$profile/previous-context" 2>/dev/null || true)
+docker context inspect "$prev" >/dev/null 2>&1 || prev=desktop-linux
+docker context inspect "$prev" >/dev/null 2>&1 || prev=default
+if [[ $cur == "$ctx" ]]; then
+  docker context use "$prev" >/dev/null
+  echo "docker context: $prev"
+else
+  echo "docker context left at $(env -u DOCKER_HOST docker context show)"
+fi
+
+case $prev in
+  desktop-linux) start="open -a Docker" ;;
+  colima) start="colima start" ;;
+  colima-*) start="colima start -p ${prev#colima-}" ;;
+  *) start="" ;;
+esac
+cat <<MSG
+The krun profile $profile is stopped and kept with all its data.
+${start:+Start your previous engine yourself:  $start
+}Back to krun:                         $prefix/bin/krun-configure -p $profile
+MSG
+for v in DOCKER_HOST LANDO_ENGINE_CONFIG; do
+  [[ ${!v:-} == *"$prefix"* ]] && echo "Your shell still sets $v to krun: unset $v (and remove it from your shell profile)"
+done
+exit 0
