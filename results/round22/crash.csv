@@ -1,0 +1,11 @@
+run,target,acked_lines,acked_records,missing,journal_recovery,ext4_errors,fsck_exit fsck_summary
+1,875,1022,1021,0,1,0,0 lima-colima-krte: 10134/1310720 files (0.1% non-contiguous), 242664/5242368 blocks 
+2,2962,3116,3115,0,1,0,0 lima-colima-krte: 10135/1310720 files (0.1% non-contiguous), 244759/5242368 blocks 
+3,2666,2777,2776,0,1,0,0 lima-colima-krte: 10136/1310720 files (0.1% non-contiguous), 244422/5242368 blocks 
+4,1131,1569,1568,0,1,0,0 lima-colima-krte: 10137/1310720 files (0.1% non-contiguous), 243215/5242368 blocks 
+5,649,804,803,0,1,0,0 lima-colima-krte: 10138/1310720 files (0.1% non-contiguous), 242452/5242368 blocks 
+6,2739,3081,3080,0,1,0,0 lima-colima-krte: 10139/1310720 files (0.1% non-contiguous), 244728/5242368 blocks 
+7,3423,3846,3845,0,1,0,0 lima-colima-krte: 10140/1310720 files (0.1% non-contiguous), 245496/5242368 blocks 
+8,2861,3126,3125,0,1,0,0 lima-colima-krte: 10141/1310720 files (0.1% non-contiguous), 244777/5242368 blocks 
+9,973,1178,1177,0,1,0,0 lima-colima-krte: 10142/1310720 files (0.1% non-contiguous), 242829/5242368 blocks 
+10,2404,2668,2667,0,1,0,0 lima-colima-krte: 10143/1310720 files (0.1% non-contiguous), 244322/5242368 blocks 

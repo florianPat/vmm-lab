@@ -2676,3 +2676,56 @@ mapping), krun 1.9–2.9 GiB (RSS 2.86 GiB, of which up to the 1.0 GiB headline 
 After the round: Docker Desktop left running (the lab VM's volume migration reads from it), context `desktop-linux`,
 the fio container and volume removed by name, `alpine` (pulled for this round) removed, `.vm-busy` removed, nothing
 committed.
+
+## Round 22: flush without host sync (2026-12-16, 08:09–09:30, AC power, user starting his work day)
+
+Idea (round 21): Docker VMM acknowledges a guest virtio-blk FLUSH without any host sync. Do the same in krun to close
+the named-volume fsync gap (round 18: krun 14–16k fio IOPS vs Docker VMM 34k). Accepted trade-off: flushed data is
+in the macOS page cache, so it survives a VM crash but not a macOS panic or power loss.
+
+libkrun `lab/round22-noflush` `2416a2e3` (on `lab/round17-pwritev`), +46/-3 lines including a unit test:
+`KRUN_BLK_FLUSH=sync|none`, where unset means `sync`, which keeps the old behaviour. With `none`, a FLUSH completes
+after the format driver's flush (a no-op for raw) without `fsync`. `VIRTIO_BLK_F_FLUSH` stays advertised, so the
+guest keeps its write ordering. With `none`, each writeback disk is synced once when the VMM exits cleanly (guest
+power-off). This runs through a `VmmExitObserver` because `Vmm::stop` calls `_exit`, so `DiskProperties::drop` never
+runs. krunkit.log then shows `<disk>: synced disk on exit` at info level. Note: imago's `sync()` on macOS is plain
+`fsync(2)`, not `F_FULLFSYNC`, so even `sync` never flushed the drive cache.
+
+Method: a throw-away profile `krtest` (4 vCPU, 4 GiB) installed from the bundle. Each variant got a fresh boot
+through `krun-colima stop/start`, with `KRUN_BLK_FLUSH` in the start environment (checked in the krunkit environment
+with `ps -E`). Script: `bench/round22-blk.sh ab|crash|stop`. Data: `results/round22/blk.csv`, `diag.csv` and
+`crash.csv`, raw logs in `results/round22/raw`. The Mac slept from 08:33 to 09:13 during one diagnostic block, so
+that block was discarded and repeated. All the other blocks ran without sleep, on AC power.
+
+| 6 interleaved pairs (3 sync first, 3 none first), median [range] | sync | none |
+|---|---|---|
+| fio 4k randwrite fsync=1, named volume, 30 s, IOPS | **18255** [16395–18986] | 16626 [16222–17269] |
+| fio fsync p50 / p99 µs | **42.8** / 149.5 | 51.2 / **137.2** |
+| MariaDB 20k single INSERTs flush=1 s | **1.53** [1.45–1.78] | 2.16 [2.08–2.28] |
+| MariaDB 20k single INSERTs flush=2 s | **0.51** [0.50–0.52] | 0.90 [0.86–0.91] |
+
+`none` does not close the gap: fio is 9 % slower in this block, and MariaDB is 40 % slower at flush=1 and 75 % slower
+at flush=2. The diagnostics (`diag.csv`, 2 pairs each) narrow down where the time goes:
+
+- In a second fio block with 15 s jobs, `none` came out ahead: buffered fsync=1 gave 16.9–17.0k vs 15.9–16.4k IOPS,
+  and O_DIRECT fsync=1 gave 17.6–18.2k vs 9.7–15.4k. So fio moves by about ±10 % between blocks, either way.
+- A 4 KiB O_DIRECT write with no flush takes 29.6 µs in both modes (33k IOPS), against 2 µs for a host `pwrite`
+  (`round19-syncbench`, which stays at 2.1 µs over 15 M random writes to a 1 GiB file, even sparse, so it does not
+  slow down while dirty data piles up). Per-request VM overhead, not the host sync, dominates the write path. Docker
+  VMM's 34k fsync=1 IOPS means about 15 µs per request.
+- MariaDB flush=2 issues only about 470 writes and 430 flushes in total, yet takes 0.90 s with `none` vs 0.51 s with
+  `sync`. With the datadir on tmpfs (no block I/O at all) it takes 0.88–0.92 s in both modes. A guest CPU loop and
+  fork are the same in both modes. So `none` is about as fast as no I/O at all, and the host `fsync` calls in `sync`
+  make this ping-pong workload faster. The likely reason is host scheduling: the block worker's syscalls keep the
+  krunkit threads on fast cores or at a higher clock. This was not proven (no CLPC/powermetrics trace).
+
+Crash test (`round22-blk.sh crash 10`, `none`): 4 writers on a named volume each report a record only after dd's
+`fsync`, and krunkit gets SIGKILL after 500–3500 reports. Over the 10 kills, all 23177 acknowledged
+records were on the volume (0 missing). `e2fsck -fn` of the data disk with Docker stopped (after the journal replay
+on boot) found no errors (exit 0, 10/10). Clean stop (`round22-blk.sh stop`): after a 64 MiB write and
+`krun-colima stop` (4.8 s), krunkit.log shows `synced disk on exit` for all three disks.
+
+Verdict: do not turn it on. The libkrun commit is pinned in the bundle and the lab `lib/` because its default (`sync`)
+is the old behaviour (bundle `krun-lab-20261216.tar.gz` sha256 `b06e347d`, `lib/libkrun.1.dylib` `76e56acb`). The wrappers leave `KRUN_BLK_FLUSH` unset, so the knob is available but off. The named-volume
+gap to Docker VMM sits in the per-request path (notification, completion interrupt, vCPU wake-up), not in the host
+sync. A next step would be to trace one QD1 request in krun against Docker VMM.
