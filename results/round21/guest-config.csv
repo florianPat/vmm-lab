@@ -1,0 +1,20 @@
+property,docker_vmm,krun,source
+kernel,7.0.14-linuxkit,Ubuntu HWE 7.0,uname / README
+data disk,vda virtio-blk over virtio-mmio,vdb virtio-blk,/sys/block
+disk image on host,Docker.raw raw sparse 128 GiB (sailor RawFileBackend),datadisk raw (libkrun),lsof / README
+write_cache,write back,write back,/sys/block/*/queue
+fua,0,0,/sys/block/*/queue
+scheduler,none,mq-deadline,/sys/block/*/queue
+hw queues,11,1,/sys/block/*/mq
+max_hw_sectors_kb,2147483647,n/a,/sys/block/*/queue
+docker data fs,ext4 /var/lib/docker,ext4 /var/lib/docker,/proc/mounts
+ext4 options,barrier commit=5 data=ordered discard noauto_da_alloc,barrier commit=5 data=ordered (defaults),/proc/fs/ext4/*/options
+guest sends FLUSH,yes,yes,write back + barrier
+host action per guest FLUSH,none: RawFileBackend::flush is `mov x0 #0; ret`,fsync(),libsailor disassembly / README round 16
+host action per virtiofs fsync,fcntl(F_BARRIERFSYNC),n/a here,libsailor disassembly
+host action at VM shutdown,fcntl(F_FULLFSYNC) on Docker.raw,n/a here,libsailor disassembly
+image open flags,O_RDWR (no O_SYNC/O_DSYNC),n/a,lsof +fg
+free page reporting order,2 (16 KiB = one host page),9 (2 MiB),/sys/module/page_reporting/parameters
+free page reporting delay,500 ms (Docker kernel parameter),2 s (kernel constant),kernel cmdline
+host release of reported pages,hv_vm_unmap + madvise(MADV_FREE) + hv_vm_map per range,2 MiB block replace (KRUN_BALLOON_REPLACE=1); smaller ranges MADV_FREE only,libsailor disassembly / libkrun balloon/macos.rs
+guest reclaim agent,none (drop_pagecache 0; pgsteal_proactive 0),krun-mem-trim timer,/proc/vmstat / README

@@ -33,7 +33,7 @@ Options:
 | `--profile NAME` | `krun` | Colima profile name; the docker context is `colima-NAME` |
 | `--cpus N` | all cores | VM CPUs |
 | `--memory GiB` | 8 | VM memory |
-| `--disk GiB` | 60 | Docker data disk (grows on demand) |
+| `--disk GiB` | 100 | Docker data disk, a sparse file: it takes only the space Docker uses on the Mac |
 | `--no-activate` | | do not switch the docker context to the new profile |
 
 The first run takes a few minutes: it creates the VM, installs Ubuntu's HWE kernel 7.0 with the patched virtiofs

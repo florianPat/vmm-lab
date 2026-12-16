@@ -1752,6 +1752,11 @@ its guest memory back to macOS within the 10 minutes; krun keeps about 1 GiB (th
 above 512 MiB, and the free page reporting replace mode did not bring the krunkit footprint down here). The two
 baselines differ by 435 MiB, which is the noise floor of the host-wide column.
 
+Correction (round 21): the +114 MiB lies below Docker VMM's own guest used + cache (~0.8 GiB) and inside the noise,
+so it does not show a near-zero idle cost. Docker VMM returns free guest memory (16 KiB page reporting) but keeps its
+page cache; the sailor footprint column misses the guest RAM and is not comparable with krun's. Best estimate at
+10 min idle: Docker VMM ~0.9 GiB, krun 1.9–2.9 GiB.
+
 ### Start times (bench/round14-start.sh and the starts of the other blocks; s)
 
 | | krun | Docker VMM |
@@ -2262,6 +2267,9 @@ Database and fsync (single runs):
 | same, flush=2 | 0.52 s | 0.50 s | 0.53 s |
 | MariaDB 1000-row INSERTs, flush=1 / 2 | 0.70 / 0.65 s | 0.74 / 0.70 s | 0.69 / 0.66 s |
 
+Docker VMM's named-volume lead is a durability trade-off: its raw disk backend acknowledges a guest FLUSH without
+any host sync (round 21), while krun does one host fsync per FLUSH.
+
 HTTP (p50 ms; parallel16 in req/s):
 
 | Path | krun | Docker VMM | VZ |
@@ -2352,6 +2360,12 @@ use (active + wired + compressor) is not usable this round: the no-engine baseli
 15274, 12205 and 13605 MiB, a spread larger than the effect (krun ended 1180 MiB *below* its baseline). VZ keeps
 its guest memory (footprint 1.9 GiB after the read set and after 10 idle minutes; the Ubuntu guest has no trim
 timer); krun keeps about 1 GiB as in round 14; Docker VMM gives its guest memory back.
+
+Correction (round 21): the sailor footprint column is not comparable. `footprint`'s headline misses guest pages
+mapped only in Hypervisor.framework's stage-2 tables, which is nearly all of sailor's guest RAM (the krun and VZ
+headlines undercount too, less). Docker VMM gives back free guest memory, not its page cache. Best comparable
+estimate at 10 min idle: Docker VMM ~0.9 GiB, krun 1.9–2.9 GiB (krun's ledger may count part twice), not 1 GiB vs
+75 MiB; to be re-measured with `phys_footprint` for both engines.
 
 ### Start times (bench/round14-start.sh and the starts of the other blocks; s)
 
@@ -2576,3 +2590,89 @@ connected through it stay forever, one per crash; nothing fails, they just pile 
 file every 5 s; upstream has no fix. With bundle `krun-lab-20261216` on a throw-away profile: SIGKILL krunkit or the
 host agent, then stop/start, leaves exactly one usernet and one mux; three normal stop/start cycles and a crash followed
 by `uninstall.sh` leave no process behind.
+
+## Round 21: Docker VMM block writes and memory (2026-12-16, AC power, 07:27–08:00)
+
+Why Docker VMM wins on named-volume fsync writes (round 18: 34k fio IOPS vs krun 14–16k, MariaDB single INSERTs
+flush=1 1.08 vs 1.66 s), and what its 75 MiB idle footprint means. Docker Desktop 4.102 (engine 29.10.1, kernel
+7.0.14-linuxkit, 11 vCPU / 8 GiB). Guest inspected from a privileged container (`nsenter -t 1`), host side with `ps`,
+`lsof`, `footprint`, `vmmap`, `sample` and `otool -tV` of `libsailor.dylib` (no root). The lab VM was started for
+daily use during the round and did a volume migration, so the memory part ran next to a busy krunkit; the fio block
+ran before. Data in results/round21 (`guest-config.csv`, `fio-vmm.csv`, `mem.csv`), raw logs and disassembly excerpts
+in results/round21/raw.
+
+### Block writes: Docker VMM does not sync on a guest FLUSH
+
+The guest asks for flushes like ours: virtio-blk with `write_cache` = write back, `fua` 0, ext4 with `barrier`,
+`commit=5`, `data=ordered` (plus `discard,noauto_da_alloc`). The differences in the guest are minor (scheduler `none`
+with 11 hardware queues vs our `mq-deadline` with 1). The difference is on the host: `com.docker.sailor` serves
+`Docker.raw` (raw sparse 128 GiB, opened O_RDWR without O_SYNC/O_DSYNC) through `virtio_blk::backend_raw::RawFileBackend`,
+whose `flush` is two instructions, `mov x0, #0; ret`: FLUSH completes with no syscall. `F_FULLFSYNC` on the image
+happens only in `flush_on_shutdown`; the qcow2 and VHDX backends do call `F_FULLFSYNC` on flush, and virtiofs
+`fsync` uses `F_BARRIERFSYNC`, so only the raw named-volume path skips it. A `sample` of sailor during fio
+`--fsync=1` shows the blk worker in `pwrite` and no fsync/fcntl frame.
+
+fio in Docker VMM (same job as round 7/16, 4 KiB randwrite on a fresh named volume, 15 s, 3 runs, Mac idle):
+
+| | IOPS | fsync p50 / p99 µs |
+|---|---|---|
+| buffered, fsync=1 | 24.5k–36.3k | 20–32 / 129–153 |
+| O_DIRECT, no fsync | 54–55k (write 16–18 µs) | – |
+| O_DIRECT, fsync=1 | 26–31k | **12.5–13.6** / 107–132 |
+
+With O_DIRECT, the fsync is a FLUSH round trip and takes 13 µs in the guest, less than the host's own
+pwrite + fsync floor (18.5 µs, round 16) and less than a bare host fsync (17 µs). A real host fsync per FLUSH cannot
+fit, which matches the disassembly. Most of our gap (round 19: ~1.1 FLUSH per fio op, one host fsync of 17–27 µs each) is
+that fsync. Docker VMM's acknowledged writes sit in the macOS page cache: they survive a crash of the VM or of
+Docker Desktop, not a macOS panic or power loss before writeback; for MariaDB with flush=1 that is roughly
+`innodb_flush_log_at_trx_commit=2`. Nothing to copy: the only lever is dropping the fsync, which we don't do. The
+guest scheduler (`none`) is untested and worth at most a few µs.
+
+### Memory: the 75 MiB is a counting artefact
+
+`footprint`'s headline "Footprint" (what `mem_snap` and rounds 12–18 recorded) only counts pages mapped in the
+process's own page tables. Guest pages touched only by the vCPUs live in the Hypervisor.framework stage-2 mapping
+and are missing; the `phys_footprint` ledger (in `footprint`'s "Auxiliary data", the MEM column of `top` and
+Activity Monitor) includes them. Docker VMM's guest RAM is a separate shared mapping that sailor rarely touches, so
+its headline stays tiny:
+
+| sailor (Docker VMM), MiB | RSS | headline footprint | phys_footprint | guest used / cache / free |
+|---|---|---|---|---|
+| guest cache full (07:41) | 5642 | **124** | **7915** | 480 / 7108 / 345 |
+| after the read set | 7040 | 852 | 7885 | 554 / 4805 / 2575 |
+| 1 min later | 3637 | 740 | 3739 | 524 / 2255 / 5154 |
+| 10 min idle | 3635 | 740 | 3729 | 528 / 2256 / 5150 |
+
+Docker VMM does give freed guest memory back, within a minute and per 16 KiB: the guest reports free pages at
+`page_reporting_order=2` (16 KiB, one host page) after 500 ms (a Docker kernel parameter), and sailor's
+`Vm::release_range` does `hv_vm_unmap` + `madvise(MADV_FREE)` + `hv_vm_map` per range. Host-wide memory in use fell
+by 3.1 GiB with the 4.1 GiB drop of its ledger. It does not trim the page cache: no reclaim agent in the guest
+(`drop_pagecache` 0, `pgsteal_proactive` 0; the cache shrank by kswapd while memory was full) and the cache stayed
+flat over 10 idle minutes. So Docker VMM's idle cost is guest used + page cache + a few hundred MiB, not 75 MiB.
+
+The krun numbers in rounds 12–18 are the same headline and undercount too, but less, because libkrun's devices touch
+guest pages through the process mapping. On the other side krunkit's ledger can exceed its guest: the daily VM
+(8 GiB, during a volume migration) showed headline 6492, `phys_footprint` 13.6 GiB, RSS 11 GiB. That matches
+headline + `--vmObjectDirty` (6492 + 7451), as if pages mapped both by the process and in stage 2 count twice; not
+verifiable without root (`footprint --unmapped`). Best comparable from round 18 (10 min idle, guest
+used + cache: krun 1.3 GiB, Docker VMM 0.75 GiB): RSS krunkit 2.86 GiB vs sailor 1.36 GiB, of which 0.45 GiB is the
+clean mapping of the read-only `desktop.img`. Docker VMM uses about a third to a half of krun's memory at idle,
+not a fourteenth. For future
+rounds record `phys_footprint`, headline and host-wide delta for both engines.
+
+Copyable without touching durability: report free pages at 16 KiB (`page_reporting.page_reporting_order=2` on the
+guest cmdline, or at runtime in `/sys/module/page_reporting/parameters/`) and release reported ranges in libkrun with
+`hv_vm_unmap` + `MADV_FREE` + `hv_vm_map` at 16 KiB instead of replacing whole 2 MiB blocks. Docker shows this works
+on macOS; the cost is a fragmented stage-2 mapping (sailor holds ~2060 guest RAM regions), to be measured.
+
+Corrections: round 18's table ("10 min idle 1363 / 75") and the deck (slide "Speicher im Leerlauf": "rund 1 GiB
+statt 75 MiB", and its note "Docker VMM (sailor) 75 MiB") compare krun's headline with a sailor headline that misses
+the guest RAM. Round 14's host-wide +114 MiB at 10 min idle lies below the guest's own used + cache (~0.8 GiB) and
+inside its ±0.4 GiB noise, so it does not show a near-zero cost either. Correct statement: both give free guest
+memory back (Docker VMM faster and at 16 KiB); at 10 min idle Docker VMM holds about 0.9 GiB (RSS minus image
+mapping), krun 1.9–2.9 GiB (RSS 2.86 GiB, of which up to the 1.0 GiB headline may count twice), not 1 GiB vs
+75 MiB.
+
+After the round: Docker Desktop left running (the lab VM's volume migration reads from it), context `desktop-linux`,
+the fio container and volume removed by name, `alpine` (pulled for this round) removed, `.vm-busy` removed, nothing
+committed.

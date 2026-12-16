@@ -5,7 +5,7 @@
 set -euo pipefail
 bundle=$(cd "$(dirname "$0")" && pwd)
 prefix=$HOME/.krun-lab
-profile=krun cpus=$(sysctl -n hw.ncpu) memory=8 disk=60 activate=true
+profile=krun cpus=$(sysctl -n hw.ncpu) memory=8 disk=100 activate=true
 given=() # resource and activation options from the command line
 
 die() { echo "error: $*" >&2; exit 1; }

@@ -1,0 +1,12 @@
+label,iops,write_clat_p50_us,sync_p50_us,sync_p99_us,cpu_pct
+fsync1-1,36344,1.0,20.1,152.6,31.9
+direct-nosync-1,54069,17.8,nan,nan,22.8
+direct-fsync1-1,31069,16.1,12.5,132.1,23.2
+fsync1-2,24511,1.1,32.4,134.1,23.5
+direct-nosync-2,55327,16.3,nan,nan,23.4
+direct-fsync1-2,26341,18.3,13.6,112.1,20.6
+fsync1-3,25276,1.1,30.8,128.5,24.3
+direct-nosync-3,54142,17.8,nan,nan,22.9
+direct-fsync1-3,27561,16.8,13.6,107.0,21.3
+fdatasync1,27401,1.1,32.1,96.8,25.0
+buffered-nosync,808514,0.6,nan,nan,100.0
