@@ -32,7 +32,7 @@ Options:
 | --- | --- | --- |
 | `--profile NAME` | `krun` | Colima profile name; the docker context is `colima-NAME` |
 | `--cpus N` | all cores | VM CPUs |
-| `--memory GiB` | 8 | VM memory |
+| `--memory GiB` | half the Mac's memory, 4–16 | VM memory: 8 GiB Mac 4, 16 GiB 8, 24 GiB 12, 32 GiB or more 16 |
 | `--disk GiB` | 100 | Docker data disk, a sparse file: it takes only the space Docker uses on the Mac |
 | `--no-activate` | | do not switch the docker context to the new profile |
 
@@ -62,8 +62,10 @@ start it with new values; they are saved for every later start:
     ~/.krun-lab/bin/krun-colima stop -p krun
     ~/.krun-lab/bin/krun-colima start -p krun --cpu 6 --memory 12
 
-All cores (the default) is fine: idle vCPUs cost nothing. The VM takes memory only as containers use it and gives
-free memory back slowly, so leave macOS at least 8 GiB: 6 GiB on a 16 GiB Mac, 8–12 GiB on 32 GiB or more.
+All cores (the default) is fine: idle vCPUs cost nothing. The VM takes memory only as containers use it, but its
+page cache grows to the VM size and goes back to macOS only slowly. macOS with an IDE and a browser needs 6–8 GiB,
+one Lando project 2–3 GiB, several with builds 6–8 GiB. Below 4 GiB for the VM is not worth it, above 16 GiB
+brings nothing for Compose or Lando.
 
 ## Use it with Lando
 

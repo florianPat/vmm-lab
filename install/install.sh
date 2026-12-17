@@ -5,7 +5,10 @@
 set -euo pipefail
 bundle=$(cd "$(dirname "$0")" && pwd)
 prefix=$HOME/.krun-lab
-profile=krun cpus=$(sysctl -n hw.ncpu) memory=8 disk=100 activate=true
+profile=krun cpus=$(sysctl -n hw.ncpu) disk=100 activate=true
+# Half the Mac's memory, 4 to 16 GiB: the guest page cache grows to the VM size and is given back only slowly.
+half=$(($(sysctl -n hw.memsize) / 2 ** 31))
+memory=$((half < 4 ? 4 : half > 16 ? 16 : half))
 given=() # resource and activation options from the command line
 
 die() { echo "error: $*" >&2; exit 1; }
