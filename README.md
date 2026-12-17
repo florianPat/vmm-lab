@@ -36,6 +36,7 @@ test data and built binaries.
 
 ## Scripts
 
+- `krun.sh start [--cpu N] [--memory GiB] | stop | status` daily use: starts the `krun` profile with the lab libkrun and host notify, or stops it.
 - `bench/restart-krun.sh lab|brew` restarts the `krun` profile with the lab or the Homebrew libkrun.
   Lab knobs: `KRUN_FS_ATTR_TIMEOUT_MS`, `KRUN_FS_ENTRY_TIMEOUT_MS`, `KRUN_FS_CACHE=never|auto|always`.
 - `bench/bench-fs.sh <context> <label>` find/grep/stat on the bind-mounted corpus.

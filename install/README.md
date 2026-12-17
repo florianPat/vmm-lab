@@ -53,6 +53,15 @@ Start and stop the VM with `~/.krun-lab/bin/krun-colima start -p krun` and `... 
 `~/.krun-lab/bin` to your PATH if you like). Use this command and not Homebrew's `colima`: only it knows about
 the profile. Stopping the VM removes its docker context, starting it creates it again.
 
+CPUs and memory: `install.sh --cpus N --memory GiB` sets them at install. To change them later, stop the VM and
+start it with new values; they are saved for every later start:
+
+    ~/.krun-lab/bin/krun-colima stop -p krun
+    ~/.krun-lab/bin/krun-colima start -p krun --cpu 6 --memory 12
+
+All cores (the default) is fine: idle vCPUs cost nothing. The VM takes memory only as containers use it and gives
+free memory back slowly, so leave macOS at least 8 GiB: 6 GiB on a 16 GiB Mac, 8–12 GiB on 32 GiB or more.
+
 ## Use it with Lando
 
 Released Lando versions remove all `DOCKER_*` variables from their environment, so `DOCKER_HOST` does not work.

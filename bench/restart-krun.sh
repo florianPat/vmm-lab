@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: [KRUN_FS_*=...] [KRUN_FS_NOTIFY=1] restart-krun.sh lab|brew
+# Usage: [KRUN_FS_*=...] [KRUN_FS_NOTIFY=1] restart-krun.sh lab|brew [colima start options, e.g. --cpu 6 --memory 12]
 # Restarts the colima "krun" profile with the lab libkrun (lab) or the Homebrew one (brew).
 set -euo pipefail
 lab=$(cd "$(dirname "$0")/.." && pwd)
@@ -16,7 +16,7 @@ fi
 if [[ ${KRUN_FS_NOTIFY:-} == 1 ]]; then
   export PATH=$lab/notify-bin:$PATH
 fi
-colima start krun >"$lab/results/last-start.log" 2>&1 || { tail -5 "$lab/results/last-start.log"; exit 1; }
-docker context use desktop-linux >/dev/null
+colima start krun "${@:2}" >"$lab/results/last-start.log" 2>&1 || { tail -5 "$lab/results/last-start.log"; exit 1; }
+docker context use colima-krun >/dev/null
 docker --context colima-krun info >/dev/null
 grep -h 'lab virtio-fs knobs' ~/.colima/_lima/colima-krun/krunkit.log 2>/dev/null | tail -1 || echo "brew libkrun (no lab knobs)"
