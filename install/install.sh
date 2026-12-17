@@ -1,11 +1,11 @@
 #!/bin/bash
-# Usage: install.sh [--profile NAME] [--cpus N] [--memory GiB] [--disk GiB] [--no-activate]
+# Usage: install.sh [--profile NAME] [--cpus N] [--memory GiB] [--disk GiB] [--no-activate] [--no-autostart]
 # Installs the patched krun stack into ~/.krun-lab and creates or updates a Colima profile (default: krun) on it.
 # Safe to run again. Needs no sudo and leaves Homebrew, Docker Desktop and other Colima profiles alone.
 set -euo pipefail
 bundle=$(cd "$(dirname "$0")" && pwd)
 prefix=$HOME/.krun-lab
-profile=krun cpus=$(sysctl -n hw.ncpu) disk=100 activate=true
+profile=krun cpus=$(sysctl -n hw.ncpu) disk=100 activate=true autostart=true
 # Half the Mac's memory, 4 to 16 GiB: the guest page cache grows to the VM size and is given back only slowly.
 half=$(($(sysctl -n hw.memsize) / 2 ** 31))
 memory=$((half < 4 ? 4 : half > 16 ? 16 : half))
@@ -20,6 +20,7 @@ while (($#)); do
     --memory) memory=${2:?--memory needs GiB}; given+=(--memory "$memory"); shift 2 ;;
     --disk) disk=${2:?--disk needs GiB}; given+=(--disk "$disk"); shift 2 ;;
     --no-activate) activate=false; given+=(--activate=false); shift ;;
+    --no-autostart) autostart=false; shift ;;
     -h | --help) sed -n '2,4s/^# \{0,1\}//p' "$0"; exit 0 ;;
     *) die "unknown option $1 (see --help)" ;;
   esac
@@ -156,13 +157,19 @@ rm -rf "$dir"
 
 ((fail)) && die "verification failed; see Troubleshooting in $prefix/README.md"
 
+if ! $autostart; then
+  "$prefix/bin/krun-autostart" off -p "$profile"
+elif [[ ! -e $prefix/home/$profile/autostart-off ]]; then
+  "$prefix/bin/krun-autostart" on -p "$profile"
+fi
+
 cat <<EOF
 
 Done in $SECONDS s. The Colima profile $profile runs on the patched krun stack.
 
   docker context      $ctx   (docker --context $ctx ..., or: docker context use $ctx)
   going back          $prefix/bin/krun-unconfigure -p $profile   (and again: $prefix/bin/krun-configure -p $profile)
-  start / stop        $kc start|stop -p $profile
+  start / stop        $kc start|stop -p $profile   (starts at login; off: $prefix/bin/krun-autostart off -p $profile)
   uninstall           $prefix/uninstall.sh --profile $profile
 
 Lando: released versions drop DOCKER_* variables, so switch the docker context and point Lando's engine at the

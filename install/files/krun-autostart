@@ -1,0 +1,54 @@
+#!/bin/bash
+# Usage: krun-autostart on|off [-p PROFILE]
+# Starts the profile's VM when you log in, through a LaunchAgent (colima start does nothing if the VM already runs).
+# off leaves a marker so that install.sh keeps it off.
+set -euo pipefail
+
+usage() { echo "usage: krun-autostart on|off [-p PROFILE]" >&2; exit 2; }
+mode=${1:-}
+[[ $mode == on || $mode == off ]] || usage
+shift
+profile=krun
+while (($#)); do
+  case $1 in
+    -p) profile=${2:?-p needs a profile}; shift 2 ;;
+    *) usage ;;
+  esac
+done
+prefix=$(cd "$(dirname "$0")/.." && pwd)
+kc=$prefix/bin/krun-colima
+label=local.krun-lab.$profile
+plist=$HOME/Library/LaunchAgents/$label.plist
+domain=gui/$(id -u)
+
+launchctl bootout "$domain/$label" 2>/dev/null || true
+if [[ $mode == off ]]; then
+  rm -f "$plist"
+  [[ -d $prefix/home/$profile ]] && touch "$prefix/home/$profile/autostart-off"
+  echo "autostart off for $profile"
+  exit 0
+fi
+[[ -d $prefix/home/$profile ]] || { echo "krun-autostart: no profile $profile in $prefix" >&2; exit 1; }
+rm -f "$prefix/home/$profile/autostart-off"
+mkdir -p "$(dirname "$plist")"
+cat >"$plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$label</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$kc</string><string>start</string><string>-p</string><string>$profile</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>$HOME/.docker/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>$prefix/home/$profile/autostart.log</string>
+  <key>StandardErrorPath</key><string>$prefix/home/$profile/autostart.log</string>
+</dict>
+</plist>
+PLIST
+plutil -lint -s "$plist"
+launchctl bootstrap "$domain" "$plist"
+echo "autostart on for $profile: the VM starts when you log in (off: $prefix/bin/krun-autostart off -p $profile)"

@@ -35,6 +35,7 @@ Options:
 | `--memory GiB` | half the Mac's memory, 4–16 | VM memory: 8 GiB Mac 4, 16 GiB 8, 24 GiB 12, 32 GiB or more 16 |
 | `--disk GiB` | 100 | Docker data disk, a sparse file: it takes only the space Docker uses on the Mac |
 | `--no-activate` | | do not switch the docker context to the new profile |
+| `--no-autostart` | | do not start the VM when you log in (the default starts it, see Use it) |
 
 The first run takes a few minutes: it creates the VM, installs Ubuntu's HWE kernel 7.0 with the patched virtiofs
 module (DKMS), the notify agent and `apparmor=0` on the kernel command line, restarts the VM and checks the result.
@@ -55,6 +56,11 @@ Without `--no-activate` your docker context now points to the new profile.
 Start and stop the VM with `~/.krun-lab/bin/krun-colima start -p krun` and `... stop -p krun` (add
 `~/.krun-lab/bin` to your PATH if you like). Use this command and not Homebrew's `colima`: only it knows about
 the profile. Stopping the VM removes its docker context, starting it creates it again.
+
+The VM starts when you log in, through the LaunchAgent `~/Library/LaunchAgents/local.krun-lab.krun.plist`; it
+stays stopped if you stopped it, until the next login. Turn that off or on again with
+`~/.krun-lab/bin/krun-autostart off -p krun` (or `on`); `install.sh` keeps your choice. `krun-unconfigure` turns it
+off, `krun-configure` on.
 
 CPUs and memory: `install.sh --cpus N --memory GiB` sets them at install. To change them later, stop the VM and
 start it with new values; they are saved for every later start:

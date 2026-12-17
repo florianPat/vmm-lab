@@ -17,6 +17,7 @@ ctx=colima-$profile
 
 cur=$(env -u DOCKER_HOST docker context show 2>/dev/null || true)
 "$prefix/bin/krun-files" -p "$profile" unmount
+"$prefix/bin/krun-autostart" off -p "$profile"
 "$prefix/bin/krun-colima" stop -p "$profile"
 
 # Installs from before previous-context was recorded came from Docker Desktop, or from nothing.

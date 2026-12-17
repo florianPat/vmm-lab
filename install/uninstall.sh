@@ -38,6 +38,7 @@ if [[ -x $prefix/bin/krun-files ]]; then
   "$prefix/bin/krun-files" -p "$profile" unmount || die "unmount the krun-files shares first: $prefix/files/$profile"
 fi
 if mount | grep -qF " on $prefix/files/$profile/"; then die "still mounted: $prefix/files/$profile"; fi
+"$prefix/bin/krun-autostart" off -p "$profile" 2>/dev/null || true
 if [[ -d $prefix/home/$profile ]]; then
   "$kc" delete -p "$profile" --force --data
 fi
