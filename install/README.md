@@ -38,6 +38,9 @@ Options:
 
 The first run takes a few minutes: it creates the VM, installs Ubuntu's HWE kernel 7.0 with the patched virtiofs
 module (DKMS), the notify agent and `apparmor=0` on the kernel command line, restarts the VM and checks the result.
+It also sets the Docker daemon like Docker Desktop: build cache limit 20 GB, and networks as /24 from
+172.16.0.0/12 (about 4096 instead of Docker's 31, for many Compose or Lando projects at once). A `docker:` section you
+changed in the profile's `colima.yaml` stays as it is.
 Running it again is safe; it only changes what is missing and checks again. For a profile that exists, only the
 options you pass change it (`--cpus`, `--memory`, `--disk`, `--no-activate`); the others keep their saved values.
 

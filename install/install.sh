@@ -89,6 +89,15 @@ if [[ ! -e $prefix/home/$profile/previous-context && -n $prev && $prev != "$ctx"
   echo "$prev" >"$prefix/home/$profile/previous-context"
 fi
 
+# Docker Desktop's build cache limit, and more, smaller networks than Docker's ~31 default ones so that many
+# Compose or Lando projects can run at once. Only an unchanged docker section is replaced.
+yaml=$prefix/home/$profile/colima.yaml
+daemon=false
+if grep -qx 'docker: {}' "$yaml"; then
+  perl -pi -e 's|^docker: \{\}$|docker:\n  builder:\n    gc:\n      defaultKeepStorage: 20GB\n      enabled: true\n  default-address-pools:\n    - base: 172.16.0.0/12\n      size: 24|' "$yaml"
+  daemon=true
+fi
+
 echo "== guest provisioning"
 kernel=$(awk '$1 == "kernel" { print $2 }' "$prefix/MANIFEST")
 "$kc" ssh -p "$profile" -- sudo bash "$prefix/guest/provision.sh" "$kernel" 2>&1 | tee "$prefix/provision.log" ||
@@ -96,7 +105,7 @@ kernel=$(awk '$1 == "kernel" { print $2 }' "$prefix/MANIFEST")
 result=$(tail -1 "$prefix/provision.log")
 [[ $result == "result "* ]] || die "guest provisioning failed, see $prefix/provision.log"
 kernel=${result#*kernel=} && kernel=${kernel%% *}
-if [[ $result == *reboot=1 ]]; then
+if [[ $result == *reboot=1 ]] || $daemon; then
   echo "== restarting the VM into $kernel"
   "$kc" stop -p "$profile"
   start
