@@ -2342,11 +2342,11 @@ none); no engine finished the write set. On the efficiency cores Docker VMM's wr
 (tar 117 vs 181 s, npm 66 vs 179 s; round 14 had both near 180 s); the first of its three write runs took 533 s,
 the other two 308–320 s. VZ is the slowest engine on the E-cores in every metadata row.
 
-Caveat, open: the Docker VMM write rows are suspect. Its first write run matches round 14 (tar 181 s, npm 169 s)
-and the next two are 2–3× faster, while krun repeats round 14 exactly. `pin` applies `taskpolicy -b` once per
-block to the processes found at that moment; if Docker VMM's work moved to threads or processes that escaped the
-background policy after the first run, those runs were partly on P-cores. To be re-measured with the pin re-applied
-and checked (priority 4 in `ps`) before every step.
+Caveat: the Docker VMM write rows looked suspect (first run like round 14, the next two 2–3× faster) and were
+re-measured in round 23 with the pin re-applied before every step and checked per thread during it. Docker VMM's
+fast runs hold up (tar 123 s, npm 71 s, median of 3), its 533 s first run was the outlier; krun also came out
+faster than here (tar 142 s, npm 73 s), so on the E-cores both engines are now within 15 % of each other. See
+[Round 23](#round-23-e-core-write-set-with-a-verified-pin-2026-12-17-battery-07010749).
 
 ### Memory (bench/round14-mem.sh; MiB)
 
@@ -2730,3 +2730,48 @@ Verdict: do not turn it on. The libkrun commit is pinned in the bundle and the l
 is the old behaviour (bundle `krun-lab-20261216.tar.gz` sha256 `b06e347d`, `lib/libkrun.1.dylib` `76e56acb`). The wrappers leave `KRUN_BLK_FLUSH` unset, so the knob is available but off. The named-volume
 gap to Docker VMM sits in the per-request path (notification, completion interrupt, vCPU wake-up), not in the host
 sync. A next step would be to trace one QD1 request in krun against Docker VMM.
+
+## Round 23: E-core write set with a verified pin (2026-12-17, battery, 07:01–07:49)
+
+Re-measures the round 14/18 E-core write set (round7-write.sh steps on the bind mount: tar 22k, PHP cache warmup
+and rewarm 10k, npm 33k, rm -rf) because round 18's Docker VMM rows were suspect (see the caveat in round 18).
+`bench/round23-ecore.sh krun|vmm <label> bg|p` runs one set on the running engine; in `bg` mode it re-applies
+`taskpolicy -b` to all VM processes before every step and requires every thread at priority ≤ 4 in `ps -M`
+(three tries, else the run is invalid), and a sampler re-applies the pin and logs threads above 4 every 2 s during
+the step (`results/round23/pin.csv`: procs, threads, threads not in background before the step, tries, samples,
+samples with an offender, most offenders in one sample). `bench/round23-all.sh` alternates the engines
+(vmm, krun, krun, vmm, vmm, krun, then one unpinned P-core run each), `bench/round23-summary.py` writes
+`results/round23/summary.csv`; runs in `write.csv`.
+
+Setup: lab profile `krun` with the install bundle settings (`krun_up`, lib `76e56acb`, 11 vCPU / 8 GiB), Docker
+Desktop 4.102 (engine 29.10.1, 11 CPU / 8 GiB), one engine at a time. MacBook on battery the whole round (98 → 89 %,
+low power mode off), no sleep or wake in `pmset -g log`, Mac otherwise idle. Rounds 14 and 18 ran on AC.
+
+| s, median (min–max) of 3 | krun, E-cores | Docker VMM, E-cores | krun, P-cores (1 run) | Docker VMM, P-cores (1 run) |
+|---|---|---|---|---|
+| tar_extract_22k | 142.4 (126.0–143.6) | **122.7** (113.4–126.4) | **8.39** | 9.56 |
+| cache_warmup_10k | **32.2** (25.0–35.8) | 34.5 (31.5–39.1) | **2.27** | 2.49 |
+| cache_rewarm_10k | **36.5** (29.1–40.2) | 39.6 (35.8–40.0) | **2.79** | 3.04 |
+| npm_extract_33k | 72.7 (72.5–74.4) | **70.6** (70.1–80.8) | **4.97** | 5.81 |
+| rm_rf_all | 81.3 (74.3–89.3) | **67.0** (63.3–71.8) | 10.18 | **8.86** |
+
+Pin evidence: every pinned step started with all threads in background on the first try (Docker VMM 8–9
+processes, 234–259 threads; krun 4 processes, 69 threads), except one Docker VMM step where `com.docker.sailor`'s
+main thread was at 46 and the second try fixed it. During the steps at most 1–3 threads were above 4 in a sample,
+in 0–4 of 12–74 samples per step, always a single sailor or krunkit thread, pinned again within 2 s. The pin did
+not leak.
+
+Result: Docker VMM's fast round 18 runs (tar 107–117 s, npm 62–66 s) are reproduced, the slow first run (533 s
+write step) is not; the "escaped threads" explanation does not hold. krun is faster than in rounds 14/18 too
+(tar 142 vs 180 s, npm 73 vs 179 s) while the P-core times are within 7 % of round 18, so something in the E-core conditions
+changed for both engines (battery instead of AC, lib `76e56acb` instead of `1a686925`); this round cannot separate
+the two. On the E-cores the engines are now within 15 % on every step, Docker VMM ahead on tar and rm -rf, krun on
+the PHP cache steps. On the P-cores krun is 8–15 % faster except on rm -rf.
+
+Discarded: Docker VMM's first run (tar 160.6 s, npm 70.2 s; `valid=0` in `write.csv`) failed a rule dropped
+afterwards (offending threads in more than 5 % of the samples: sailor's main thread at 46 in 4 of 17 samples of the
+cache warmup); the rule counted single kernel-boosted threads the pin cannot hold down, so the run was repeated.
+Not done: the `once` control mode in `round23-ecore.sh` (round 18's pin-once method side by side), and the idle
+memory block (`bench/round23-mem.sh`: footprint headline vs `phys_footprint`, host in use, at 0/5/10 min idle after
+the round 16 read workload); the Docker VMM memory run was aborted after its idle-0 sample when the owner needed
+the Mac.

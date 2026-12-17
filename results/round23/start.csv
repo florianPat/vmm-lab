@@ -1,0 +1,6 @@
+vmm,vm_start_s,2.24,r23,battery
+krun,vm_start_s,9.26,r23,battery
+vmm,vm_start_s,2.22,r23,battery
+krun,vm_start_s,7.04,r23,battery
+vmm,vm_start_s,2.26,mem,battery
+vmm,vm_start_s,2.37,cleanup,battery
