@@ -2799,6 +2799,9 @@ The host Δ column is noise at this scale (krun ends 1 GiB below its own baselin
 rest of the Mac does in the 30 s before each run. Docker VMM's idle-0 sample matches the aborted run of this round
 (`phys_footprint` 3330 vs 3414).
 
+(Round 26 found that `phys_footprint` counts guest pages that krunkit wrote twice: krun's real values are the
+`--vmObjectDirty` column, 2.0 GiB after 10 minutes; see "The base overhead" there.)
+
 Result: at idle Docker VMM needs about 1.6 GiB, krun 2.0–3.0 GiB once the trim timer has run and up to 5.4 GiB
 right after a cache-filling workload. Candidates, not done: 16 KiB free page reporting (the copyable part above) and
 a shorter trim delay.
@@ -2844,5 +2847,34 @@ minutes, because the old 5-minute average was already low. No slowdown: read set
 (churn 2.6–3.0 s in both); one A tar took 34.6 s instead of 14–17 s (run with load, cause not found), and A's
 cold `find` varied 2.1–6.4 s against B's 2.1–2.2 s.
 
-Open: krun's boot footprint (1.63–1.70 GiB) is about 0.7 GiB above what the guest uses (used + cache 0.92 GiB);
-Docker VMM's is about 0.2 GiB above (round 23).
+### The base overhead: `phys_footprint` counts host-written guest pages twice
+
+krun's boot footprint (1.63–1.70 GiB) looked about 0.7 GiB above what the guest uses (used + cache 0.92 GiB),
+Docker VMM's about 0.2 GiB. On a throw-away VM (8 GiB, 4 CPUs, lab libkrun `lab/round26`), caches dropped and
+memory compacted before each step, 2 GiB were written into guest memory once by the guest (`dd` to tmpfs) and once
+by the host (`cat` of a 2 GiB file on the virtio-fs mount: krunkit `pread()`s into guest RAM through its own
+mapping), twice each (`results/round26/double-count.csv`, MiB):
+
+| step | headline | `--vmObjectDirty` | `phys_footprint` | Mac free | guest not free |
+|---|---|---|---|---|---|
+| base | 254–295 | 621–674 | 862–956 | 5358–5564 | 558–564 |
+| guest wrote 2 GiB | +1 | +1979 / +2012 | **+1981 / +2013** | −2018 / −1863 | +2058 / +2037 |
+| host wrote 2 GiB | +2035 / +2020 | +2028 / +2014 | **+4063 / +4034** | −1885 / −2034 | +2053 / +2059 |
+
+A page that krunkit writes into guest memory counts once in the process's own mapping (headline) and once in the
+VM object (`--vmObjectDirty`); `phys_footprint`, which Activity Monitor shows as "Memory", is their sum. The Mac's
+free memory falls by 2 GiB either way. The double count ends when the guest frees the page. Every virtio-fs read
+and every block read lands this way, so the guest page cache, the boot cache included, counts twice. krunkit's
+real cost is `footprint --vmObjectDirty`.
+
+The 0.7 GiB at boot are thus about 0.3 GiB of boot cache counted twice, 283 MiB that the guest kernel reserves
+(`dmesg` "reserved": struct pages, kernel image; not in `free`'s "used", but touched guest memory), and about
+70 MiB on the host side (`--vmObjectDirty` minus guest memory not free: libkrun, firmware, malloc). Nothing big to
+win on the host side. Avoiding the double count would need another way for libkrun to write into guest memory
+(XNU accounting, unclear outcome) and would change the number shown, not the memory used; not done.
+
+Corrections to earlier rounds: round 23's krun idle rows (`phys_footprint` 5358 / 5403 / 3012) overstate krun by
+the host-written cache; counted like Docker VMM (`--vmObjectDirty`, 3168 / 3200 / 1993) krun holds 2.0 GiB after
+10 idle minutes against Docker VMM's 1.6 GiB, and 3.2 GiB right after the workload against 3.3 GiB. Docker VMM's
+`--vmObjectDirty` is not comparable (it counts the clean mapping of `desktop.img`), its `phys_footprint` is. Round
+26's rows are `phys_footprint` too: after the trim, about 0.3 GiB of each is the double-counted cache.

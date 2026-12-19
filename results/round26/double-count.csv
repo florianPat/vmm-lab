@@ -1,0 +1,10 @@
+step,headline_mib,objdirty_mib,phys_footprint_mib,host_free_mib,guest_nonfree_mib
+base1,295,674,956,5564,563
+guest_wrote_2g_1,296,2653,2937,3546,2621
+base1-b,254,621,862,5439,562
+host_wrote_2g_1,2289,2649,4925,3554,2615
+base2,268,629,885,5358,564
+guest_wrote_2g_2,269,2641,2898,3495,2601
+base2-b,269,634,891,5560,558
+host_wrote_2g_2,2289,2648,4925,3526,2617
+end,260,621,869,5436,552
