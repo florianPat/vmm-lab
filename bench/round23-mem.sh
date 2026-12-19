@@ -28,7 +28,10 @@ eng_up "$e" mem
 sleep 60
 snap boot
 "$here/bench-fs.sh" "$ctx" "$e-mem" >>"$r14/raw/mem-bench-fs.csv"
-edocker "$e" run --rm -v "$lab/corpus/cms:/src:ro" vmm-bench sh -c 'tar cf - -C /src . | wc -c' >>"$r14/raw/mem-tar-bytes.txt"
+bytes=$(edocker "$e" run --rm -v "$lab/corpus/cms:/src:ro" vmm-bench sh -c 'tar cf - -C /src . | wc -c')
+echo "$e ${bytes:-none}" >>"$r14/raw/mem-tar-bytes.txt"
+# A workload that silently did not run leaves the page cache empty and makes the idle rows look good.
+[[ ${bytes:-0} -gt 1000000 ]] || { echo "# mem $e: workload did not run (tar bytes ${bytes:-none})" | tee -a "$r14/power.log"; exit 3; }
 i0=$(date +%s)
 snap idle_0min
 sleep $((i0 + 300 - $(date +%s))); snap idle_5min

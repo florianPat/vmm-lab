@@ -2771,7 +2771,38 @@ the PHP cache steps. On the P-cores krun is 8–15 % faster except on rm -rf.
 Discarded: Docker VMM's first run (tar 160.6 s, npm 70.2 s; `valid=0` in `write.csv`) failed a rule dropped
 afterwards (offending threads in more than 5 % of the samples: sailor's main thread at 46 in 4 of 17 samples of the
 cache warmup); the rule counted single kernel-boosted threads the pin cannot hold down, so the run was repeated.
-Not done: the `once` control mode in `round23-ecore.sh` (round 18's pin-once method side by side), and the idle
-memory block (`bench/round23-mem.sh`: footprint headline vs `phys_footprint`, host in use, at 0/5/10 min idle after
-the round 16 read workload); the Docker VMM memory run was aborted after its idle-0 sample when the owner needed
-the Mac.
+Not done: the `once` control mode in `round23-ecore.sh` (round 18's pin-once method side by side).
+
+### Idle memory (`bench/round23-mem.sh`, 2026-12-18/19, battery 99–100 %)
+
+Each engine started fresh (8 GiB, 11 CPUs; krun with the daily profile's libkrun `lab/round25`), 60 s boot, then the
+round 16 read set (`bench-fs.sh`) and a tar of the whole 1.5 GB corpus to fill the guest page cache, then 10 min idle.
+MiB; host Δ = host memory in use (active + wired + compressor) minus the baseline with both engines down.
+
+| | step | RSS | headline | `--vmObjectDirty` | `phys_footprint` | guest used / cache / free | host Δ |
+|---|---|---|---|---|---|---|---|
+| krun | boot | 1935 | 654 | 1280 | 1923 | 316 / 618 / 6977 | +1241 |
+| krun | idle 0 | 5398 | 2255 | 3168 | 5358 | 388 / 2423 / 5099 | +206 |
+| krun | idle 5 | 5407 | 2258 | 3200 | 5403 | 311 / 2427 / 5173 | +196 |
+| krun | idle 10 | 3019 | 1075 | 1993 | **3012** | 352 / 812 / 6746 | −979 |
+| Docker VMM | boot | 1624 | 76 | 1378 | 1223 | 406 / 632 / 6896 | +1734 |
+| Docker VMM | idle 0 | 3725 | 408 | 3577 | 3330 | 389 / 1018 / 6527 | +2931 |
+| Docker VMM | idle 5 | 2005 | 393 | 3581 | 1594 | 415 / 529 / 6989 | +1872 |
+| Docker VMM | idle 10 | 2002 | 393 | 3582 | **1589** | 413 / 530 / 6992 | +1947 |
+
+After 10 idle minutes krun's ledger is 3.0 GiB, Docker VMM's 1.6 GiB, with about the same guest content (used +
+cache 1.16 vs 0.94 GiB). krun's `phys_footprint` again equals headline + `--vmObjectDirty` (1075 + 1993 = 3068),
+the possible double count described above, so its real cost lies between 2.0 and 3.0 GiB. The difference in
+timing: Docker VMM's guest gives the read cache back within 5 minutes (page reporting at 16 KiB), krun holds it until
+`krun-mem-trim` runs, which waits for a 5-minute load average below 0.5 and so first fires between 5 and 10 min.
+The host Δ column is noise at this scale (krun ends 1 GiB below its own baseline); the baseline moves with what the
+rest of the Mac does in the 30 s before each run. Docker VMM's idle-0 sample matches the aborted run of this round
+(`phys_footprint` 3330 vs 3414).
+
+Result: at idle Docker VMM needs about 1.6 GiB, krun 2.0–3.0 GiB once the trim timer has run and up to 5.4 GiB
+right after a cache-filling workload. Candidates, not done: 16 KiB free page reporting (the copyable part above) and
+a shorter trim delay.
+
+Invalid runs (rows kept locally, not committed): the first Docker VMM run found no `vmm-bench` image (removed after the E-core set);
+the second ran its workload in 2 s without an error and left the cache empty; the cause
+was not found, a manual run right after worked. `round23-mem.sh` now aborts when the tar returns no bytes.

@@ -4,3 +4,9 @@ vmm,vm_start_s,2.22,r23,battery
 krun,vm_start_s,7.04,r23,battery
 vmm,vm_start_s,2.26,mem,battery
 vmm,vm_start_s,2.37,cleanup,battery
+vmm,vm_start_s,3.35,mem,battery
+krun,vm_start_s,7.13,mem,battery
+vmm,vm_start_s,3.38,prep,battery
+vmm,vm_start_s,2.07,mem,battery
+vmm,vm_start_s,2.26,diag,battery
+vmm,vm_start_s,2.14,mem,battery

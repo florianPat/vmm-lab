@@ -1,0 +1,9 @@
+engine,step,time,proc,rss_mib,footprint_headline_mib,footprint_vmobject_mib,phys_footprint_mib,host_used_mib,host_baseline_mib,guest_used_mib,guest_buff_mib,guest_free_mib,power,batt
+krun,boot,23:59:37,krunkit,1935,654,1280,1923,12995,11754,316,618,6977,battery,100
+krun,idle_0min,00:00:20,krunkit,5398,2255,3168,5358,11960,11754,388,2423,5099,battery,100
+krun,idle_5min,00:05:19,krunkit,5407,2258,3200,5403,11950,11754,311,2427,5173,battery,100
+krun,idle_10min,00:10:19,krunkit,3019,1075,1993,3012,10775,11754,352,812,6746,battery,100
+vmm,boot,00:33:28,com.docker.sailor,1624,76,1378,1223,13117,11383,406,632,6896,battery,100
+vmm,idle_0min,00:33:55,com.docker.sailor,3725,408,3577,3330,14314,11383,389,1018,6527,battery,100
+vmm,idle_5min,00:38:55,com.docker.sailor,2005,393,3581,1594,13255,11383,415,529,6989,battery,100
+vmm,idle_10min,00:43:56,com.docker.sailor,2002,393,3582,1589,13330,11383,413,530,6992,battery,99
