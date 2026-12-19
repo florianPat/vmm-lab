@@ -2806,3 +2806,43 @@ a shorter trim delay.
 Invalid runs (rows kept locally, not committed): the first Docker VMM run found no `vmm-bench` image (removed after the E-core set);
 the second ran its workload in 2 s without an error and left the cache empty; the cause
 was not found, a manual run right after worked. `round23-mem.sh` now aborts when the tar returns no bytes.
+
+## Round 26: free memory sooner (2026-12-19, battery 78–100 %)
+
+Two changes, measured together against the released stack:
+
+- libkrun `lab/round26`: the balloon gives back reported ranges of any whole host pages, not only whole 2 MiB
+  blocks. Partial blocks are `madvise(MADV_FREE)`d while the range is out of the hypervisor mapping, as Docker
+  VMM's sailor does (round 21); whole blocks are still replaced. The guest reports at `page_reporting_order=2`
+  (16 KiB, one Mac page) instead of 9 (2 MiB), set by `provision.sh` through tmpfiles.
+- `krun-mem-trim`: runs every minute instead of every 5, and reclaims once the 1-minute load average was below
+  0.5 on two runs in a row, instead of the 5-minute load average once. A pause of a minute keeps the cache.
+
+Same branch: the halt polling commits (round 8, off by default since) and `KRUN_BLK_FLUSH` (round 22, off) are
+dropped, 47 own commits on `stable-1.19.x` instead of 50.
+
+`bench/round26-mem.sh <bundle> <released dylib> A B B A` installs a bundle on a throw-away profile (4 CPUs, 8 GiB)
+per run: A = libkrun and `provision.sh` of krun-lab-20261218-3, B = the new ones. Each run: 60 s boot, the round
+16 read set and a tar of the corpus, 10 idle minutes sampled each minute (`phys_footprint` of krunkit, guest
+`free -m`), then a churn step (512 MiB written to tmpfs and deleted, 3 times). `R26_LOAD=300 R26_IDLE_MIN=15`
+adds 5 minutes of 4 busy vCPUs after the workload, as a test suite would. Results in `results/round26/`.
+
+| run | boot | idle 0 | idle 10 | idle 15 | trimmed at |
+|---|---|---|---|---|---|
+| A 1 | 1685 | 5234 | 2349 | | 2 min |
+| B 2 | 1632 | 5149 | 2128 | | 2 min |
+| B 3 | 1636 | 5174 | 2181 | | 2 min |
+| A 4 | 1694 | 5202 | 2371 | | 2 min |
+| B with 5 min load | 1655 | 5190 | 2138 | 2132 | 4 min after the load |
+| A with 5 min load | 1698 | 5226 | 5223 | 2439 | 15 min after the load |
+
+MiB, `phys_footprint`. Guest content after the trim is the same in both (used about 480, cache 810–840).
+
+Result: 16 KiB reporting saves about 200 MiB after the trim (2.13–2.18 vs 2.35–2.44 GiB). The timer is the larger
+effect: after a busy phase A held 5.2 GiB for 15 minutes, B gave it back after 4. Without load both trim at 2
+minutes, because the old 5-minute average was already low. No slowdown: read set, tar and churn time the same
+(churn 2.6–3.0 s in both); one A tar took 34.6 s instead of 14–17 s (run with load, cause not found), and A's
+cold `find` varied 2.1–6.4 s against B's 2.1–2.2 s.
+
+Open: krun's boot footprint (1.63–1.70 GiB) is about 0.7 GiB above what the guest uses (used + cache 0.92 GiB);
+Docker VMM's is about 0.2 GiB above (round 23).

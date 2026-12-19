@@ -231,17 +231,23 @@ systemctl disable docker.service docker.socket containerd.service >/dev/null 2>&
 mkdir -p /etc/systemd/network/10-netplan-eth0.network.d
 printf '[Network]\nLinkLocalAddressing=no\nIPv6AcceptRA=no\n' | put 0644 /etc/systemd/network/10-netplan-eth0.network.d/krun-lab.conf || true
 
-# Memory back to the Mac: the krunkit wrapper turns on libkrun's replace mode for free page reports; this timer
-# makes page cache free when the VM has been idle for minutes, so the guest reports it.
+# Memory back to the Mac: the krunkit wrapper turns on libkrun's replace mode for free page reports. The guest
+# reports free 16 KiB pieces (one Mac page, as Docker VMM does) instead of 2 MiB blocks, so freed memory goes back
+# without compaction. This timer makes page cache free once the VM has been idle for a few minutes.
+printf 'w- /sys/module/page_reporting/parameters/page_reporting_order - - - - 2\n' |
+  put 0644 /etc/tmpfiles.d/krun-lab-page-reporting.conf || true
+echo 2 >/sys/module/page_reporting/parameters/page_reporting_order 2>/dev/null || true
 put 0755 /usr/local/sbin/krun-mem-trim <<'EOF' || true
 #!/bin/bash
-# Reclaims page cache above 512 MiB when the 5-minute load average is below 0.5. Busy VMs keep their cache.
-read -r _ load5 _ </proc/loadavg
-[[ $load5 =~ ^0\.[0-4] ]] || exit 0
+# Reclaims page cache above 512 MiB when the 1-minute load average was below 0.5 on two runs in a row, so a short
+# pause between test runs keeps the cache.
+read -r load1 _ </proc/loadavg
+mark=/run/krun-mem-trim.idle
+[[ $load1 =~ ^0\.[0-4] ]] || { rm -f "$mark"; exit 0; }
+[[ -e $mark ]] || { touch "$mark"; exit 0; }
 cache=$(awk '/^(Buffers|Cached):/ { s += $2 } END { print s }' /proc/meminfo)
 ((cache > 524288)) || exit 0
 echo "$((cache - 524288))K" >/sys/fs/cgroup/memory.reclaim 2>/dev/null || true
-# Free page reporting only reports free 2 MiB blocks; reclaimed cache is scattered below that until compacted.
 echo 1 >/proc/sys/vm/compact_memory 2>/dev/null || true
 EOF
 put 0644 /etc/systemd/system/krun-mem-trim.service <<'EOF' || true
@@ -255,9 +261,9 @@ if put 0644 /etc/systemd/system/krun-mem-trim.timer <<'EOF'; then
 [Unit]
 Description=krun-lab: give idle page cache back to the Mac
 [Timer]
-OnBootSec=3min
-OnUnitActiveSec=5min
-AccuracySec=1min
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=5s
 [Install]
 WantedBy=timers.target
 EOF

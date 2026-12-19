@@ -128,6 +128,7 @@ check "notify agent connected (vsock 1030)" yes "$(g sh -c 'ss -H --vsock state 
 check "kernel command line" apparmor=0 "$(g grep -ow apparmor=0 /proc/cmdline)"
 check "krun-files Samba only on loopback" yes "$(g bash -c 'p=$(awk "\$1 == \"smb\" && \$2 == \"ports\" { print \$4 }" /etc/samba/smb.conf); [[ $(ss -Hltn "( sport = :$p or sport = :445 or sport = :139 )" | awk "{ print \$4 }") == "127.0.0.1:$p" ]] && echo yes')"
 check "memory trim timer" active "$(g systemctl is-active krun-mem-trim.timer)"
+check "free page reporting in 16 KiB pieces (order)" 2 "$(g cat /sys/module/page_reporting/parameters/page_reporting_order)"
 pid=$(pgrep -f "$prefix/home/_lima/colima-$profile/krunkit-restful.sock" | head -1 || true)
 loaded=$([[ -n $pid ]] && lsof -p "$pid" -Fn | sed -n 's/^n\(.*libkrun.*\)/\1/p' | head -1 || true)
 check "krunkit loads the lab libkrun" "$prefix/lib/libkrun.1.dylib" "$loaded"

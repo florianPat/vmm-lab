@@ -3,7 +3,6 @@
 # the vsock port (1030) through which the guest agent receives host file change notifications.
 set -euo pipefail
 prefix=$(cd "$(dirname "$0")/.." && pwd)
-export KRUN_HALT_POLL_US=${KRUN_HALT_POLL_US:-0}
 export KRUN_FS_ATTR_TIMEOUT_MS=${KRUN_FS_ATTR_TIMEOUT_MS:-60000}
 export KRUN_FS_ENTRY_TIMEOUT_MS=${KRUN_FS_ENTRY_TIMEOUT_MS:-60000}
 export KRUN_FS_CACHE=${KRUN_FS_CACHE:-always}
