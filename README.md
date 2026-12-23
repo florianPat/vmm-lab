@@ -3,6 +3,55 @@
 Local lab, 2026-12-12/13. MacBook (Apple Silicon, 11 cores, 36 GiB), macOS 27.2.1.
 Docker Desktop 4.102 on Docker VMM; Colima profiles `vz` and `krun`, each 11 CPU / 8 GiB.
 
+## Quick start: use the krun stack
+
+Apple Silicon, the docker CLI (e.g. from Docker Desktop), about 15 GiB free. Everything goes into `~/.krun-lab`; Homebrew's Colima,
+Docker Desktop and your other profiles stay as they are. Details: [install/README.md](install/README.md).
+
+**Install** (the latest release; compare the sha256 with the one in the
+[release notes](https://github.com/florianPat/vmm-lab/releases/latest)):
+
+    cd ~/Downloads
+    curl -fLO "$(curl -fsSL https://api.github.com/repos/florianPat/vmm-lab/releases/latest |
+      grep -o 'https://[^"]*/krun-lab-[0-9-]*\.tar\.gz' | head -1)"
+    shasum -a 256 krun-lab-*.tar.gz
+    tar -xzf krun-lab-*.tar.gz && cd krun-lab-*/
+    ./install.sh                      # options: --cpus N --memory GiB --disk GiB --no-activate --no-autostart
+
+This creates the Colima profile `krun` with the docker context `colima-krun` and makes it the current context, so
+`docker`, Compose and Lando use it. The VM starts again at every login.
+
+**Daily use**:
+
+    ~/.krun-lab/bin/krun-colima start -p krun     # stop -p krun, status -p krun
+    ~/.krun-lab/bin/krun-colima stop -p krun
+    ~/.krun-lab/bin/krun-colima start -p krun --cpu 6 --memory 12   # after a stop; kept for later starts
+
+Use only `krun-colima` for this profile, not Homebrew's `colima`. Autostart off or on again:
+`~/.krun-lab/bin/krun-autostart off -p krun`.
+
+**Move your data from Homebrew Colima** (volumes, images, containers; Colima 0.9+ with vz or krunkit clones the disk
+in seconds, older ones copy). Both VMs must run; the Homebrew profile is stopped and left unchanged:
+
+    colima start                                          # Homebrew profile default; colima:NAME for another
+    ~/.krun-lab/bin/krun-migrate --from colima --dry-run
+    ~/.krun-lab/bin/krun-migrate --from colima
+
+From Docker Desktop: `krun-migrate` without `--from`, see "Switching from Docker Desktop" in install/README.md.
+Run `lando poweroff` on the old engine before starting Lando apps on krun: both proxies want ports 80 and 443.
+
+**ColimaUI** (optional third-party GUI, [vnknowledge2014/colima-ui](https://github.com/vnknowledge2014/colima-ui)):
+
+    brew install --cask georgeharker/colima-ui/colima-ui
+    osacompile -o ~/Applications/"ColimaUI krun.app" -e 'do shell script "$HOME/.krun-lab/bin/krun-ui"'
+
+Open it through "ColimaUI krun" (Spotlight, Launchpad, Dock), not the plain "ColimaUI": only then it sees the krun
+profile and starts it with the lab stack. Quit a running ColimaUI first.
+
+**Update**: download the new release and run its `install.sh` again; it keeps your data and settings and restarts
+the VM. **Go back** to the previous engine: `~/.krun-lab/bin/krun-unconfigure -p krun` (data stays).
+**Uninstall**: `~/.krun-lab/uninstall.sh --profile krun --yes` (deletes the VM with its containers and volumes).
+
 ## Repositories
 
 | Repository | Content |
@@ -36,8 +85,8 @@ test data and built binaries.
 
 ## Scripts
 
-- `krun.sh start [--cpu N] [--memory GiB] | stop | status | <colima command>` daily use: starts the `krun` profile with the lab libkrun and host notify; any other command (`ssh`, `list`, ...) runs the lab colima on that profile. Homebrew's `colima` must not start it: it rewrites the mount type to 9p and the start fails.
-- `bench/restart-krun.sh lab|brew` restarts the `krun` profile with the lab or the Homebrew libkrun.
+- `krun.sh start [--cpu N] [--memory GiB] | stop | status | <colima command>` daily use: runs the installed release's colima (`~/.krun-lab/bin/krun-colima`) on the `krun` profile, so the daily VM is exactly what colleagues install. Update it with `install.sh` of a new bundle.
+- `bench/restart-krun.sh lab|brew` restarts the `krun` profile with the lab or the Homebrew libkrun Lab checkout in `~/.colima` (or `COLIMA_HOME`), for experiments, not the daily VM.
   Lab knobs: `KRUN_FS_ATTR_TIMEOUT_MS`, `KRUN_FS_ENTRY_TIMEOUT_MS`, `KRUN_FS_CACHE=never|auto|always`.
 - `bench/bench-fs.sh <context> <label>` find/grep/stat on the bind-mounted corpus.
 - `bench/lando-on.sh <context> <lando args>` runs lando in `app/` against that engine: with `DOCKER_HOST` when the
