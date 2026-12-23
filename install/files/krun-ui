@@ -1,0 +1,18 @@
+#!/bin/bash
+# Usage: krun-ui [path to ColimaUI.app]
+# Opens ColimaUI (github.com/vnknowledge2014/colima-ui) on the lab Colima home, so it lists the krun profiles and its
+# start and stop run the lab colima, Lima and krunkit instead of whatever colima is first in PATH.
+set -euo pipefail
+prefix=$(cd "$(dirname "$0")/.." && pwd)
+app=${1:-}
+if [[ -z $app ]]; then
+  app=$HOME/Applications/ColimaUI.app
+  [[ -d $app ]] || app=/Applications/ColimaUI.app
+fi
+[[ -d $app ]] || { echo "ColimaUI.app not found; install it or pass its path" >&2; exit 1; }
+# A running instance keeps its old environment.
+if pgrep -qf "$app/Contents/MacOS/"; then
+  echo "ColimaUI is already running: quit it first (Cmd-Q, also from the menu bar icon)" >&2
+  exit 1
+fi
+open --env "COLIMA_HOME=$prefix/home" --env "PATH=$prefix/libexec:$prefix/lima/bin:$PATH" -a "$app"

@@ -183,6 +183,24 @@ containers show up within a second. After a VM restart or `install.sh` run `moun
 How: Samba in the VM, listening only on the VM's loopback; Lima forwards that port to 127.0.0.1 on the Mac, and
 macOS mounts it like a NAS share (no root, no kernel extension). The share needs the password of the user
 `krunfiles`, made at the first `mount` and kept in `~/.krun-lab/files/.krun.secret` (only readable by you).
+
+## ColimaUI
+
+[ColimaUI](https://github.com/vnknowledge2014/colima-ui) is a third-party desktop app for Colima. Opened from the
+Dock it looks in `~/.colima` and runs the first `colima` in your PATH, so it does not see the krun profile. Quit it
+and open it with:
+
+    ~/.krun-lab/bin/krun-ui              # or: krun-ui /path/to/ColimaUI.app
+
+It then lists only the krun profiles, and start, stop, containers, images and volumes go through the lab Colima.
+ColimaUI does not remember this: every start from the Dock or Spotlight is plain again. For a launcher of its own
+("ColimaUI krun" in Spotlight and Launchpad, can be kept in the Dock):
+
+    osacompile -o ~/Applications/"ColimaUI krun.app" -e 'do shell script "$HOME/.krun-lab/bin/krun-ui"'
+
+Known limits of ColimaUI 0.3.12: the VM detail view fails with "missing field `profile`" (it expects fields
+`colima status --json` does not print), and its own autostart starts the `default` profile with plain Colima; keep
+`krun-autostart` instead. The app is ad-hoc signed and not notarized.
 Containers and other users on the Mac can reach the port, but not without that password. While `mount_smbfs` runs,
 the password is visible in the process list of the Mac for a moment.
 

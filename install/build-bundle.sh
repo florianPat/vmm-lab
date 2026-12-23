@@ -89,7 +89,7 @@ export_tree guest/virtiofs-poll $MODULE "$p/guest/virtiofs-poll"
 export_tree guest/notify-agent $AGENT "$p/guest/notify-agent"
 
 install -m 0755 "$here/files/krun-colima" "$here/files/krun-migrate" "$here/files/krun-netcheck" "$here/files/krun-debug" "$here/files/krun-files" \
-  "$here/files/krun-configure" "$here/files/krun-unconfigure" "$here/files/krun-autostart" "$p/bin/"
+  "$here/files/krun-configure" "$here/files/krun-unconfigure" "$here/files/krun-autostart" "$here/files/krun-ui" "$p/bin/"
 install -m 0755 "$here/files/krunkit" "$p/libexec/"
 install -m 0755 "$here/files/provision.sh" "$p/guest/"
 install -m 0755 "$here/install.sh" "$here/uninstall.sh" "$out/"
