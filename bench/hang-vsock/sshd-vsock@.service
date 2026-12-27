@@ -1,0 +1,8 @@
+[Unit]
+Description=OpenSSH per-connection server over AF_VSOCK
+
+[Service]
+ExecStart=-/usr/sbin/sshd -i
+StandardInput=socket
+RuntimeDirectory=sshd
+RuntimeDirectoryPreserve=yes

@@ -1,0 +1,14 @@
+[Unit]
+Description=OpenSSH server on AF_VSOCK port 22 (Lima ssh.overVsock)
+Before=ssh.service
+
+[Socket]
+# krunkit loads the virtio vsock transport late; without it the vsock listen fails.
+ExecStartPre=-/sbin/modprobe vmw_vsock_virtio_transport
+ListenStream=vsock::22
+Accept=yes
+PollLimitIntervalSec=30s
+PollLimitBurst=50
+
+[Install]
+WantedBy=sockets.target

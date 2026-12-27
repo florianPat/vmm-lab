@@ -1,0 +1,12 @@
+run,loads,secs,result
+r1-abcd,abcd,420,ok (no offloading)
+r2-abcde,abcde,900,aborted after 3 min (no offloading; ok until then)
+r3-abcde,abcde,900,stall after ~120s
+r4-abcde-base,abcde,600,stall after 80s
+r5-abcde-netfix,abcde,600,ok (docker run json logs may have filled the disk; repeat)
+r6-abcde-netfix,abcde,600,ok (but data disk filled by docker run json logs; invalid)
+r7-abcde-base,abcde,600,stall after 90s (ping_ok/guest_net_ok=0/0)
+r8-abcde-netfix,abcde,900,ok
+r9-abcde-base-vsock,abcde,600,ok
+r10-abcde-netfix-vsock,abcde,600,ok
+r11-abcde-base-grpc,abcde,600,stall after 365s (ping_ok/guest_net_ok=1/0) [portForwarder grpc + ssh over vsock; docker.sock alive, guest network dead]

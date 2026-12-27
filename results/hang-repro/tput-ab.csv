@@ -1,0 +1,13 @@
+label,round,exec_2g_s,exec_mb_s,exec_small_ms,ab_rps,ab_failed,ab_ka_rps
+ab-netfix-usernet-ssh,1,15.138,135,33.950,18228.62,0,35710.71
+ab-netfix-usernet-ssh,2,15.442,132,34.450,18940.54,0,36465.67
+ab-netfix-usernet-ssh,3,16.732,122,33.850,15876.29,0,32508.91
+ab-base-usernet-ssh,1,14.588,140,34.400,17134.97,0,36478.58
+ab-base-usernet-ssh,2,15.209,134,33.650,19087.98,0,37259.21
+ab-base-usernet-ssh,3,16.147,126,33.700,18120.21,0,35437.05
+ab-netfix-usernet-ssh,1,15.370,133,33.350,18036.74,0,36940.17
+ab-netfix-usernet-ssh,2,16.337,125,33.900,19812.81,0,37133.10
+ab-netfix-usernet-ssh,3,16.898,121,34.550,18751.80,0,36487.83
+ab-base-usernet-ssh,1,15.228,134,32.400,17719.44,0,36978.56
+ab-base-usernet-ssh,2,16.670,122,40.200,18219.18,0,36170.22
+ab-base-usernet-ssh,3,17.056,120,38.350,15319.24,0,34244.93
