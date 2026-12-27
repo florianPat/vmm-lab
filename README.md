@@ -2998,7 +2998,16 @@ No regression on tar, find, grep and rm of a vendor tree (`fs.csv`, 3 runs each,
 `bench/round28-coherence.sh`: 40 host changes (create, delete, rename) under early-stopping and parallel readers, 0
 wrong listings. 128 unit tests pass, one new.
 
-Not measured: Lando's `api_warm` itself (needs the database and the proxy), and `http_static_x50` in its original form.
+The full Lando app (`bench/round28-lando.sh`, `lando.csv`; A B B A A B, fresh boots, requests from the php container, so
+without the Lando proxy), medians:
+
+| Test | A | B | Docker VMM (run 1 only) |
+|---|---|---|---|
+| `api_warm` (60 requests) | 66.0 ms | 41.3 ms | 40.2 ms |
+| `http_static_x50` | 3.79 s | 2.58 s | 2.62 s |
+
+Docker VMM runs 2-6 are invalid: every request took about five times as long (0.22 s, 11.7 s) from run 2 on, cause
+unknown. Its column therefore rests on a single run.
 
 **The other candidates**
 
@@ -3010,3 +3019,18 @@ Not measured: Lando's `api_warm` itself (needs the database and the proxy), and 
 | Start time | not worth it | guest userspace 2.3 s, Docker up at 3.3 s after boot; cloud-init's final stage is the largest unit and carries Lima's own boot scripts |
 | E-core behaviour, QoS | not worth it | the 404 takes 144–209 ms under `taskpolicy -b`, nearly all PHP CPU time. QoS classes changed nothing unloaded (round 7); under load they are unmeasured |
 | Own: PHP-FPM syscall profile | done | after the fix the largest item is 7560 `newfstatat` per request at 0.7 µs (5.3 ms), served from the guest cache |
+
+## Round 29: symlink cache, larger requests (2026-12-27, battery 31 %)
+
+`bench/round29-micro.sh`, order B P P B, fresh boot each; B = `lab/round28`, P = B plus both changes. Data
+`results/round29/micro.csv`.
+
+| Test | B | P |
+|---|---|---|
+| stat through a symlink / direct | 3.03-3.05 / 0.69 µs | 0.69-0.71 / 0.68 µs |
+| `readlink` | 2.5 µs | 0.32 µs |
+| 1 GiB read, buffered / O_DIRECT | 3309-4626 / 8468-9218 MiB/s | 3394-4810 / 8855-9102 MiB/s |
+
+- `CACHE_SYMLINKS`: worth it, one line. Saves 2.3 µs per resolved link. Host retargets (unlink + symlink, rename over)
+  under a reading container: 0 of 10 stale. No application gain measured yet.
+- `max_pages` counted in 4 KiB guest pages (1 MiB instead of 256 KiB per request): dropped, no measurable effect.
