@@ -2927,3 +2927,43 @@ the host-written cache; counted like Docker VMM (`--vmObjectDirty`, 3168 / 3200 
 10 idle minutes against Docker VMM's 1.6 GiB, and 3.2 GiB right after the workload against 3.3 GiB. Docker VMM's
 `--vmObjectDirty` is not comparable (it counts the clean mapping of `desktop.img`), its `phys_footprint` is. Round
 26's rows are `phys_footprint` too: after the trim, about 0.3 GiB of each is the double-counted cache.
+
+## Round 27: upstream virtio-fs fixes (2026-12-26, battery 98–91 %)
+
+libkrun `lab/round27` = `lab/round26` plus five upstream macOS virtio-fs commits from `main`:
+
+| Upstream | Change |
+|---|---|
+| 68b016e8 | list xattr names before reading the owner override |
+| 7244f044 | refuse POSIX ACL xattrs |
+| 75cbc4e3 | the read-only handles of an inode share one host file; lab addition: only while the host file still has a link, so a file the Mac removed or replaced gets its own descriptor |
+| eb854670 | test only: O_SYNC and O_DIRECT opens share the host file (our OPEN/OPENDIR split already existed) |
+| c65ef3e1 | guest appends land at the host's end of file (`O_APPEND` + `writev`), so lines the Mac appends at the same time are not overwritten |
+
+Not taken: e3a887a2 and 736e5490 (the code they change does not exist in 1.19), 30747cb5 (clashes with our readdir
+rework; fixes an overlayfs-on-virtio-fs case of podman).
+
+Smoke test on a throw-away VM: Mac and guest append 1000 lines each to one file, 2000 intact lines; 64 parallel
+`cat` of one file raise krunkit's descriptors by 1 (before: one per open); a host FIFO does not hang; xattrs set on
+either side read back.
+
+A/B with `bench/round27-ab.sh`: the release bundle on a throw-away profile (11 CPU / 8 GiB, full guest setup),
+B swaps only the library; order A B B A A B, fresh boot each. Medians of 3 (`results/round27/ab.csv`):
+
+| Test | A round26 | B round27 |
+|---|---|---|
+| find cold / warm | 2.38 / 0.43 s | 2.92 / 0.42 s |
+| grep warm, stat 10k | 0.79 / 0.20 s | 0.79 / 0.20 s |
+| tar, npm 33k, rm -rf | 4.31 / 4.94 / 6.89 s | 4.34 / 4.86 / 6.78 s |
+| tar 22k, rm all | 8.40 / 8.87 s | 8.59 / 9.02 s |
+| notify paths (edit … new dir) | 49–59 ms | 48–60 ms |
+| open 10k PHP files 3x, 8 parallel | 0.47 s | 0.45 s |
+| open one file 64x200 | 1.25 s | 1.24 s |
+| append 4x5000 lines / 256 MB | 0.45 / 0.24 s | 0.45 / 0.25 s |
+| intact lines after parallel append | 20000 | 20000 |
+
+No difference beyond noise. find cold fell through the night (8.75, 3.23, 2.92, 2.38, 2.36, 2.39 s in run order:
+the host cache filling after the install); the last A and B side by side: 2.36 and 2.39 s. In this run only the
+guest appends, so both keep every line; the Mac-and-guest case is the smoke test above. Invalid: the git checkout
+notify rows (commit signing failed in the test repository) and `krunkit_fds_after_open`, which counts all of
+krunkit's descriptors, about 29000 of them held for inodes.

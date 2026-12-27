@@ -12,7 +12,7 @@
 set -uo pipefail
 lab=$(cd "$(dirname "$0")/.." && pwd)
 label=$1 dir=$lab/inotify-test/r20v reader=${READER:-path}
-d() { docker --context colima-krun "$@"; }
+d() { docker --context "${CTX:-colima-krun}" "$@"; }
 ms() { python3 -c 'import time; print(int(time.monotonic() * 1000))'; }
 git_() { git -C "$dir/repo" -c user.name=lab -c user.email=lab@localhost "$@"; }
 tree_hash='cd /t/repo && find . -path ./.git -prune -o -print | LC_ALL=C sort > /tmp/n; { cat /tmp/n; find . -path ./.git -prune -o -type f -print | LC_ALL=C sort | xargs cat; } | md5sum | cut -c1-32'

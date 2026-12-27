@@ -14,7 +14,7 @@ set -uo pipefail
 lab=$(cd "$(dirname "$0")/.." && pwd)
 kind=$1 label=$2
 data=$lab/inotify-test/r7data host=$lab/inotify-test/r20w
-d() { docker --context colima-krun "$@"; }
+d() { docker --context "${CTX:-colima-krun}" "$@"; }
 mono() { python3 -c 'import time; print(time.monotonic())'; }
 case $kind in
   # --no-mac-metadata: bsdtar's default per-file copyfile metadata restore triples the time; GNU tar does none.
