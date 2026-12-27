@@ -3034,3 +3034,69 @@ unknown. Its column therefore rests on a single run.
 - `CACHE_SYMLINKS`: worth it, one line. Saves 2.3 µs per resolved link. Host retargets (unlink + symlink, rename over)
   under a reading container: 0 of 10 stale. No application gain measured yet.
 - `max_pages` counted in 4 KiB guest pages (1 MiB instead of 256 KiB per request): dropped, no measurable effect.
+
+## Round 30: native macOS vs krun for Vite and TYPO3 (2026-12-27, battery 28-26 %, low power mode off)
+
+The same two projects on the Mac, on a krun bind mount and in a named volume (for Vite only `node_modules` is in the
+volume), libkrun `lab/round29`, 11 CPU / 8 GiB. `bench/round30.sh`, sides in turn, 3 runs, `results/round30/normal.csv`.
+Vite 8.4 with antd, recharts and 1500 generated source modules, Node 24.20 on both sides; the dev tests start the server
+and fetch all 1521 modules over 6 connections. TYPO3 14.3 base distribution, SQLite, PHP 8.6.1 built-in server, OPcache
+on, timestamps checked on every request. All rows in seconds, medians, ratio to native:
+
+| Test | native | bind mount | volume |
+|---|---|---|---|
+| rm node_modules | 2.52 | 3.93 (1.56x) | 0.25 (0.10x) |
+| npm install, warm cache | 2.28 | 5.23 (2.29x) | 3.22 (1.41x) |
+| dev server, dependencies rebuilt | 2.22 | 2.12 (0.96x) | 1.89 (0.85x) |
+| dev server, warm | 1.43 | 1.60 (1.12x) | 1.60 (1.12x) |
+| vite build | 0.56 | 0.45 (0.81x) | 0.42 (0.75x) |
+| typo3 cache:flush | 1.42 | 1.31 (0.92x) | 0.75 (0.52x) |
+| first page after the flush | 0.267 | 0.278 (1.04x) | 0.211 (0.79x) |
+| frontend, warm | 0.029 | 0.026 (0.91x) | 0.025 (0.85x) |
+| backend login, warm | 0.018 | 0.018 (1.01x) | 0.018 (1.01x) |
+| typo3 cache:warmup | 1.43 | 1.40 (0.98x) | 1.04 (0.72x) |
+| typo3 list | 0.096 | 0.047 (0.49x) | 0.045 (0.47x) |
+
+Everything but bulk creates and deletes is within about 12 % of native or faster. The warm dev server is as slow with
+`node_modules` in a volume, so that gap is not `node_modules` on the share; the sources stayed on it in both cases.
+
+The `frontend, warm` row is unreliable: single runs jump between about 16 and 46 ms on every side, cause unknown. Four
+blocks of 25 requests on a server without a preceding cache flush gave 15.6 ms native and 13.0 ms on the bind mount
+(low power mode).
+
+Limits: the container's PHP is a ZTS build, Homebrew's is NTS. The TYPO3 site is empty and uses SQLite. Requests start on
+the same side as the server, so port forwarding is not in the numbers. HMR latency is not measured. The host file cache
+was warm. The npm cache is a named volume in the container.
+
+### Low power mode, as a stand-in for a slower Mac (battery 24-23 %, `lowpower.csv`)
+
+| Test | native | bind mount | volume |
+|---|---|---|---|
+| rm node_modules | 3.47 | 5.39 (1.55x) | 0.40 (0.11x) |
+| npm install, warm cache | 2.92 | 5.99 (2.05x) | 4.49 (1.54x) |
+| dev server, dependencies rebuilt | 2.46 | 2.62 (1.06x) | 2.35 (0.96x) |
+| dev server, warm | 1.69 | 2.09 (1.23x) | 2.04 (1.21x) |
+| vite build | 0.73 | 0.62 (0.84x) | 0.58 (0.80x) |
+| typo3 cache:flush | 1.52 | 1.82 (1.20x) | 1.09 (0.72x) |
+| first page after the flush | 0.372 | 0.405 (1.09x) | 0.319 (0.86x) |
+| backend login, warm | 0.028 | 0.028 (0.99x) | 0.027 (0.95x) |
+| typo3 cache:warmup | 2.16 | 2.13 (0.99x) | 1.58 (0.73x) |
+| typo3 list | 0.148 | 0.072 (0.49x) | 0.066 (0.45x) |
+
+The ratios stay close to those at full speed; `cache:flush` and the dev server lose about 10 to 30 points. `frontend,
+warm` is left out (16-46 ms, see above). Low power mode lowers clocks but keeps the core count, so this is not a
+measurement of an older Mac.
+
+### Where npm install spends its time
+
+`npm-requests.csv` (ftrace, `rm` plus install): the install alone sends about 290,000 FUSE requests for 32,817 files, 9
+per file: 2-3 LOOKUP, CREATE, 1.7 WRITE, GETATTR, a GETXATTR of `security.capability` that always answers ENODATA, FLUSH,
+RELEASE. In a 5 s sample of krunkit the host's `open(O_CREAT)` is the largest file system call; native pays that too.
+More libuv threads do not hide the latency, they make it worse (`npm-threads.csv`, low power mode): bind mount 5.8 s with
+4 threads (default), 6.4 s with 8, 6.9 s with 16; the volume is
+slower with more threads too. Runs 4-6 (2 against 4 threads) are invalid: the Mac slowed down, 4 threads took 6.9-8.3 s.
+
+To rebuild the projects: `npm create vite@latest vite -- --template react-ts` plus antd, @ant-design/icons, lodash-es,
+date-fns and recharts in `results/r30/native`, a copy without `node_modules` in `results/r30/krun`; `composer
+create-project typo3/cms-base-distribution t3` in `results/r30/krun` with a `php:8.6-cli` image `r30php` (intl, zip, gd,
+opcache); then `bench/round30.sh setup`.
