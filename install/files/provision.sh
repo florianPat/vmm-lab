@@ -189,10 +189,11 @@ if ((smb)); then
 fi
 
 grub=0
-if ! grep -q '^GRUB_CMDLINE_LINUX=".*apparmor=0' /etc/default/grub; then
-  sed -i -E 's/^GRUB_CMDLINE_LINUX="(.*)"$/GRUB_CMDLINE_LINUX="\1 apparmor=0"/' /etc/default/grub
+for arg in apparmor=0 swiotlb=2048; do
+  grep -q "^GRUB_CMDLINE_LINUX=\".*$arg" /etc/default/grub && continue
+  sed -i -E "s/^GRUB_CMDLINE_LINUX=\"(.*)\"\$/GRUB_CMDLINE_LINUX=\"\1 $arg\"/" /etc/default/grub
   grub=1
-fi
+done
 default="GRUB_DEFAULT=\"Advanced options for Ubuntu>Ubuntu, with Linux $kernel\""
 if [[ $(cat /etc/default/grub.d/99-krun-lab-kernel.cfg 2>/dev/null) != "$default" ]]; then
   echo "$default" >/etc/default/grub.d/99-krun-lab-kernel.cfg
@@ -203,6 +204,7 @@ fi
 reboot=0
 [[ $(uname -r) == "$kernel" ]] || reboot=1
 grep -qw 'apparmor=0' /proc/cmdline || reboot=1
+grep -qw 'swiotlb=2048' /proc/cmdline || reboot=1
 [[ $(cat /sys/module/virtiofs/parameters/poll_us 2>/dev/null) == 50 ]] || reboot=1
 # A rebuilt module (new bundle) is only loaded at the next boot.
 [[ $(modinfo -k "$kernel" -F srcversion virtiofs 2>/dev/null) == "$(cat /sys/module/virtiofs/srcversion 2>/dev/null)" ]] || reboot=1

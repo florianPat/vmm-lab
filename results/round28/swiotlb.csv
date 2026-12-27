@@ -1,0 +1,5 @@
+cmdline,guest_memtotal_mib,phys_footprint_mb,vmobjectdirty_mb
+swiotlb=2048,7971,1815,1200
+default,7910,1871,1260
+swiotlb=2048,7971,1808,1192
+default,7910,1860,1223

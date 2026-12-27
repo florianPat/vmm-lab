@@ -1,17 +1,17 @@
 #!/bin/bash
-# Usage: build-bundle.sh
+# Usage: [NAME=krun-lab-<date>] build-bundle.sh
 # Builds the lab stack from the pinned commits of the lab repositories into dist/krun-lab-<date>/ and
 # dist/krun-lab-<date>.tar.gz. Builds from `git archive` of each commit, so local changes are never shipped.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 lab=$(cd "$here/.." && pwd)
-name=krun-lab-$(date +%Y%m%d)
+name=${NAME:-krun-lab-$(date +%Y%m%d)}
 build=$here/build
 out=$here/dist/$name
 
-LIBKRUN=bfdd3f13 KRUNKIT=a096d4aa COLIMA=0edbe21 LIMA=51fb27ab MODULE=d2bb2a7 AGENT=69d2020
+LIBKRUN=bbc7d9d2 KRUNKIT=a096d4aa COLIMA=0edbe21 LIMA=51fb27ab MODULE=d2bb2a7 AGENT=69d2020
 repos=(
-  "libkrun lab/round27 $LIBKRUN"
+  "libkrun lab/round28 $LIBKRUN"
   "krunkit v1.3.2 $KRUNKIT"
   "colima lab/round15 $COLIMA"
   "lima lab/round24 $LIMA"

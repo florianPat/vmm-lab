@@ -1,0 +1,43 @@
+lib,run,test,p50,min,user_ms,sys_ms
+lib A up
+A,1,http404,63.1,61.6,38.5,31.2
+A,1,http404,63.6,59.3,39.0,33.8
+A,1,http404,63.5,58.4,39.2,30.8
+A,1,list_us,2.6,2.1,,
+A,1,list_after_early_stop_us,38.4,36.3,,
+A,1,http404_after_early_stop,60.9,59.7,37.0,29.8
+lib B up
+B,2,http404,38.5,37.6,37.2,9.2
+B,2,http404,39.3,38.1,38.5,9.0
+B,2,http404,39.1,37.3,38.5,8.8
+B,2,list_us,1.9,1.9,,
+B,2,list_after_early_stop_us,2.0,1.9,,
+B,2,http404_after_early_stop,39.0,37.0,37.2,9.0
+lib B up
+B,3,http404,52.6,44.7,52.5,15.2
+B,3,http404,52.4,43.7,53.2,14.2
+B,3,http404,46.5,39.4,46.0,13.2
+B,3,list_us,2.1,2.0,,
+B,3,list_after_early_stop_us,2.0,1.9,,
+B,3,http404_after_early_stop,38.8,38.1,37.5,9.5
+lib A up
+A,4,http404,63.7,61.5,38.5,32.5
+A,4,http404,63.2,61.2,38.0,30.8
+A,4,http404,61.9,61.2,38.2,29.8
+A,4,list_us,2.1,2.0,,
+A,4,list_after_early_stop_us,38.3,37.7,,
+A,4,http404_after_early_stop,62.7,61.4,36.5,31.8
+lib A up
+A,5,http404,63.7,62.6,38.0,31.5
+A,5,http404,63.4,61.4,38.5,30.8
+A,5,http404,62.0,60.7,37.5,30.0
+A,5,list_us,2.1,2.0,,
+A,5,list_after_early_stop_us,39.4,38.0,,
+A,5,http404_after_early_stop,62.8,61.4,38.2,30.8
+lib B up
+B,6,http404,39.2,37.9,37.5,9.2
+B,6,http404,39.7,38.2,38.0,9.8
+B,6,http404,38.9,38.2,37.5,9.8
+B,6,list_us,2.0,2.0,,
+B,6,list_after_early_stop_us,2.0,1.9,,
+B,6,http404_after_early_stop,44.6,42.7,43.5,9.2

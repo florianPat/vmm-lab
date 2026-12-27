@@ -2967,3 +2967,46 @@ the host cache filling after the install); the last A and B side by side: 2.36 a
 guest appends, so both keep every line; the Mac-and-guest case is the smoke test above. Invalid: the git checkout
 notify rows (commit signing failed in the test repository) and `krunkit_fds_after_open`, which counts all of
 krunkit's descriptors, about 29000 of them held for inodes.
+
+## Round 28: the in-app HTTP gap was a readdir cache that never completed (2026-12-27, battery 47–40 %)
+
+The Mac was in light use (load average 2–4), so small differences count for nothing here. Test VM: a copy of the
+installed release (libkrun `lab/round27`) as profile `ktest`, 11 CPU / 8 GiB. `bench/round28-http.sh` runs the app's
+Apache and PHP-FPM without Lando, proxy and database and requests the static path of `http_static_x50`, which the app
+answers with a Symfony 404.
+
+**Cause.** A syscall trace of PHP-FPM showed 980 `getdents64` calls per request at 24 µs each (23.6 ms). Linux
+completes the FUSE readdir cache of a directory only from the exact offset where an earlier reader stopped. libkrun put
+a new listing number into the offsets on every read from 0, so after one reader that stopped early (one
+`readdir`, then close) no later offset matched, and every listing of that directory went to the host
+until the guest dropped the inode. The number is now a hash of the listing's content: an unchanged directory repeats its
+offsets, a changed one does not. Equal listings share one snapshot with a reader count.
+
+A = `lab/round27`, B = `lab/round28` (only the library swapped), order A B B A A B, fresh boot each
+(`bench/round28-ab.sh`, `results/round28/ab.csv`). Medians of all blocks:
+
+| Test | A | B |
+|---|---|---|
+| Symfony 404, p50 | 63.4 ms | 39.3 ms |
+| list 500 vendor directories, per directory | 2.1 µs | 2.0 µs |
+| the same after each was opened and abandoned once | 38.4 µs | 2.0 µs |
+
+Step 3 (B) ran 46–53 ms with higher user time too, so something else on the Mac took CPU; it is in the median.
+Side by side, Docker VMM needs 44.2 ms for the same request and krun B 37.9 ms (`engines.csv`).
+
+No regression on tar, find, grep and rm of a vendor tree (`fs.csv`, 3 runs each, one boot per side).
+`bench/round28-coherence.sh`: 40 host changes (create, delete, rename) under early-stopping and parallel readers, 0
+wrong listings. 128 unit tests pass, one new.
+
+Not measured: Lando's `api_warm` itself (needs the database and the proxy), and `http_static_x50` in its original form.
+
+**The other candidates**
+
+| Candidate | Verdict | Evidence |
+|---|---|---|
+| Guest kernel reservation | worth it, small | swiotlb holds 64 MiB and its high-water mark stayed 0 in the boots measured. `swiotlb=2048` leaves 4 MiB: guest +61 MiB, `phys_footprint` −52 to −56 MB (`swiotlb.csv`). The rest is mostly page structs and kernel image. Set by `provision.sh` |
+| Barrier on FLUSH | not worth it | libkrun's macOS default is `SyncMode::Relaxed`, a plain `fsync`: 18–20 µs per 4 KiB write on the host. `F_BARRIERFSYNC` 104–144 µs, `F_FULLFSYNC` 1.1–1.3 ms (`hostsync.csv`). A barrier would be stronger and slower |
+| Page cache counted twice | no new lever | reading the trees took `phys_footprint` from 1767 to 3531 MB for 1.0 GiB of cache; dropping it gave 2099 MB. The trim timer already does this after a minute idle; earlier trimming costs warm reads |
+| Start time | not worth it | guest userspace 2.3 s, Docker up at 3.3 s after boot; cloud-init's final stage is the largest unit and carries Lima's own boot scripts |
+| E-core behaviour, QoS | not worth it | the 404 takes 144–209 ms under `taskpolicy -b`, nearly all PHP CPU time. QoS classes changed nothing unloaded (round 7); under load they are unmeasured |
+| Own: PHP-FPM syscall profile | done | after the fix the largest item is 7560 `newfstatat` per request at 0.7 µs (5.3 ms), served from the guest cache |
