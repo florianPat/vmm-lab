@@ -3100,3 +3100,45 @@ To rebuild the projects: `npm create vite@latest vite -- --template react-ts` pl
 date-fns and recharts in `results/r30/native`, a copy without `node_modules` in `results/r30/krun`; `composer
 create-project typo3/cms-base-distribution t3` in `results/r30/krun` with a `php:8.6-cli` image `r30php` (intl, zip, gd,
 opcache); then `bench/round30.sh setup`.
+
+## Round 31: OrbStack vs krun (2026-12-28, battery 54-47 %, low power mode off)
+
+OrbStack 2.3.2 (engine 29.10.2, guest kernel 7.3.7) against the release krun-lab-20261227-2 (libkrun `lab/round29`) in a
+test VM, 11 CPU and 16 GiB each, both running at the same time. Projects of round 30, `ENGINES="krun=colima-ktest
+orbstack=orbstack" bench/round30.sh`, engine order flipped every run, 3 runs, `results/round31/files.csv`. The Mac was not
+idle (load average 9-16, a third VM was up). Medians, ratio to native:
+
+| Test (s) | native | krun bind | OrbStack bind | krun volume | OrbStack volume |
+|---|---|---|---|---|---|
+| rm node_modules | 3.54 | 5.91 (1.67x) | 3.65 (1.03x) | 0.29 (0.08x) | 0.42 (0.12x) |
+| npm install, warm cache | 2.74 | 6.50 (2.37x) | 4.23 (1.54x) | 3.88 (1.42x) | 2.65 (0.97x) |
+| dev server, dependencies rebuilt | 2.34 | 2.10 (0.90x) | 2.22 (0.95x) | 2.01 (0.86x) | 2.02 (0.86x) |
+| dev server, warm | 1.39 | 1.62 (1.17x) | 1.67 (1.21x) | 1.67 (1.21x) | 1.63 (1.18x) |
+| vite build | 1.71 | 2.36 (1.38x) | 2.28 (1.34x) | 2.26 (1.33x) | 2.25 (1.32x) |
+| typo3 cache:flush | 1.30 | 1.33 (1.02x) | 1.10 (0.85x) | 0.93 (0.71x) | 0.80 (0.62x) |
+| first page after the flush | 0.285 | 0.286 (1.00x) | 0.289 (1.02x) | 0.247 (0.87x) | 0.231 (0.81x) |
+| frontend, warm | 0.029 | 0.027 (0.91x) | 0.025 (0.86x) | 0.027 (0.92x) | 0.024 (0.83x) |
+| backend login, warm | 0.018 | 0.019 (1.04x) | 0.021 (1.16x) | 0.018 (1.00x) | 0.016 (0.90x) |
+| typo3 cache:warmup | 1.45 | 1.52 (1.05x) | 1.45 (1.00x) | 1.11 (0.76x) | 1.02 (0.71x) |
+| typo3 list | 0.096 | 0.048 (0.50x) | 0.048 (0.50x) | 0.044 (0.46x) | 0.039 (0.41x) |
+
+`rm node_modules` of the engine that ran first in run 1 is dropped (nothing to delete yet), so krun's rows have 2 values.
+`vite build` is slower in absolute terms than in round 30 on every side; compare within this table only.
+
+Everyday numbers (`bench/round31-daily.sh`, `daily.csv`, medians):
+
+| Test | krun | OrbStack |
+|---|---|---|
+| start until `docker run` works (5 runs) | 6.44 s | 0.68 s |
+| idle CPU, one sleeping container | 1.25 % | 0.43 % |
+| `phys_footprint`, fresh boot | 1802 MB | 326 MB |
+| new HTTP connection Mac to container, p50 | 1.05 ms | 1.34 ms |
+| HTTP keep-alive, 16 parallel | 21.8k req/s | 61.3k req/s |
+| download from a container | 1.5 GB/s | 4.9 GB/s |
+
+`phys_footprint` counts krun's host-written guest cache twice (round 26) and OrbStack's not: single-counted
+(`--vmObjectDirty`) a later sample gave 1249 against 506 MB. No memory measurement after load.
+
+**Verdict.** Level on PHP pages and the Vite dev server. OrbStack is clearly ahead on start time, memory, deleting and
+installing `node_modules` on the bind mount, and HTTP throughput; krun only on new HTTP connections, by 0.3 ms. The bulk
+write gap of rounds 20 and 30 is not a limit of the platform: OrbStack deletes at native speed on the same APFS.
