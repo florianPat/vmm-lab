@@ -44,6 +44,8 @@ cat >"$plist" <<PLIST
   <key>EnvironmentVariables</key>
   <dict><key>PATH</key><string>$HOME/.docker/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
   <key>RunAtLoad</key><true/>
+  <!-- Without it launchd throttles the CPU and I/O of the VM as background work. -->
+  <key>ProcessType</key><string>Interactive</string>
   <key>StandardOutPath</key><string>$prefix/home/$profile/autostart.log</string>
   <key>StandardErrorPath</key><string>$prefix/home/$profile/autostart.log</string>
 </dict>

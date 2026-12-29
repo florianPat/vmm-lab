@@ -250,24 +250,48 @@ printf '[Network]\nLinkLocalAddressing=no\nIPv6AcceptRA=no\n' | put 0644 /etc/sy
 
 # Memory back to the Mac: the krunkit wrapper turns on libkrun's replace mode for free page reports. The guest
 # reports free 16 KiB pieces (one Mac page, as Docker VMM does) instead of 2 MiB blocks, so freed memory goes back
-# without compaction. This timer makes page cache free once the VM has been idle for a few minutes.
+# without compaction. This timer frees page cache that nobody has used for a few minutes.
 printf 'w- /sys/module/page_reporting/parameters/page_reporting_order - - - - 2\n' |
   put 0644 /etc/tmpfiles.d/krun-lab-page-reporting.conf || true
 echo 2 >/sys/module/page_reporting/parameters/page_reporting_order 2>/dev/null || true
 put 0755 /usr/local/sbin/krun-mem-trim <<'EOF' || true
 #!/bin/bash
-# Reclaims page cache above 512 MiB when the 1-minute load average was below 0.5 on two runs in a row, so a short
-# pause between test runs keeps the cache. After ten idle minutes it goes down to 128 MiB: about 300 MB less on the Mac
-# against half a second for the next scan of a project with 27,000 files.
-read -r load1 _ </proc/loadavg
-mark=/run/krun-mem-trim.idle
-[[ $load1 =~ ^0\.[0-4] ]] || { rm -f "$mark"; exit 0; }
-[[ -e $mark ]] || { touch "$mark"; exit 0; }
-cache=$(awk '/^(Buffers|Cached):/ { s += $2 } END { print s }' /proc/meminfo)
-keep=524288
-[[ -z $(find "$mark" -mmin +9) ]] || keep=131072
-((cache > keep)) || exit 0
-echo "$((cache - keep))K" >/sys/fs/cgroup/memory.reclaim 2>/dev/null || true
+# Usage: krun-mem-trim [seconds]. The kernel parks freed pages in per-CPU lists, over 1 GiB of them after a few
+# containers, and does not report those to the Mac. A low limit all the time makes page faults 10 to 20 % slower, so it
+# only applies for a moment, which empties the lists.
+if awk '/^ +count:/ { n += $2 } END { exit n < 65536 }' /proc/zoneinfo; then
+  sysctl -q -w vm.percpu_pagelist_high_fraction=500
+  sysctl -q -w vm.percpu_pagelist_high_fraction=0
+fi
+# Every two minutes: drop page cache that nobody has used for that many seconds, about 4 to 6 minutes in practice. This
+# starts a new MGLRU generation in each memory cgroup; the kernel keeps at most four, so more frequent runs would never
+# see old pages.
+stamp=/run/krun-mem-trim.aged
+[[ -n ${1:-} || ! -e $stamp || -n $(find "$stamp" -mmin +1.9) ]] || exit 0
+touch "$stamp"
+lru=/sys/kernel/debug/lru_gen max=$((${1:-200} * 1000)) dead=0
+while read -r op id node gen rest; do
+  # Most cache is left behind by removed containers. Their cgroups cannot be addressed any more, but a reclaim from the
+  # root takes them first.
+  if [[ $op == dead ]]; then dead=$id; else echo "$op $id $node $gen 0" >$lru; fi
+done 2>/dev/null < <(awk -v max=$max '
+  function flush(i, old) {
+    if (!n) return
+    if (path != "/" && system("test -d \"/sys/fs/cgroup" path "\"")) { if (age[n-1] > max) dead += pages }
+    else {
+      old = -1
+      for (i = 0; i < n - 2; i++) if (age[i] > max) old = gen[i]
+      if (old >= 0) print "-", id, node, old
+      print "+", id, node, gen[n-1]
+    }
+    n = pages = 0
+  }
+  $1 == "memcg" { flush(); id = $2; path = $3; next }
+  $1 == "node" { flush(); node = $2; next }
+  { gen[n] = $1; age[n++] = $2; pages += $4 }
+  END { flush(); print "dead", int(dead) }' $lru)
+page=$(getconf PAGESIZE)
+((dead == 0)) || echo "$((dead * page)) swappiness=0" >/sys/fs/cgroup/memory.reclaim 2>/dev/null || true
 echo 1 >/proc/sys/vm/compact_memory 2>/dev/null || true
 EOF
 put 0644 /etc/systemd/system/krun-mem-trim.service <<'EOF' || true
@@ -282,7 +306,7 @@ if put 0644 /etc/systemd/system/krun-mem-trim.timer <<'EOF'; then
 Description=krun-lab: give idle page cache back to the Mac
 [Timer]
 OnBootSec=2min
-OnUnitActiveSec=1min
+OnUnitActiveSec=30s
 AccuracySec=5s
 [Install]
 WantedBy=timers.target
