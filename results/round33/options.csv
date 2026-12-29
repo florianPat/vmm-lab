@@ -1,0 +1,1475 @@
+part,config,cores,load,op,seconds
+options,0 31 fast=31,P,0,rm,0.55
+options,0 31 fast=31,P,0,rm,0.56
+options,0 31 fast=31,P,0,rm,0.74
+options,0 31 fast=31,P,0,rm,0.55
+options,0 31 fast=31,P,0,rm,0.54
+options,0 31 fast=31,P,0,ci,1.15
+options,0 31 fast=31,P,0,ci,0.96
+options,0 31 fast=31,P,0,ci,1.28
+options,0 31 fast=31,P,0,ci,1.05
+options,0 31 fast=31,P,0,ci,1.09
+options,0 31 fast=31,P,1,rm,0.55
+options,0 31 fast=31,P,1,rm,0.52
+options,0 31 fast=31,P,1,rm,0.66
+options,0 31 fast=31,P,1,rm,0.54
+options,0 31 fast=31,P,1,rm,0.61
+options,0 31 fast=31,P,1,ci,3.09
+options,0 31 fast=31,P,1,ci,3.21
+options,0 31 fast=31,P,1,ci,3.00
+options,0 31 fast=31,P,1,ci,2.97
+options,0 31 fast=31,P,1,ci,3.20
+options,1 31 fast=31,P,0,rm,0.57
+options,1 31 fast=31,P,0,rm,0.51
+options,1 31 fast=31,P,0,rm,0.50
+options,1 31 fast=31,P,0,rm,0.49
+options,1 31 fast=31,P,0,rm,0.49
+options,1 31 fast=31,P,0,ci,1.24
+options,1 31 fast=31,P,0,ci,0.86
+options,1 31 fast=31,P,0,ci,1.22
+options,1 31 fast=31,P,0,ci,1.08
+options,1 31 fast=31,P,0,ci,1.04
+options,1 31 fast=31,P,1,rm,0.51
+options,1 31 fast=31,P,1,rm,0.53
+options,1 31 fast=31,P,1,rm,0.61
+options,1 31 fast=31,P,1,rm,0.45
+options,1 31 fast=31,P,1,rm,0.55
+options,1 31 fast=31,P,1,ci,3.25
+options,1 31 fast=31,P,1,ci,3.12
+options,1 31 fast=31,P,1,ci,3.03
+options,1 31 fast=31,P,1,ci,3.14
+options,1 31 fast=31,P,1,ci,3.25
+options,2 31 fast=31,P,0,rm,0.52
+options,2 31 fast=31,P,0,rm,0.54
+options,2 31 fast=31,P,0,rm,0.26
+options,2 31 fast=31,P,0,rm,0.54
+options,2 31 fast=31,P,0,rm,0.52
+options,2 31 fast=31,P,0,ci,1.17
+options,2 31 fast=31,P,0,ci,0.96
+options,2 31 fast=31,P,0,ci,1.09
+options,2 31 fast=31,P,0,ci,1.09
+options,2 31 fast=31,P,0,ci,1.08
+options,2 31 fast=31,P,1,rm,0.57
+options,2 31 fast=31,P,1,rm,0.54
+options,2 31 fast=31,P,1,rm,0.59
+options,2 31 fast=31,P,1,rm,0.59
+options,2 31 fast=31,P,1,rm,0.62
+options,2 31 fast=31,P,1,ci,3.19
+options,2 31 fast=31,P,1,ci,3.17
+options,2 31 fast=31,P,1,ci,3.08
+options,2 31 fast=31,P,1,ci,3.03
+options,2 31 fast=31,P,1,ci,3.13
+options,8 31 fast=31,P,0,rm,0.56
+options,8 31 fast=31,P,0,rm,0.54
+options,8 31 fast=31,P,0,rm,0.89
+options,8 31 fast=31,P,0,rm,0.56
+options,8 31 fast=31,P,0,rm,0.52
+options,8 31 fast=31,P,0,ci,1.12
+options,8 31 fast=31,P,0,ci,0.93
+options,8 31 fast=31,P,0,ci,1.01
+options,8 31 fast=31,P,0,ci,1.09
+options,8 31 fast=31,P,0,ci,0.99
+options,8 31 fast=31,P,1,rm,0.55
+options,8 31 fast=31,P,1,rm,0.53
+options,8 31 fast=31,P,1,rm,0.65
+options,8 31 fast=31,P,1,rm,0.60
+options,8 31 fast=31,P,1,rm,0.50
+options,8 31 fast=31,P,1,ci,2.98
+options,8 31 fast=31,P,1,ci,3.00
+options,8 31 fast=31,P,1,ci,3.04
+options,8 31 fast=31,P,1,ci,3.01
+options,8 31 fast=31,P,1,ci,2.99
+options,0 63 fast=63,P,0,rm,0.57
+options,0 63 fast=63,P,0,rm,0.57
+options,0 63 fast=63,P,0,rm,0.36
+options,0 63 fast=63,P,0,rm,0.55
+options,0 63 fast=63,P,0,rm,0.59
+options,0 63 fast=63,P,0,ci,1.15
+options,0 63 fast=63,P,0,ci,1.00
+options,0 63 fast=63,P,0,ci,1.13
+options,0 63 fast=63,P,0,ci,1.07
+options,0 63 fast=63,P,0,ci,1.10
+options,0 63 fast=63,P,1,rm,0.57
+options,0 63 fast=63,P,1,rm,0.52
+options,0 63 fast=63,P,1,rm,0.53
+options,0 63 fast=63,P,1,rm,0.52
+options,0 63 fast=63,P,1,rm,0.53
+options,0 63 fast=63,P,1,ci,3.67
+options,0 63 fast=63,P,1,ci,3.45
+options,0 63 fast=63,P,1,ci,3.55
+options,0 63 fast=63,P,1,ci,3.76
+options,0 63 fast=63,P,1,ci,3.82
+options,0 127 fast=127,P,0,rm,0.51
+options,0 127 fast=127,P,0,rm,0.49
+options,0 127 fast=127,P,0,rm,0.42
+options,0 127 fast=127,P,0,rm,0.50
+options,0 127 fast=127,P,0,rm,0.51
+options,0 127 fast=127,P,0,ci,1.15
+options,0 127 fast=127,P,0,ci,1.00
+options,0 127 fast=127,P,0,ci,1.12
+options,0 127 fast=127,P,0,ci,1.08
+options,0 127 fast=127,P,0,ci,1.13
+options,0 127 fast=127,P,1,rm,0.60
+options,0 127 fast=127,P,1,rm,0.57
+options,0 127 fast=127,P,1,rm,0.53
+options,0 127 fast=127,P,1,rm,0.52
+options,0 127 fast=127,P,1,rm,0.44
+options,0 127 fast=127,P,1,ci,4.12
+options,0 127 fast=127,P,1,ci,3.78
+options,0 127 fast=127,P,1,ci,4.04
+options,0 127 fast=127,P,1,ci,3.58
+options,0 127 fast=127,P,1,ci,3.63
+options,0 31 fast=31,P,0,rm,0.56
+options,0 31 fast=31,P,0,rm,0.55
+options,0 31 fast=31,P,0,rm,0.78
+options,0 31 fast=31,P,0,rm,0.53
+options,0 31 fast=31,P,0,rm,0.57
+options,0 31 fast=31,P,0,ci,1.13
+options,0 31 fast=31,P,0,ci,0.99
+options,0 31 fast=31,P,0,ci,1.09
+options,0 31 fast=31,P,0,ci,1.04
+options,0 31 fast=31,P,0,ci,1.10
+options,0 31 fast=31,P,1,rm,0.57
+options,0 31 fast=31,P,1,rm,0.51
+options,0 31 fast=31,P,1,rm,0.60
+options,0 31 fast=31,P,1,rm,0.56
+options,0 31 fast=31,P,1,rm,0.48
+options,0 31 fast=31,P,1,ci,3.28
+options,0 31 fast=31,P,1,ci,3.09
+options,0 31 fast=31,P,1,ci,3.05
+options,0 31 fast=31,P,1,ci,3.07
+options,0 31 fast=31,P,1,ci,3.08
+options,1 31 fast=31,P,0,rm,0.50
+options,1 31 fast=31,P,0,rm,0.49
+options,1 31 fast=31,P,0,rm,0.65
+options,1 31 fast=31,P,0,rm,0.64
+options,1 31 fast=31,P,0,rm,0.50
+options,1 31 fast=31,P,0,ci,1.10
+options,1 31 fast=31,P,0,ci,0.97
+options,1 31 fast=31,P,0,ci,1.27
+options,1 31 fast=31,P,0,ci,1.08
+options,1 31 fast=31,P,0,ci,1.08
+options,1 31 fast=31,P,1,rm,0.50
+options,1 31 fast=31,P,1,rm,0.55
+options,1 31 fast=31,P,1,rm,0.54
+options,1 31 fast=31,P,1,rm,0.47
+options,1 31 fast=31,P,1,rm,0.53
+options,1 31 fast=31,P,1,ci,3.15
+options,1 31 fast=31,P,1,ci,3.03
+options,1 31 fast=31,P,1,ci,3.19
+options,1 31 fast=31,P,1,ci,3.09
+options,1 31 fast=31,P,1,ci,3.03
+options,2 31 fast=31,P,0,rm,0.58
+options,2 31 fast=31,P,0,rm,0.54
+options,2 31 fast=31,P,0,rm,0.59
+options,2 31 fast=31,P,0,rm,0.59
+options,2 31 fast=31,P,0,rm,0.59
+options,2 31 fast=31,P,0,ci,1.11
+options,2 31 fast=31,P,0,ci,0.97
+options,2 31 fast=31,P,0,ci,1.08
+options,2 31 fast=31,P,0,ci,1.04
+options,2 31 fast=31,P,0,ci,1.08
+options,2 31 fast=31,P,1,rm,0.56
+options,2 31 fast=31,P,1,rm,0.56
+options,2 31 fast=31,P,1,rm,0.55
+options,2 31 fast=31,P,1,rm,0.51
+options,2 31 fast=31,P,1,rm,0.53
+options,2 31 fast=31,P,1,ci,3.26
+options,2 31 fast=31,P,1,ci,3.10
+options,2 31 fast=31,P,1,ci,3.06
+options,2 31 fast=31,P,1,ci,3.07
+options,2 31 fast=31,P,1,ci,3.10
+options,8 31 fast=31,P,0,rm,0.58
+options,8 31 fast=31,P,0,rm,0.53
+options,8 31 fast=31,P,0,rm,0.23
+options,8 31 fast=31,P,0,rm,0.56
+options,8 31 fast=31,P,0,rm,0.54
+options,8 31 fast=31,P,0,ci,1.06
+options,8 31 fast=31,P,0,ci,0.92
+options,8 31 fast=31,P,0,ci,1.01
+options,8 31 fast=31,P,0,ci,0.98
+options,8 31 fast=31,P,0,ci,1.00
+options,8 31 fast=31,P,1,rm,0.58
+options,8 31 fast=31,P,1,rm,0.56
+options,8 31 fast=31,P,1,rm,0.52
+options,8 31 fast=31,P,1,rm,0.53
+options,8 31 fast=31,P,1,rm,0.57
+options,8 31 fast=31,P,1,ci,3.23
+options,8 31 fast=31,P,1,ci,2.98
+options,8 31 fast=31,P,1,ci,3.02
+options,8 31 fast=31,P,1,ci,3.12
+options,8 31 fast=31,P,1,ci,3.04
+options,0 63 fast=63,P,0,rm,0.54
+options,0 63 fast=63,P,0,rm,0.54
+options,0 63 fast=63,P,0,rm,0.72
+options,0 63 fast=63,P,0,rm,0.55
+options,0 63 fast=63,P,0,rm,0.55
+options,0 63 fast=63,P,0,ci,1.15
+options,0 63 fast=63,P,0,ci,0.98
+options,0 63 fast=63,P,0,ci,1.11
+options,0 63 fast=63,P,0,ci,1.08
+options,0 63 fast=63,P,0,ci,1.11
+options,0 63 fast=63,P,1,rm,0.55
+options,0 63 fast=63,P,1,rm,0.49
+options,0 63 fast=63,P,1,rm,0.53
+options,0 63 fast=63,P,1,rm,0.53
+options,0 63 fast=63,P,1,rm,0.49
+options,0 63 fast=63,P,1,ci,3.56
+options,0 63 fast=63,P,1,ci,3.77
+options,0 63 fast=63,P,1,ci,3.47
+options,0 63 fast=63,P,1,ci,3.48
+options,0 63 fast=63,P,1,ci,3.53
+options,0 127 fast=127,P,0,rm,0.53
+options,0 127 fast=127,P,0,rm,0.51
+options,0 127 fast=127,P,0,rm,0.03
+options,0 127 fast=127,P,0,rm,0.50
+options,0 127 fast=127,P,0,rm,0.50
+options,0 127 fast=127,P,0,ci,1.17
+options,0 127 fast=127,P,0,ci,0.99
+options,0 127 fast=127,P,0,ci,1.12
+options,0 127 fast=127,P,0,ci,1.09
+options,0 127 fast=127,P,0,ci,1.12
+options,0 127 fast=127,P,1,rm,0.54
+options,0 127 fast=127,P,1,rm,0.51
+options,0 127 fast=127,P,1,rm,0.51
+options,0 127 fast=127,P,1,rm,0.55
+options,0 127 fast=127,P,1,rm,0.53
+options,0 127 fast=127,P,1,ci,3.69
+options,0 127 fast=127,P,1,ci,3.65
+options,0 127 fast=127,P,1,ci,3.70
+options,0 127 fast=127,P,1,ci,3.63
+options,0 127 fast=127,P,1,ci,3.51
+options,0 31 fast=31,P,0,rm,0.55
+options,0 31 fast=31,P,0,rm,0.53
+options,0 31 fast=31,P,0,rm,0.55
+options,0 31 fast=31,P,0,rm,0.55
+options,0 31 fast=31,P,0,rm,0.54
+options,0 31 fast=31,P,0,ci,1.13
+options,0 31 fast=31,P,0,ci,0.97
+options,0 31 fast=31,P,0,ci,1.10
+options,0 31 fast=31,P,0,ci,1.06
+options,0 31 fast=31,P,0,ci,1.08
+options,0 31 fast=31,P,1,rm,0.58
+options,0 31 fast=31,P,1,rm,0.58
+options,0 31 fast=31,P,1,rm,0.52
+options,0 31 fast=31,P,1,rm,0.60
+options,0 31 fast=31,P,1,rm,0.57
+options,0 31 fast=31,P,1,ci,3.19
+options,0 31 fast=31,P,1,ci,3.12
+options,0 31 fast=31,P,1,ci,3.06
+options,0 31 fast=31,P,1,ci,3.05
+options,0 31 fast=31,P,1,ci,3.00
+options,1 31 fast=31,P,0,rm,0.49
+options,1 31 fast=31,P,0,rm,0.64
+options,1 31 fast=31,P,0,rm,0.80
+options,1 31 fast=31,P,0,rm,0.51
+options,1 31 fast=31,P,0,rm,0.51
+options,1 31 fast=31,P,0,ci,1.25
+options,1 31 fast=31,P,0,ci,1.02
+options,1 31 fast=31,P,0,ci,1.08
+options,1 31 fast=31,P,0,ci,1.06
+options,1 31 fast=31,P,0,ci,1.10
+options,1 31 fast=31,P,1,rm,0.54
+options,1 31 fast=31,P,1,rm,0.57
+options,1 31 fast=31,P,1,rm,0.46
+options,1 31 fast=31,P,1,rm,0.49
+options,1 31 fast=31,P,1,rm,0.61
+options,1 31 fast=31,P,1,ci,3.25
+options,1 31 fast=31,P,1,ci,3.18
+options,1 31 fast=31,P,1,ci,3.17
+options,1 31 fast=31,P,1,ci,3.15
+options,1 31 fast=31,P,1,ci,3.09
+options,2 31 fast=31,P,0,rm,0.57
+options,2 31 fast=31,P,0,rm,0.54
+options,2 31 fast=31,P,0,rm,0.27
+options,2 31 fast=31,P,0,rm,0.57
+options,2 31 fast=31,P,0,rm,0.56
+options,2 31 fast=31,P,0,ci,1.13
+options,2 31 fast=31,P,0,ci,0.96
+options,2 31 fast=31,P,0,ci,1.09
+options,2 31 fast=31,P,0,ci,1.05
+options,2 31 fast=31,P,0,ci,1.09
+options,2 31 fast=31,P,1,rm,0.58
+options,2 31 fast=31,P,1,rm,0.55
+options,2 31 fast=31,P,1,rm,0.61
+options,2 31 fast=31,P,1,rm,0.62
+options,2 31 fast=31,P,1,rm,0.54
+options,2 31 fast=31,P,1,ci,3.06
+options,2 31 fast=31,P,1,ci,3.20
+options,2 31 fast=31,P,1,ci,3.16
+options,2 31 fast=31,P,1,ci,3.01
+options,2 31 fast=31,P,1,ci,3.08
+options,8 31 fast=31,P,0,rm,0.56
+options,8 31 fast=31,P,0,rm,0.55
+options,8 31 fast=31,P,0,rm,0.57
+options,8 31 fast=31,P,0,rm,0.55
+options,8 31 fast=31,P,0,rm,0.54
+options,8 31 fast=31,P,0,ci,1.08
+options,8 31 fast=31,P,0,ci,0.91
+options,8 31 fast=31,P,0,ci,1.04
+options,8 31 fast=31,P,0,ci,0.98
+options,8 31 fast=31,P,0,ci,1.03
+options,8 31 fast=31,P,1,rm,0.62
+options,8 31 fast=31,P,1,rm,0.55
+options,8 31 fast=31,P,1,rm,0.55
+options,8 31 fast=31,P,1,rm,0.59
+options,8 31 fast=31,P,1,rm,0.59
+options,8 31 fast=31,P,1,ci,3.18
+options,8 31 fast=31,P,1,ci,3.05
+options,8 31 fast=31,P,1,ci,3.03
+options,8 31 fast=31,P,1,ci,2.88
+options,8 31 fast=31,P,1,ci,3.13
+options,0 63 fast=63,P,0,rm,0.59
+options,0 63 fast=63,P,0,rm,0.55
+options,0 63 fast=63,P,0,rm,0.16
+options,0 63 fast=63,P,0,rm,0.58
+options,0 63 fast=63,P,0,rm,0.58
+options,0 63 fast=63,P,0,ci,1.15
+options,0 63 fast=63,P,0,ci,1.00
+options,0 63 fast=63,P,0,ci,1.12
+options,0 63 fast=63,P,0,ci,1.08
+options,0 63 fast=63,P,0,ci,1.10
+options,0 63 fast=63,P,1,rm,0.53
+options,0 63 fast=63,P,1,rm,0.58
+options,0 63 fast=63,P,1,rm,0.58
+options,0 63 fast=63,P,1,rm,0.71
+options,0 63 fast=63,P,1,rm,0.67
+options,0 63 fast=63,P,1,ci,3.75
+options,0 63 fast=63,P,1,ci,3.55
+options,0 63 fast=63,P,1,ci,3.73
+options,0 63 fast=63,P,1,ci,3.84
+options,0 63 fast=63,P,1,ci,3.81
+options,0 127 fast=127,P,0,rm,0.55
+options,0 127 fast=127,P,0,rm,0.55
+options,0 127 fast=127,P,0,rm,0.14
+options,0 127 fast=127,P,0,rm,0.53
+options,0 127 fast=127,P,0,rm,0.52
+options,0 127 fast=127,P,0,ci,1.17
+options,0 127 fast=127,P,0,ci,1.00
+options,0 127 fast=127,P,0,ci,1.17
+options,0 127 fast=127,P,0,ci,1.10
+options,0 127 fast=127,P,0,ci,1.11
+options,0 127 fast=127,P,1,rm,0.54
+options,0 127 fast=127,P,1,rm,0.56
+options,0 127 fast=127,P,1,rm,0.56
+options,0 127 fast=127,P,1,rm,0.54
+options,0 127 fast=127,P,1,rm,0.49
+options,0 127 fast=127,P,1,ci,3.58
+options,0 127 fast=127,P,1,ci,3.52
+options,0 127 fast=127,P,1,ci,3.56
+options,0 127 fast=127,P,1,ci,3.66
+options,0 127 fast=127,P,1,ci,3.65
+combined,0 31 fast=31,P,0,rm,0.49
+combined,0 31 fast=31,P,0,rm,0.58
+combined,0 31 fast=31,P,0,rm,0.69
+combined,0 31 fast=31,P,0,rm,0.55
+combined,0 31 fast=31,P,0,rm,0.55
+combined,0 31 fast=31,P,0,ci,1.18
+combined,0 31 fast=31,P,0,ci,1.31
+combined,0 31 fast=31,P,0,ci,1.08
+combined,0 31 fast=31,P,0,ci,1.11
+combined,0 31 fast=31,P,0,ci,1.06
+combined,0 31 fast=31,P,1,rm,0.53
+combined,0 31 fast=31,P,1,rm,0.58
+combined,0 31 fast=31,P,1,rm,0.57
+combined,0 31 fast=31,P,1,rm,0.54
+combined,0 31 fast=31,P,1,rm,0.51
+combined,0 31 fast=31,P,1,ci,3.24
+combined,0 31 fast=31,P,1,ci,3.19
+combined,0 31 fast=31,P,1,ci,3.03
+combined,0 31 fast=31,P,1,ci,3.09
+combined,0 31 fast=31,P,1,ci,3.11
+combined,9 31 fast=31,P,0,rm,0.54
+combined,9 31 fast=31,P,0,rm,0.51
+combined,9 31 fast=31,P,0,rm,0.52
+combined,9 31 fast=31,P,0,rm,0.50
+combined,9 31 fast=31,P,0,rm,0.51
+combined,9 31 fast=31,P,0,ci,1.15
+combined,9 31 fast=31,P,0,ci,0.96
+combined,9 31 fast=31,P,0,ci,1.03
+combined,9 31 fast=31,P,0,ci,1.04
+combined,9 31 fast=31,P,0,ci,1.04
+combined,9 31 fast=31,P,1,rm,0.50
+combined,9 31 fast=31,P,1,rm,0.50
+combined,9 31 fast=31,P,1,rm,0.55
+combined,9 31 fast=31,P,1,rm,0.52
+combined,9 31 fast=31,P,1,rm,0.57
+combined,9 31 fast=31,P,1,ci,3.10
+combined,9 31 fast=31,P,1,ci,3.15
+combined,9 31 fast=31,P,1,ci,3.20
+combined,9 31 fast=31,P,1,ci,3.07
+combined,9 31 fast=31,P,1,ci,3.08
+combined,9 95 fast=95,P,0,rm,0.45
+combined,9 95 fast=95,P,0,rm,0.45
+combined,9 95 fast=95,P,0,rm,0.30
+combined,9 95 fast=95,P,0,rm,0.46
+combined,9 95 fast=95,P,0,rm,0.47
+combined,9 95 fast=95,P,0,ci,1.10
+combined,9 95 fast=95,P,0,ci,0.96
+combined,9 95 fast=95,P,0,ci,1.06
+combined,9 95 fast=95,P,0,ci,1.01
+combined,9 95 fast=95,P,0,ci,1.06
+combined,9 95 fast=95,P,1,rm,0.47
+combined,9 95 fast=95,P,1,rm,0.58
+combined,9 95 fast=95,P,1,rm,0.43
+combined,9 95 fast=95,P,1,rm,0.42
+combined,9 95 fast=95,P,1,rm,0.44
+combined,9 95 fast=95,P,1,ci,3.17
+combined,9 95 fast=95,P,1,ci,3.02
+combined,9 95 fast=95,P,1,ci,3.19
+combined,9 95 fast=95,P,1,ci,3.12
+combined,9 95 fast=95,P,1,ci,3.14
+combined,0 31 fast=31,P,0,rm,0.54
+combined,0 31 fast=31,P,0,rm,0.55
+combined,0 31 fast=31,P,0,rm,0.16
+combined,0 31 fast=31,P,0,rm,0.53
+combined,0 31 fast=31,P,0,rm,0.57
+combined,0 31 fast=31,P,0,ci,1.18
+combined,0 31 fast=31,P,0,ci,0.99
+combined,0 31 fast=31,P,0,ci,1.11
+combined,0 31 fast=31,P,0,ci,1.07
+combined,0 31 fast=31,P,0,ci,1.10
+combined,0 31 fast=31,P,1,rm,0.59
+combined,0 31 fast=31,P,1,rm,0.57
+combined,0 31 fast=31,P,1,rm,0.61
+combined,0 31 fast=31,P,1,rm,0.69
+combined,0 31 fast=31,P,1,rm,0.56
+combined,0 31 fast=31,P,1,ci,3.36
+combined,0 31 fast=31,P,1,ci,3.33
+combined,0 31 fast=31,P,1,ci,3.36
+combined,0 31 fast=31,P,1,ci,3.19
+combined,0 31 fast=31,P,1,ci,3.37
+combined,9 31 fast=31,P,0,rm,0.53
+combined,9 31 fast=31,P,0,rm,0.51
+combined,9 31 fast=31,P,0,rm,1.00
+combined,9 31 fast=31,P,0,rm,0.53
+combined,9 31 fast=31,P,0,rm,0.53
+combined,9 31 fast=31,P,0,ci,1.12
+combined,9 31 fast=31,P,0,ci,0.96
+combined,9 31 fast=31,P,0,ci,1.05
+combined,9 31 fast=31,P,0,ci,1.03
+combined,9 31 fast=31,P,0,ci,1.07
+combined,9 31 fast=31,P,1,rm,0.62
+combined,9 31 fast=31,P,1,rm,0.59
+combined,9 31 fast=31,P,1,rm,0.48
+combined,9 31 fast=31,P,1,rm,0.55
+combined,9 31 fast=31,P,1,rm,0.52
+combined,9 31 fast=31,P,1,ci,3.23
+combined,9 31 fast=31,P,1,ci,3.11
+combined,9 31 fast=31,P,1,ci,3.14
+combined,9 31 fast=31,P,1,ci,3.11
+combined,9 31 fast=31,P,1,ci,3.21
+combined,9 95 fast=95,P,0,rm,0.49
+combined,9 95 fast=95,P,0,rm,0.48
+combined,9 95 fast=95,P,0,rm,0.51
+combined,9 95 fast=95,P,0,rm,0.48
+combined,9 95 fast=95,P,0,rm,0.48
+combined,9 95 fast=95,P,0,ci,1.12
+combined,9 95 fast=95,P,0,ci,0.96
+combined,9 95 fast=95,P,0,ci,1.04
+combined,9 95 fast=95,P,0,ci,1.02
+combined,9 95 fast=95,P,0,ci,1.07
+combined,9 95 fast=95,P,1,rm,0.45
+combined,9 95 fast=95,P,1,rm,0.40
+combined,9 95 fast=95,P,1,rm,0.41
+combined,9 95 fast=95,P,1,rm,0.43
+combined,9 95 fast=95,P,1,rm,0.53
+combined,9 95 fast=95,P,1,ci,3.15
+combined,9 95 fast=95,P,1,ci,3.43
+combined,9 95 fast=95,P,1,ci,3.14
+combined,9 95 fast=95,P,1,ci,3.15
+combined,9 95 fast=95,P,1,ci,3.19
+combined,0 31 fast=31,P,0,rm,0.57
+combined,0 31 fast=31,P,0,rm,0.56
+combined,0 31 fast=31,P,0,rm,0.91
+combined,0 31 fast=31,P,0,rm,0.58
+combined,0 31 fast=31,P,0,rm,0.57
+combined,0 31 fast=31,P,0,ci,1.15
+combined,0 31 fast=31,P,0,ci,0.99
+combined,0 31 fast=31,P,0,ci,1.12
+combined,0 31 fast=31,P,0,ci,1.10
+combined,0 31 fast=31,P,0,ci,1.09
+combined,0 31 fast=31,P,1,rm,0.56
+combined,0 31 fast=31,P,1,rm,0.56
+combined,0 31 fast=31,P,1,rm,0.53
+combined,0 31 fast=31,P,1,rm,0.54
+combined,0 31 fast=31,P,1,rm,0.54
+combined,0 31 fast=31,P,1,ci,3.39
+combined,0 31 fast=31,P,1,ci,3.27
+combined,0 31 fast=31,P,1,ci,3.27
+combined,0 31 fast=31,P,1,ci,3.32
+combined,0 31 fast=31,P,1,ci,3.33
+combined,9 31 fast=31,P,0,rm,0.54
+combined,9 31 fast=31,P,0,rm,0.51
+combined,9 31 fast=31,P,0,rm,0.56
+combined,9 31 fast=31,P,0,rm,0.54
+combined,9 31 fast=31,P,0,rm,0.53
+combined,9 31 fast=31,P,0,ci,1.12
+combined,9 31 fast=31,P,0,ci,0.97
+combined,9 31 fast=31,P,0,ci,1.08
+combined,9 31 fast=31,P,0,ci,1.02
+combined,9 31 fast=31,P,0,ci,1.05
+combined,9 31 fast=31,P,1,rm,0.56
+combined,9 31 fast=31,P,1,rm,0.49
+combined,9 31 fast=31,P,1,rm,0.48
+combined,9 31 fast=31,P,1,rm,0.52
+combined,9 31 fast=31,P,1,rm,0.50
+combined,9 31 fast=31,P,1,ci,3.19
+combined,9 31 fast=31,P,1,ci,3.17
+combined,9 31 fast=31,P,1,ci,3.07
+combined,9 31 fast=31,P,1,ci,3.07
+combined,9 31 fast=31,P,1,ci,3.22
+combined,9 95 fast=95,P,0,rm,0.48
+combined,9 95 fast=95,P,0,rm,0.48
+combined,9 95 fast=95,P,0,rm,0.75
+combined,9 95 fast=95,P,0,rm,0.47
+combined,9 95 fast=95,P,0,rm,0.48
+combined,9 95 fast=95,P,0,ci,1.12
+combined,9 95 fast=95,P,0,ci,0.96
+combined,9 95 fast=95,P,0,ci,1.04
+combined,9 95 fast=95,P,0,ci,1.01
+combined,9 95 fast=95,P,0,ci,1.06
+combined,9 95 fast=95,P,1,rm,0.47
+combined,9 95 fast=95,P,1,rm,0.44
+combined,9 95 fast=95,P,1,rm,0.44
+combined,9 95 fast=95,P,1,rm,0.44
+combined,9 95 fast=95,P,1,rm,0.46
+combined,9 95 fast=95,P,1,ci,3.24
+combined,9 95 fast=95,P,1,ci,3.17
+combined,9 95 fast=95,P,1,ci,3.04
+combined,9 95 fast=95,P,1,ci,3.31
+combined,9 95 fast=95,P,1,ci,3.14
+combined,0 31 fast=31,E,0,rm,2.38
+combined,0 31 fast=31,E,0,rm,2.70
+combined,0 31 fast=31,E,0,rm,3.78
+combined,0 31 fast=31,E,0,ci,7.49
+combined,0 31 fast=31,E,0,ci,30.00
+combined,0 31 fast=31,E,0,ci,30.40
+combined,0 31 fast=31,E,1,rm,5.24
+combined,0 31 fast=31,E,1,rm,2.34
+combined,0 31 fast=31,E,1,rm,2.39
+combined,0 31 fast=31,E,1,ci,58.14
+combined,0 31 fast=31,E,1,ci,57.23
+combined,0 31 fast=31,E,1,ci,54.90
+combined,9 31 fast=31,E,0,rm,10.13
+combined,9 31 fast=31,E,0,rm,3.81
+combined,9 31 fast=31,E,0,rm,3.45
+combined,9 31 fast=31,E,0,ci,22.18
+combined,9 31 fast=31,E,0,ci,36.80
+combined,9 31 fast=31,E,0,ci,35.89
+combined,9 31 fast=31,E,1,rm,4.87
+combined,9 31 fast=31,E,1,rm,4.79
+combined,9 31 fast=31,E,1,rm,4.90
+combined,9 31 fast=31,E,1,ci,72.29
+combined,9 31 fast=31,E,1,ci,65.37
+combined,9 31 fast=31,E,1,ci,60.46
+combined,9 95 fast=95,E,0,rm,21.81
+combined,9 95 fast=95,E,0,rm,3.41
+combined,9 95 fast=95,E,0,rm,3.24
+combined,9 95 fast=95,E,0,ci,37.27
+combined,9 95 fast=95,E,0,ci,36.00
+combined,9 95 fast=95,E,0,ci,35.62
+combined,9 95 fast=95,E,1,rm,4.74
+combined,9 95 fast=95,E,1,rm,4.54
+combined,9 95 fast=95,E,1,rm,4.69
+combined,9 95 fast=95,E,1,ci,71.44
+combined,9 95 fast=95,E,1,ci,70.90
+combined,9 95 fast=95,E,1,ci,55.10
+combined,0 31 fast=31,E,0,rm,19.48
+combined,0 31 fast=31,E,0,rm,3.67
+combined,0 31 fast=31,E,0,rm,3.78
+combined,0 31 fast=31,E,0,ci,38.13
+combined,0 31 fast=31,E,0,ci,36.44
+combined,0 31 fast=31,E,0,ci,35.88
+combined,0 31 fast=31,E,1,rm,5.06
+combined,0 31 fast=31,E,1,rm,4.92
+combined,0 31 fast=31,E,1,rm,2.39
+combined,0 31 fast=31,E,1,ci,71.97
+combined,0 31 fast=31,E,1,ci,66.15
+combined,0 31 fast=31,E,1,ci,51.89
+combined,9 31 fast=31,E,0,rm,14.10
+combined,9 31 fast=31,E,0,rm,4.08
+combined,9 31 fast=31,E,0,rm,3.64
+combined,9 31 fast=31,E,0,ci,50.31
+combined,9 31 fast=31,E,0,ci,41.85
+combined,9 31 fast=31,E,0,ci,40.16
+combined,9 31 fast=31,E,1,rm,5.46
+combined,9 31 fast=31,E,1,rm,5.27
+combined,9 31 fast=31,E,1,rm,6.50
+combined,9 31 fast=31,E,1,ci,74.79
+combined,9 31 fast=31,E,1,ci,75.20
+combined,9 31 fast=31,E,1,ci,53.74
+combined,9 95 fast=95,E,0,rm,22.08
+combined,9 95 fast=95,E,0,rm,3.38
+combined,9 95 fast=95,E,0,rm,3.66
+combined,9 95 fast=95,E,0,ci,40.76
+combined,9 95 fast=95,E,0,ci,40.45
+combined,9 95 fast=95,E,0,ci,40.30
+combined,9 95 fast=95,E,1,rm,5.74
+combined,9 95 fast=95,E,1,rm,5.40
+combined,9 95 fast=95,E,1,rm,5.62
+combined,9 95 fast=95,E,1,ci,79.22
+combined,9 95 fast=95,E,1,ci,73.03
+combined,9 95 fast=95,E,1,ci,52.40
+combined,orbstack,E,0,rm,3.26
+combined,orbstack,E,0,rm,2.61
+combined,orbstack,E,0,rm,2.52
+combined,orbstack,E,0,ci,37.33
+combined,orbstack,E,0,ci,37.95
+combined,orbstack,E,0,ci,37.03
+combined,orbstack,E,1,rm,3.81
+combined,orbstack,E,1,rm,2.11
+combined,orbstack,E,1,rm,2.13
+combined,orbstack,E,1,ci,76.58
+combined,orbstack,E,1,ci,67.78
+combined,orbstack,E,1,ci,54.47
+ecores-busy-pcores,0 31 fast=31,E,0,rm,1.14
+ecores-busy-pcores,0 31 fast=31,E,0,rm,1.64
+ecores-busy-pcores,0 31 fast=31,E,0,rm,1.54
+ecores-busy-pcores,0 31 fast=31,E,0,rm,1.82
+ecores-busy-pcores,0 31 fast=31,E,0,ci,6.38
+ecores-busy-pcores,0 31 fast=31,E,0,ci,15.62
+ecores-busy-pcores,0 31 fast=31,E,0,ci,8.29
+ecores-busy-pcores,0 31 fast=31,E,0,ci,9.87
+ecores-busy-pcores,orbstack,E,0,rm,0.48
+ecores-busy-pcores,orbstack,E,0,rm,0.41
+ecores-busy-pcores,orbstack,E,0,ci,5.57
+ecores-busy-pcores,orbstack,E,0,ci,4.67
+ecores-busy-pcores,0 31 fast=31,E,1,rm,1.22
+ecores-busy-pcores,0 31 fast=31,E,1,rm,1.37
+ecores-busy-pcores,0 31 fast=31,E,1,rm,1.35
+ecores-busy-pcores,0 31 fast=31,E,1,rm,1.07
+ecores-busy-pcores,0 31 fast=31,E,1,ci,13.44
+ecores-busy-pcores,0 31 fast=31,E,1,ci,13.36
+ecores-busy-pcores,0 31 fast=31,E,1,ci,13.63
+ecores-busy-pcores,0 31 fast=31,E,1,ci,13.62
+ecores-busy-pcores,orbstack,E,1,rm,0.42
+ecores-busy-pcores,orbstack,E,1,rm,0.40
+ecores-busy-pcores,orbstack,E,1,ci,20.28
+ecores-busy-pcores,orbstack,E,1,ci,18.62
+ecores-busy-pcores,9 31 fast=31,E,0,rm,1.16
+ecores-busy-pcores,9 31 fast=31,E,0,rm,0.98
+ecores-busy-pcores,9 31 fast=31,E,0,rm,1.05
+ecores-busy-pcores,9 31 fast=31,E,0,rm,0.91
+ecores-busy-pcores,9 31 fast=31,E,0,ci,17.86
+ecores-busy-pcores,9 31 fast=31,E,0,ci,15.21
+ecores-busy-pcores,9 31 fast=31,E,0,ci,8.50
+ecores-busy-pcores,9 31 fast=31,E,0,ci,3.85
+ecores-busy-pcores,orbstack,E,0,rm,0.48
+ecores-busy-pcores,orbstack,E,0,rm,0.57
+ecores-busy-pcores,orbstack,E,0,ci,5.76
+ecores-busy-pcores,orbstack,E,0,ci,5.18
+ecores-busy-pcores,9 31 fast=31,E,1,rm,1.02
+ecores-busy-pcores,9 31 fast=31,E,1,rm,1.61
+ecores-busy-pcores,9 31 fast=31,E,1,rm,1.27
+ecores-busy-pcores,9 31 fast=31,E,1,rm,1.11
+ecores-busy-pcores,9 31 fast=31,E,1,ci,12.37
+ecores-busy-pcores,9 31 fast=31,E,1,ci,11.49
+ecores-busy-pcores,9 31 fast=31,E,1,ci,11.84
+ecores-busy-pcores,9 31 fast=31,E,1,ci,15.32
+ecores-busy-pcores,orbstack,E,1,rm,0.45
+ecores-busy-pcores,orbstack,E,1,rm,0.39
+ecores-busy-pcores,orbstack,E,1,ci,21.23
+ecores-busy-pcores,orbstack,E,1,ci,23.42
+ecores-busy-pcores,9 95 fast=95,E,0,rm,1.34
+ecores-busy-pcores,9 95 fast=95,E,0,rm,1.05
+ecores-busy-pcores,9 95 fast=95,E,0,rm,0.97
+ecores-busy-pcores,9 95 fast=95,E,0,rm,0.95
+ecores-busy-pcores,9 95 fast=95,E,0,ci,17.61
+ecores-busy-pcores,9 95 fast=95,E,0,ci,15.53
+ecores-busy-pcores,9 95 fast=95,E,0,ci,15.29
+ecores-busy-pcores,9 95 fast=95,E,0,ci,12.86
+ecores-busy-pcores,orbstack,E,0,rm,0.53
+ecores-busy-pcores,orbstack,E,0,rm,0.42
+ecores-busy-pcores,orbstack,E,0,ci,6.24
+ecores-busy-pcores,orbstack,E,0,ci,9.06
+ecores-busy-pcores,9 95 fast=95,E,1,rm,1.04
+ecores-busy-pcores,9 95 fast=95,E,1,rm,1.11
+ecores-busy-pcores,9 95 fast=95,E,1,rm,1.06
+ecores-busy-pcores,9 95 fast=95,E,1,rm,1.48
+ecores-busy-pcores,9 95 fast=95,E,1,ci,18.59
+ecores-busy-pcores,9 95 fast=95,E,1,ci,16.86
+ecores-busy-pcores,9 95 fast=95,E,1,ci,12.01
+ecores-busy-pcores,9 95 fast=95,E,1,ci,13.90
+ecores-busy-pcores,orbstack,E,1,rm,0.45
+ecores-busy-pcores,orbstack,E,1,rm,0.40
+ecores-busy-pcores,orbstack,E,1,ci,28.11
+ecores-busy-pcores,orbstack,E,1,ci,28.33
+ecores-busy-pcores,0 31 fast=31,E,0,rm,1.22
+ecores-busy-pcores,0 31 fast=31,E,0,rm,1.93
+ecores-busy-pcores,0 31 fast=31,E,0,rm,1.11
+ecores-busy-pcores,0 31 fast=31,E,0,rm,2.13
+ecores-busy-pcores,0 31 fast=31,E,0,ci,16.21
+ecores-busy-pcores,0 31 fast=31,E,0,ci,12.39
+ecores-busy-pcores,0 31 fast=31,E,0,ci,8.64
+ecores-busy-pcores,0 31 fast=31,E,0,ci,17.04
+ecores-busy-pcores,orbstack,E,0,rm,0.50
+ecores-busy-pcores,orbstack,E,0,rm,0.43
+ecores-busy-pcores,orbstack,E,0,ci,10.80
+ecores-busy-pcores,orbstack,E,0,ci,11.77
+ecores-busy-pcores,0 31 fast=31,E,1,rm,0.90
+ecores-busy-pcores,0 31 fast=31,E,1,rm,1.22
+ecores-busy-pcores,0 31 fast=31,E,1,rm,1.36
+ecores-busy-pcores,0 31 fast=31,E,1,rm,1.30
+ecores-busy-pcores,0 31 fast=31,E,1,ci,14.21
+ecores-busy-pcores,0 31 fast=31,E,1,ci,13.34
+ecores-busy-pcores,0 31 fast=31,E,1,ci,17.11
+ecores-busy-pcores,0 31 fast=31,E,1,ci,15.56
+ecores-busy-pcores,orbstack,E,1,rm,0.45
+ecores-busy-pcores,orbstack,E,1,rm,0.39
+ecores-busy-pcores,orbstack,E,1,ci,24.38
+ecores-busy-pcores,orbstack,E,1,ci,25.48
+ecores-busy-pcores,9 31 fast=31,E,0,rm,0.74
+ecores-busy-pcores,9 31 fast=31,E,0,rm,1.14
+ecores-busy-pcores,9 31 fast=31,E,0,rm,1.01
+ecores-busy-pcores,9 31 fast=31,E,0,rm,0.98
+ecores-busy-pcores,9 31 fast=31,E,0,ci,16.54
+ecores-busy-pcores,9 31 fast=31,E,0,ci,5.79
+ecores-busy-pcores,9 31 fast=31,E,0,ci,4.67
+ecores-busy-pcores,9 31 fast=31,E,0,ci,5.40
+ecores-busy-pcores,orbstack,E,0,rm,0.46
+ecores-busy-pcores,orbstack,E,0,rm,0.44
+ecores-busy-pcores,orbstack,E,0,ci,7.29
+ecores-busy-pcores,orbstack,E,0,ci,6.41
+ecores-busy-pcores,9 31 fast=31,E,1,rm,1.60
+ecores-busy-pcores,9 31 fast=31,E,1,rm,1.25
+ecores-busy-pcores,9 31 fast=31,E,1,rm,1.40
+ecores-busy-pcores,9 31 fast=31,E,1,rm,1.41
+ecores-busy-pcores,9 31 fast=31,E,1,ci,23.17
+ecores-busy-pcores,9 31 fast=31,E,1,ci,24.01
+ecores-busy-pcores,9 31 fast=31,E,1,ci,20.95
+ecores-busy-pcores,9 31 fast=31,E,1,ci,20.49
+ecores-busy-pcores,orbstack,E,1,rm,0.52
+ecores-busy-pcores,orbstack,E,1,rm,0.52
+ecores-busy-pcores,orbstack,E,1,ci,37.98
+ecores-busy-pcores,orbstack,E,1,ci,32.15
+ecores-busy-pcores,9 95 fast=95,E,0,rm,1.16
+ecores-busy-pcores,9 95 fast=95,E,0,rm,0.99
+ecores-busy-pcores,9 95 fast=95,E,0,rm,0.91
+ecores-busy-pcores,9 95 fast=95,E,0,rm,1.01
+ecores-busy-pcores,9 95 fast=95,E,0,ci,16.48
+ecores-busy-pcores,9 95 fast=95,E,0,ci,15.41
+ecores-busy-pcores,9 95 fast=95,E,0,ci,15.46
+ecores-busy-pcores,9 95 fast=95,E,0,ci,13.27
+ecores-busy-pcores,orbstack,E,0,rm,0.58
+ecores-busy-pcores,orbstack,E,0,rm,0.42
+ecores-busy-pcores,orbstack,E,0,ci,7.76
+ecores-busy-pcores,orbstack,E,0,ci,10.78
+ecores-busy-pcores,9 95 fast=95,E,1,rm,1.11
+ecores-busy-pcores,9 95 fast=95,E,1,rm,1.10
+ecores-busy-pcores,9 95 fast=95,E,1,rm,1.32
+ecores-busy-pcores,9 95 fast=95,E,1,rm,0.90
+ecores-busy-pcores,9 95 fast=95,E,1,ci,17.14
+ecores-busy-pcores,9 95 fast=95,E,1,ci,17.80
+ecores-busy-pcores,9 95 fast=95,E,1,ci,21.19
+ecores-busy-pcores,9 95 fast=95,E,1,ci,11.97
+ecores-busy-pcores,orbstack,E,1,rm,0.44
+ecores-busy-pcores,orbstack,E,1,rm,0.43
+ecores-busy-pcores,orbstack,E,1,ci,21.60
+ecores-busy-pcores,orbstack,E,1,ci,30.76
+ecores-busy-pcores,0 31 fast=31,E,0,rm,1.45
+ecores-busy-pcores,0 31 fast=31,E,0,rm,1.17
+ecores-busy-pcores,0 31 fast=31,E,0,rm,1.16
+ecores-busy-pcores,0 31 fast=31,E,0,rm,1.76
+ecores-busy-pcores,0 31 fast=31,E,0,ci,17.70
+ecores-busy-pcores,0 31 fast=31,E,0,ci,15.26
+ecores-busy-pcores,0 31 fast=31,E,0,ci,5.32
+ecores-busy-pcores,0 31 fast=31,E,0,ci,4.72
+ecores-busy-pcores,orbstack,E,0,rm,0.58
+ecores-busy-pcores,orbstack,E,0,rm,0.39
+ecores-busy-pcores,orbstack,E,0,ci,6.68
+ecores-busy-pcores,orbstack,E,0,ci,7.60
+ecores-busy-pcores,0 31 fast=31,E,1,rm,1.19
+ecores-busy-pcores,0 31 fast=31,E,1,rm,1.25
+ecores-busy-pcores,0 31 fast=31,E,1,rm,1.32
+ecores-busy-pcores,0 31 fast=31,E,1,rm,1.46
+ecores-busy-pcores,0 31 fast=31,E,1,ci,13.47
+ecores-busy-pcores,0 31 fast=31,E,1,ci,10.89
+ecores-busy-pcores,0 31 fast=31,E,1,ci,17.23
+ecores-busy-pcores,0 31 fast=31,E,1,ci,16.49
+ecores-busy-pcores,orbstack,E,1,rm,0.42
+ecores-busy-pcores,orbstack,E,1,rm,0.38
+ecores-busy-pcores,orbstack,E,1,ci,23.22
+ecores-busy-pcores,orbstack,E,1,ci,22.83
+ecores-busy-pcores,9 31 fast=31,E,0,rm,1.34
+ecores-busy-pcores,9 31 fast=31,E,0,rm,1.00
+ecores-busy-pcores,9 31 fast=31,E,0,rm,1.10
+ecores-busy-pcores,9 31 fast=31,E,0,rm,1.12
+ecores-busy-pcores,9 31 fast=31,E,0,ci,17.08
+ecores-busy-pcores,9 31 fast=31,E,0,ci,15.52
+ecores-busy-pcores,9 31 fast=31,E,0,ci,14.96
+ecores-busy-pcores,9 31 fast=31,E,0,ci,14.60
+ecores-busy-pcores,orbstack,E,0,rm,0.50
+ecores-busy-pcores,orbstack,E,0,rm,0.58
+ecores-busy-pcores,orbstack,E,0,ci,7.27
+ecores-busy-pcores,orbstack,E,0,ci,8.57
+ecores-busy-pcores,9 31 fast=31,E,1,rm,1.07
+ecores-busy-pcores,9 31 fast=31,E,1,rm,1.27
+ecores-busy-pcores,9 31 fast=31,E,1,rm,1.31
+ecores-busy-pcores,9 31 fast=31,E,1,rm,1.17
+ecores-busy-pcores,9 31 fast=31,E,1,ci,14.76
+ecores-busy-pcores,9 31 fast=31,E,1,ci,21.59
+ecores-busy-pcores,9 31 fast=31,E,1,ci,15.72
+ecores-busy-pcores,9 31 fast=31,E,1,ci,14.69
+ecores-busy-pcores,orbstack,E,1,rm,0.43
+ecores-busy-pcores,orbstack,E,1,rm,0.41
+ecores-busy-pcores,orbstack,E,1,ci,20.58
+ecores-busy-pcores,orbstack,E,1,ci,27.97
+ecores-busy-pcores,9 95 fast=95,E,0,rm,0.95
+ecores-busy-pcores,9 95 fast=95,E,0,rm,1.26
+ecores-busy-pcores,9 95 fast=95,E,0,rm,1.03
+ecores-busy-pcores,9 95 fast=95,E,0,rm,1.52
+ecores-busy-pcores,9 95 fast=95,E,0,ci,13.45
+ecores-busy-pcores,9 95 fast=95,E,0,ci,13.31
+ecores-busy-pcores,9 95 fast=95,E,0,ci,6.09
+ecores-busy-pcores,9 95 fast=95,E,0,ci,16.79
+ecores-busy-pcores,orbstack,E,0,rm,0.54
+ecores-busy-pcores,orbstack,E,0,rm,0.43
+ecores-busy-pcores,orbstack,E,0,ci,13.19
+ecores-busy-pcores,orbstack,E,0,ci,10.62
+ecores-busy-pcores,9 95 fast=95,E,1,rm,1.06
+ecores-busy-pcores,9 95 fast=95,E,1,rm,1.05
+ecores-busy-pcores,9 95 fast=95,E,1,rm,1.05
+ecores-busy-pcores,9 95 fast=95,E,1,rm,0.95
+ecores-busy-pcores,9 95 fast=95,E,1,ci,15.09
+ecores-busy-pcores,9 95 fast=95,E,1,ci,18.41
+ecores-busy-pcores,9 95 fast=95,E,1,ci,14.86
+ecores-busy-pcores,9 95 fast=95,E,1,ci,11.42
+ecores-busy-pcores,orbstack,E,1,rm,0.49
+ecores-busy-pcores,orbstack,E,1,rm,0.42
+ecores-busy-pcores,orbstack,E,1,ci,28.47
+ecores-busy-pcores,orbstack,E,1,ci,22.50
+interrupt-path,done=0 fast=95,P,0,rm,0.45
+interrupt-path,done=0 fast=95,P,0,rm,0.51
+interrupt-path,done=0 fast=95,P,0,rm,0.47
+interrupt-path,done=0 fast=95,P,0,rm,0.46
+interrupt-path,done=0 fast=95,P,0,rm,0.46
+interrupt-path,done=0 fast=95,P,0,ci,1.48
+interrupt-path,done=0 fast=95,P,0,ci,0.99
+interrupt-path,done=0 fast=95,P,0,ci,1.06
+interrupt-path,done=0 fast=95,P,0,ci,1.03
+interrupt-path,done=0 fast=95,P,0,ci,1.04
+interrupt-path,done=0 fast=95,P,1,rm,0.45
+interrupt-path,done=0 fast=95,P,1,rm,0.41
+interrupt-path,done=0 fast=95,P,1,rm,0.45
+interrupt-path,done=0 fast=95,P,1,rm,0.47
+interrupt-path,done=0 fast=95,P,1,ci,3.16
+interrupt-path,done=0 fast=95,P,1,ci,3.19
+interrupt-path,done=0 fast=95,P,1,ci,3.13
+interrupt-path,done=0 fast=95,P,1,ci,3.21
+interrupt-path,done=1 fast=95,P,0,rm,0.50
+interrupt-path,done=1 fast=95,P,0,rm,0.48
+interrupt-path,done=1 fast=95,P,0,rm,0.49
+interrupt-path,done=1 fast=95,P,0,rm,0.47
+interrupt-path,done=1 fast=95,P,0,rm,0.47
+interrupt-path,done=1 fast=95,P,0,ci,0.98
+interrupt-path,done=1 fast=95,P,0,ci,0.96
+interrupt-path,done=1 fast=95,P,0,ci,0.95
+interrupt-path,done=1 fast=95,P,0,ci,0.97
+interrupt-path,done=1 fast=95,P,0,ci,0.94
+interrupt-path,done=1 fast=95,P,1,rm,0.43
+interrupt-path,done=1 fast=95,P,1,rm,0.49
+interrupt-path,done=1 fast=95,P,1,rm,0.46
+interrupt-path,done=1 fast=95,P,1,rm,0.44
+interrupt-path,done=1 fast=95,P,1,ci,3.15
+interrupt-path,done=1 fast=95,P,1,ci,3.10
+interrupt-path,done=1 fast=95,P,1,ci,3.03
+interrupt-path,done=1 fast=95,P,1,ci,3.24
+interrupt-path,done=2 fast=95,P,0,rm,0.51
+interrupt-path,done=2 fast=95,P,0,rm,0.50
+interrupt-path,done=2 fast=95,P,0,rm,0.48
+interrupt-path,done=2 fast=95,P,0,rm,0.47
+interrupt-path,done=2 fast=95,P,0,rm,0.50
+interrupt-path,done=2 fast=95,P,0,ci,1.05
+interrupt-path,done=2 fast=95,P,0,ci,0.95
+interrupt-path,done=2 fast=95,P,0,ci,0.99
+interrupt-path,done=2 fast=95,P,0,ci,0.95
+interrupt-path,done=2 fast=95,P,0,ci,0.96
+interrupt-path,done=2 fast=95,P,1,rm,0.47
+interrupt-path,done=2 fast=95,P,1,rm,0.45
+interrupt-path,done=2 fast=95,P,1,rm,0.48
+interrupt-path,done=2 fast=95,P,1,rm,0.51
+interrupt-path,done=2 fast=95,P,1,ci,3.27
+interrupt-path,done=2 fast=95,P,1,ci,3.21
+interrupt-path,done=2 fast=95,P,1,ci,3.33
+interrupt-path,done=2 fast=95,P,1,ci,3.19
+interrupt-path,done=0 fast=95,P,0,rm,0.51
+interrupt-path,done=0 fast=95,P,0,rm,0.49
+interrupt-path,done=0 fast=95,P,0,rm,0.47
+interrupt-path,done=0 fast=95,P,0,rm,0.49
+interrupt-path,done=0 fast=95,P,0,rm,0.47
+interrupt-path,done=0 fast=95,P,0,ci,0.99
+interrupt-path,done=0 fast=95,P,0,ci,0.97
+interrupt-path,done=0 fast=95,P,0,ci,0.95
+interrupt-path,done=0 fast=95,P,0,ci,0.97
+interrupt-path,done=0 fast=95,P,0,ci,0.93
+interrupt-path,done=0 fast=95,P,1,rm,0.42
+interrupt-path,done=0 fast=95,P,1,rm,0.50
+interrupt-path,done=0 fast=95,P,1,rm,0.44
+interrupt-path,done=0 fast=95,P,1,rm,0.45
+interrupt-path,done=0 fast=95,P,1,ci,3.24
+interrupt-path,done=0 fast=95,P,1,ci,3.14
+interrupt-path,done=0 fast=95,P,1,ci,3.18
+interrupt-path,done=0 fast=95,P,1,ci,3.17
+interrupt-path,done=1 fast=95,P,0,rm,0.51
+interrupt-path,done=1 fast=95,P,0,rm,0.48
+interrupt-path,done=1 fast=95,P,0,rm,0.48
+interrupt-path,done=1 fast=95,P,0,rm,0.47
+interrupt-path,done=1 fast=95,P,0,rm,0.48
+interrupt-path,done=1 fast=95,P,0,ci,1.02
+interrupt-path,done=1 fast=95,P,0,ci,0.95
+interrupt-path,done=1 fast=95,P,0,ci,0.97
+interrupt-path,done=1 fast=95,P,0,ci,0.94
+interrupt-path,done=1 fast=95,P,0,ci,0.98
+interrupt-path,done=1 fast=95,P,1,rm,0.49
+interrupt-path,done=1 fast=95,P,1,rm,0.47
+interrupt-path,done=1 fast=95,P,1,rm,0.42
+interrupt-path,done=1 fast=95,P,1,rm,0.42
+interrupt-path,done=1 fast=95,P,1,ci,3.17
+interrupt-path,done=1 fast=95,P,1,ci,3.12
+interrupt-path,done=1 fast=95,P,1,ci,3.09
+interrupt-path,done=1 fast=95,P,1,ci,3.11
+interrupt-path,done=2 fast=95,P,0,rm,0.48
+interrupt-path,done=2 fast=95,P,0,rm,0.48
+interrupt-path,done=2 fast=95,P,0,rm,0.49
+interrupt-path,done=2 fast=95,P,0,rm,0.48
+interrupt-path,done=2 fast=95,P,0,rm,0.49
+interrupt-path,done=2 fast=95,P,0,ci,1.03
+interrupt-path,done=2 fast=95,P,0,ci,0.95
+interrupt-path,done=2 fast=95,P,0,ci,0.94
+interrupt-path,done=2 fast=95,P,0,ci,0.96
+interrupt-path,done=2 fast=95,P,0,ci,0.96
+interrupt-path,done=2 fast=95,P,1,rm,0.45
+interrupt-path,done=2 fast=95,P,1,rm,0.44
+interrupt-path,done=2 fast=95,P,1,rm,0.53
+interrupt-path,done=2 fast=95,P,1,rm,0.47
+interrupt-path,done=2 fast=95,P,1,ci,3.24
+interrupt-path,done=2 fast=95,P,1,ci,3.44
+interrupt-path,done=2 fast=95,P,1,ci,3.22
+interrupt-path,done=2 fast=95,P,1,ci,3.30
+interrupt-path,done=0 fast=95,P,0,rm,0.49
+interrupt-path,done=0 fast=95,P,0,rm,0.49
+interrupt-path,done=0 fast=95,P,0,rm,0.47
+interrupt-path,done=0 fast=95,P,0,rm,0.47
+interrupt-path,done=0 fast=95,P,0,rm,0.48
+interrupt-path,done=0 fast=95,P,0,ci,1.03
+interrupt-path,done=0 fast=95,P,0,ci,0.95
+interrupt-path,done=0 fast=95,P,0,ci,0.98
+interrupt-path,done=0 fast=95,P,0,ci,0.94
+interrupt-path,done=0 fast=95,P,0,ci,0.96
+interrupt-path,done=0 fast=95,P,1,rm,0.46
+interrupt-path,done=0 fast=95,P,1,rm,0.49
+interrupt-path,done=0 fast=95,P,1,rm,0.52
+interrupt-path,done=0 fast=95,P,1,rm,0.50
+interrupt-path,done=0 fast=95,P,1,ci,3.27
+interrupt-path,done=0 fast=95,P,1,ci,3.09
+interrupt-path,done=0 fast=95,P,1,ci,3.16
+interrupt-path,done=0 fast=95,P,1,ci,3.16
+interrupt-path,done=1 fast=95,P,0,rm,0.51
+interrupt-path,done=1 fast=95,P,0,rm,0.47
+interrupt-path,done=1 fast=95,P,0,rm,0.49
+interrupt-path,done=1 fast=95,P,0,rm,0.49
+interrupt-path,done=1 fast=95,P,0,rm,0.49
+interrupt-path,done=1 fast=95,P,0,ci,1.03
+interrupt-path,done=1 fast=95,P,0,ci,1.00
+interrupt-path,done=1 fast=95,P,0,ci,0.96
+interrupt-path,done=1 fast=95,P,0,ci,0.95
+interrupt-path,done=1 fast=95,P,0,ci,0.94
+interrupt-path,done=1 fast=95,P,1,rm,0.44
+interrupt-path,done=1 fast=95,P,1,rm,0.40
+interrupt-path,done=1 fast=95,P,1,rm,0.49
+interrupt-path,done=1 fast=95,P,1,rm,0.52
+interrupt-path,done=1 fast=95,P,1,ci,3.11
+interrupt-path,done=1 fast=95,P,1,ci,3.29
+interrupt-path,done=1 fast=95,P,1,ci,3.20
+interrupt-path,done=1 fast=95,P,1,ci,3.07
+interrupt-path,done=2 fast=95,P,0,rm,0.49
+interrupt-path,done=2 fast=95,P,0,rm,0.52
+interrupt-path,done=2 fast=95,P,0,rm,0.48
+interrupt-path,done=2 fast=95,P,0,rm,0.48
+interrupt-path,done=2 fast=95,P,0,rm,0.49
+interrupt-path,done=2 fast=95,P,0,ci,1.04
+interrupt-path,done=2 fast=95,P,0,ci,0.97
+interrupt-path,done=2 fast=95,P,0,ci,0.97
+interrupt-path,done=2 fast=95,P,0,ci,0.97
+interrupt-path,done=2 fast=95,P,0,ci,0.95
+interrupt-path,done=2 fast=95,P,1,rm,0.46
+interrupt-path,done=2 fast=95,P,1,rm,0.44
+interrupt-path,done=2 fast=95,P,1,rm,0.48
+interrupt-path,done=2 fast=95,P,1,rm,0.46
+interrupt-path,done=2 fast=95,P,1,ci,3.37
+interrupt-path,done=2 fast=95,P,1,ci,3.28
+interrupt-path,done=2 fast=95,P,1,ci,3.28
+interrupt-path,done=2 fast=95,P,1,ci,3.21
+settings,neu fast=31,P,1,rm,0.52
+settings,neu fast=31,P,1,rm,0.65
+settings,neu fast=31,P,1,rm,0.64
+settings,neu fast=31,P,1,rm,0.57
+settings,neu fast=31,P,1,ci,3.45
+settings,neu fast=31,P,1,ci,2.95
+settings,neu fast=31,P,1,ci,3.24
+settings,neu fast=31,P,1,ci,3.21
+settings,neu fast=95,P,1,rm,0.52
+settings,neu fast=95,P,1,rm,0.51
+settings,neu fast=95,P,1,rm,0.48
+settings,neu fast=95,P,1,rm,0.52
+settings,neu fast=95,P,1,ci,3.07
+settings,neu fast=95,P,1,ci,3.08
+settings,neu fast=95,P,1,ci,3.01
+settings,neu fast=95,P,1,ci,3.12
+settings,init0 fast=31,P,1,rm,0.64
+settings,init0 fast=31,P,1,rm,0.49
+settings,init0 fast=31,P,1,rm,0.46
+settings,init0 fast=31,P,1,rm,0.50
+settings,init0 fast=31,P,1,ci,3.52
+settings,init0 fast=31,P,1,ci,3.15
+settings,init0 fast=31,P,1,ci,3.16
+settings,init0 fast=31,P,1,ci,3.12
+settings,init0 fast=95,P,1,rm,0.46
+settings,init0 fast=95,P,1,rm,0.48
+settings,init0 fast=95,P,1,rm,0.48
+settings,init0 fast=95,P,1,rm,0.47
+settings,init0 fast=95,P,1,ci,3.15
+settings,init0 fast=95,P,1,ci,2.97
+settings,init0 fast=95,P,1,ci,3.08
+settings,init0 fast=95,P,1,ci,3.12
+settings,ohne-sysctl fast=31,P,1,rm,0.63
+settings,ohne-sysctl fast=31,P,1,rm,0.46
+settings,ohne-sysctl fast=31,P,1,rm,0.55
+settings,ohne-sysctl fast=31,P,1,rm,0.53
+settings,ohne-sysctl fast=31,P,1,ci,3.67
+settings,ohne-sysctl fast=31,P,1,ci,3.12
+settings,ohne-sysctl fast=31,P,1,ci,3.08
+settings,ohne-sysctl fast=31,P,1,ci,3.11
+settings,ohne-sysctl fast=95,P,1,rm,0.52
+settings,ohne-sysctl fast=95,P,1,rm,0.47
+settings,ohne-sysctl fast=95,P,1,rm,0.48
+settings,ohne-sysctl fast=95,P,1,rm,0.50
+settings,ohne-sysctl fast=95,P,1,ci,3.07
+settings,ohne-sysctl fast=95,P,1,ci,3.22
+settings,ohne-sysctl fast=95,P,1,ci,3.05
+settings,ohne-sysctl fast=95,P,1,ci,3.13
+settings,alter-agent fast=31,P,1,rm,0.87
+settings,alter-agent fast=31,P,1,rm,0.58
+settings,alter-agent fast=31,P,1,rm,0.60
+settings,alter-agent fast=31,P,1,rm,0.59
+settings,alter-agent fast=31,P,1,ci,3.80
+settings,alter-agent fast=31,P,1,ci,3.11
+settings,alter-agent fast=31,P,1,ci,3.11
+settings,alter-agent fast=31,P,1,ci,3.22
+settings,alter-agent fast=95,P,1,rm,0.47
+settings,alter-agent fast=95,P,1,rm,0.52
+settings,alter-agent fast=95,P,1,rm,0.46
+settings,alter-agent fast=95,P,1,rm,0.46
+settings,alter-agent fast=95,P,1,ci,3.30
+settings,alter-agent fast=95,P,1,ci,3.07
+settings,alter-agent fast=95,P,1,ci,3.14
+settings,alter-agent fast=95,P,1,ci,3.34
+settings,orbstack,P,1,rm,0.42
+settings,orbstack,P,1,rm,0.32
+settings,orbstack,P,1,rm,0.33
+settings,orbstack,P,1,rm,0.34
+settings,orbstack,P,1,ci,3.08
+settings,orbstack,P,1,ci,2.57
+settings,orbstack,P,1,ci,2.73
+settings,orbstack,P,1,ci,2.47
+settings,neu fast=31,P,1,rm,0.59
+settings,neu fast=31,P,1,rm,0.58
+settings,neu fast=31,P,1,rm,0.52
+settings,neu fast=31,P,1,rm,0.50
+settings,neu fast=31,P,1,ci,3.62
+settings,neu fast=31,P,1,ci,3.34
+settings,neu fast=31,P,1,ci,3.12
+settings,neu fast=31,P,1,ci,3.17
+settings,neu fast=95,P,1,rm,0.47
+settings,neu fast=95,P,1,rm,0.45
+settings,neu fast=95,P,1,rm,0.45
+settings,neu fast=95,P,1,rm,0.45
+settings,neu fast=95,P,1,ci,3.25
+settings,neu fast=95,P,1,ci,3.14
+settings,neu fast=95,P,1,ci,3.17
+settings,neu fast=95,P,1,ci,3.13
+settings,init0 fast=31,P,1,rm,0.63
+settings,init0 fast=31,P,1,rm,0.53
+settings,init0 fast=31,P,1,rm,0.52
+settings,init0 fast=31,P,1,rm,0.57
+settings,init0 fast=31,P,1,ci,3.63
+settings,init0 fast=31,P,1,ci,3.12
+settings,init0 fast=31,P,1,ci,3.15
+settings,init0 fast=31,P,1,ci,3.18
+settings,init0 fast=95,P,1,rm,0.50
+settings,init0 fast=95,P,1,rm,0.47
+settings,init0 fast=95,P,1,rm,0.49
+settings,init0 fast=95,P,1,rm,0.48
+settings,init0 fast=95,P,1,ci,3.09
+settings,init0 fast=95,P,1,ci,3.16
+settings,init0 fast=95,P,1,ci,3.11
+settings,init0 fast=95,P,1,ci,3.23
+settings,ohne-sysctl fast=31,P,1,rm,0.64
+settings,ohne-sysctl fast=31,P,1,rm,0.60
+settings,ohne-sysctl fast=31,P,1,rm,0.55
+settings,ohne-sysctl fast=31,P,1,rm,0.56
+settings,ohne-sysctl fast=31,P,1,ci,3.61
+settings,ohne-sysctl fast=31,P,1,ci,3.10
+settings,ohne-sysctl fast=31,P,1,ci,3.06
+settings,ohne-sysctl fast=31,P,1,ci,3.07
+settings,ohne-sysctl fast=95,P,1,rm,0.47
+settings,ohne-sysctl fast=95,P,1,rm,0.48
+settings,ohne-sysctl fast=95,P,1,rm,0.49
+settings,ohne-sysctl fast=95,P,1,rm,0.48
+settings,ohne-sysctl fast=95,P,1,ci,3.09
+settings,ohne-sysctl fast=95,P,1,ci,3.03
+settings,ohne-sysctl fast=95,P,1,ci,3.01
+settings,ohne-sysctl fast=95,P,1,ci,3.19
+settings,alter-agent fast=31,P,1,rm,0.45
+settings,alter-agent fast=31,P,1,rm,0.51
+settings,alter-agent fast=31,P,1,rm,0.56
+settings,alter-agent fast=31,P,1,rm,0.53
+settings,alter-agent fast=31,P,1,ci,3.57
+settings,alter-agent fast=31,P,1,ci,3.06
+settings,alter-agent fast=31,P,1,ci,3.08
+settings,alter-agent fast=31,P,1,ci,3.02
+settings,alter-agent fast=95,P,1,rm,0.50
+settings,alter-agent fast=95,P,1,rm,0.47
+settings,alter-agent fast=95,P,1,rm,0.47
+settings,alter-agent fast=95,P,1,rm,0.51
+settings,alter-agent fast=95,P,1,ci,3.14
+settings,alter-agent fast=95,P,1,ci,3.05
+settings,alter-agent fast=95,P,1,ci,3.20
+settings,alter-agent fast=95,P,1,ci,3.13
+settings,orbstack,P,1,rm,0.40
+settings,orbstack,P,1,rm,0.38
+settings,orbstack,P,1,rm,0.37
+settings,orbstack,P,1,rm,0.34
+settings,orbstack,P,1,ci,2.76
+settings,orbstack,P,1,ci,2.54
+settings,orbstack,P,1,ci,2.75
+settings,orbstack,P,1,ci,2.72
+settings,neu fast=31,P,1,rm,0.62
+settings,neu fast=31,P,1,rm,0.54
+settings,neu fast=31,P,1,rm,0.51
+settings,neu fast=31,P,1,rm,0.55
+settings,neu fast=31,P,1,ci,3.44
+settings,neu fast=31,P,1,ci,3.10
+settings,neu fast=31,P,1,ci,3.13
+settings,neu fast=31,P,1,ci,3.07
+settings,neu fast=95,P,1,rm,0.46
+settings,neu fast=95,P,1,rm,0.46
+settings,neu fast=95,P,1,rm,0.43
+settings,neu fast=95,P,1,rm,0.47
+settings,neu fast=95,P,1,ci,3.13
+settings,neu fast=95,P,1,ci,2.97
+settings,neu fast=95,P,1,ci,3.14
+settings,neu fast=95,P,1,ci,3.24
+settings,init0 fast=31,P,1,rm,0.64
+settings,init0 fast=31,P,1,rm,0.54
+settings,init0 fast=31,P,1,rm,0.56
+settings,init0 fast=31,P,1,rm,0.63
+settings,init0 fast=31,P,1,ci,3.44
+settings,init0 fast=31,P,1,ci,3.12
+settings,init0 fast=31,P,1,ci,3.19
+settings,init0 fast=31,P,1,ci,2.99
+settings,init0 fast=95,P,1,rm,0.55
+settings,init0 fast=95,P,1,rm,0.50
+settings,init0 fast=95,P,1,rm,0.51
+settings,init0 fast=95,P,1,rm,0.50
+settings,init0 fast=95,P,1,ci,3.02
+settings,init0 fast=95,P,1,ci,3.17
+settings,init0 fast=95,P,1,ci,3.07
+settings,init0 fast=95,P,1,ci,2.98
+settings,ohne-sysctl fast=31,P,1,rm,0.61
+settings,ohne-sysctl fast=31,P,1,rm,0.51
+settings,ohne-sysctl fast=31,P,1,rm,0.63
+settings,ohne-sysctl fast=31,P,1,rm,0.54
+settings,ohne-sysctl fast=31,P,1,ci,3.63
+settings,ohne-sysctl fast=31,P,1,ci,3.11
+settings,ohne-sysctl fast=31,P,1,ci,3.04
+settings,ohne-sysctl fast=31,P,1,ci,3.12
+settings,ohne-sysctl fast=95,P,1,rm,0.56
+settings,ohne-sysctl fast=95,P,1,rm,0.49
+settings,ohne-sysctl fast=95,P,1,rm,0.46
+settings,ohne-sysctl fast=95,P,1,rm,0.51
+settings,ohne-sysctl fast=95,P,1,ci,3.00
+settings,ohne-sysctl fast=95,P,1,ci,3.04
+settings,ohne-sysctl fast=95,P,1,ci,3.07
+settings,ohne-sysctl fast=95,P,1,ci,3.24
+settings,alter-agent fast=31,P,1,rm,0.62
+settings,alter-agent fast=31,P,1,rm,0.60
+settings,alter-agent fast=31,P,1,rm,0.48
+settings,alter-agent fast=31,P,1,rm,0.56
+settings,alter-agent fast=31,P,1,ci,3.44
+settings,alter-agent fast=31,P,1,ci,3.09
+settings,alter-agent fast=31,P,1,ci,2.97
+settings,alter-agent fast=31,P,1,ci,3.17
+settings,alter-agent fast=95,P,1,rm,0.53
+settings,alter-agent fast=95,P,1,rm,0.49
+settings,alter-agent fast=95,P,1,rm,0.44
+settings,alter-agent fast=95,P,1,rm,0.55
+settings,alter-agent fast=95,P,1,ci,3.24
+settings,alter-agent fast=95,P,1,ci,3.08
+settings,alter-agent fast=95,P,1,ci,3.25
+settings,alter-agent fast=95,P,1,ci,3.22
+settings,orbstack,P,1,rm,0.40
+settings,orbstack,P,1,rm,0.34
+settings,orbstack,P,1,rm,0.34
+settings,orbstack,P,1,rm,0.37
+settings,orbstack,P,1,ci,2.50
+settings,orbstack,P,1,ci,2.81
+settings,orbstack,P,1,ci,2.81
+settings,orbstack,P,1,ci,2.52
+live-ecores,libkrun option bits=1,E,0,rm,0.84
+live-ecores,libkrun option bits=1,E,0,ci,6.59
+live-ecores,libkrun option bits=8,E,0,rm,0.87
+live-ecores,libkrun option bits=8,E,0,ci,6.55
+live-ecores,libkrun option bits=9,E,0,rm,0.77
+live-ecores,libkrun option bits=9,E,0,ci,6.97
+live-ecores,libkrun option bits=0,E,0,rm,0.95
+live-ecores,libkrun option bits=0,E,0,ci,7.50
+live-ecores,libkrun option bits=8,E,0,rm,0.91
+live-ecores,libkrun option bits=8,E,0,ci,6.23
+live-ecores,libkrun option bits=9,E,0,rm,0.84
+live-ecores,libkrun option bits=9,E,0,ci,5.93
+live-ecores,libkrun option bits=0,E,0,rm,0.92
+live-ecores,libkrun option bits=0,E,0,ci,7.61
+live-ecores,libkrun option bits=1,E,0,rm,0.85
+live-ecores,libkrun option bits=1,E,0,ci,7.23
+live-ecores,libkrun option bits=9,E,0,rm,0.79
+live-ecores,libkrun option bits=9,E,0,ci,17.64
+live-ecores,libkrun option bits=0,E,0,rm,0.90
+live-ecores,libkrun option bits=0,E,0,ci,17.98
+live-ecores,libkrun option bits=1,E,0,rm,0.70
+live-ecores,libkrun option bits=1,E,0,ci,17.55
+live-ecores,libkrun option bits=8,E,0,rm,0.79
+live-ecores,libkrun option bits=8,E,0,ci,17.41
+live-ecores,libkrun option bits=0,E,0,rm,0.83
+live-ecores,libkrun option bits=0,E,0,ci,17.36
+live-ecores,libkrun option bits=1,E,0,rm,0.76
+live-ecores,libkrun option bits=1,E,0,ci,18.09
+live-ecores,libkrun option bits=8,E,0,rm,0.82
+live-ecores,libkrun option bits=8,E,0,ci,17.75
+live-ecores,libkrun option bits=9,E,0,rm,0.78
+live-ecores,libkrun option bits=9,E,0,ci,17.51
+live-ecores,libkrun option bits=1,E,0,rm,0.74
+live-ecores,libkrun option bits=1,E,0,ci,17.97
+live-ecores,libkrun option bits=8,E,0,rm,0.83
+live-ecores,libkrun option bits=8,E,0,ci,17.57
+live-ecores,libkrun option bits=9,E,0,rm,0.76
+live-ecores,libkrun option bits=9,E,0,ci,17.45
+live-ecores,libkrun option bits=0,E,0,rm,0.80
+live-ecores,libkrun option bits=0,E,0,ci,17.90
+live-ecores,libkrun option bits=8,E,0,rm,0.85
+live-ecores,libkrun option bits=8,E,0,ci,17.33
+live-ecores,libkrun option bits=9,E,0,rm,0.73
+live-ecores,libkrun option bits=9,E,0,ci,17.07
+live-ecores,libkrun option bits=0,E,0,rm,0.80
+live-ecores,libkrun option bits=0,E,0,ci,18.91
+live-ecores,libkrun option bits=1,E,0,rm,0.69
+live-ecores,libkrun option bits=1,E,0,ci,6.36
+live-ecores,libkrun option bits=9,E,0,rm,0.81
+live-ecores,libkrun option bits=9,E,0,ci,4.63
+live-ecores,libkrun option bits=0,E,0,rm,0.91
+live-ecores,libkrun option bits=0,E,0,ci,7.22
+live-ecores,libkrun option bits=1,E,0,rm,0.68
+live-ecores,libkrun option bits=1,E,0,ci,6.50
+live-ecores,libkrun option bits=8,E,0,rm,0.89
+live-ecores,libkrun option bits=8,E,0,ci,7.49
+live-ecores,libkrun option bits=0,E,0,rm,0.80
+live-ecores,libkrun option bits=0,E,0,ci,8.02
+live-ecores,libkrun option bits=1,E,0,rm,0.94
+live-ecores,libkrun option bits=1,E,0,ci,8.10
+live-ecores,libkrun option bits=8,E,0,rm,1.00
+live-ecores,libkrun option bits=8,E,0,ci,7.68
+live-ecores,libkrun option bits=9,E,0,rm,0.83
+live-ecores,libkrun option bits=9,E,0,ci,9.53
+live-ecores,libkrun option bits=1,E,0,rm,0.71
+live-ecores,libkrun option bits=1,E,0,ci,12.32
+live-ecores,libkrun option bits=8,E,0,rm,0.92
+live-ecores,libkrun option bits=8,E,0,ci,13.89
+live-ecores,libkrun option bits=9,E,0,rm,0.75
+live-ecores,libkrun option bits=9,E,0,ci,18.07
+live-ecores,libkrun option bits=0,E,0,rm,0.92
+live-ecores,libkrun option bits=0,E,0,ci,8.95
+live-ecores,libkrun option bits=8,E,0,rm,0.80
+live-ecores,libkrun option bits=8,E,0,ci,17.73
+live-ecores,libkrun option bits=9,E,0,rm,0.82
+live-ecores,libkrun option bits=9,E,0,ci,17.47
+live-ecores,libkrun option bits=0,E,0,rm,0.86
+live-ecores,libkrun option bits=0,E,0,ci,17.62
+live-ecores,libkrun option bits=1,E,0,rm,0.66
+live-ecores,libkrun option bits=1,E,0,ci,17.66
+live-ecores-load,libkrun option bits=1,E,1,rm,0.73
+live-ecores-load,libkrun option bits=1,E,1,ci,22.09
+live-ecores-load,libkrun option bits=8,E,1,rm,0.95
+live-ecores-load,libkrun option bits=8,E,1,ci,14.74
+live-ecores-load,libkrun option bits=9,E,1,rm,1.07
+live-ecores-load,libkrun option bits=9,E,1,ci,20.31
+live-ecores-load,libkrun option bits=0,E,1,rm,0.89
+live-ecores-load,libkrun option bits=0,E,1,ci,14.38
+live-ecores-load,libkrun option bits=8,E,1,rm,0.92
+live-ecores-load,libkrun option bits=8,E,1,ci,20.85
+live-ecores-load,libkrun option bits=9,E,1,rm,0.96
+live-ecores-load,libkrun option bits=9,E,1,ci,19.10
+live-ecores-load,libkrun option bits=0,E,1,rm,1.27
+live-ecores-load,libkrun option bits=0,E,1,ci,15.44
+live-ecores-load,libkrun option bits=1,E,1,rm,0.76
+live-ecores-load,libkrun option bits=1,E,1,ci,13.64
+live-ecores-load,libkrun option bits=9,E,1,rm,0.78
+live-ecores-load,libkrun option bits=9,E,1,ci,19.78
+live-ecores-load,libkrun option bits=0,E,1,rm,0.81
+live-ecores-load,libkrun option bits=0,E,1,ci,17.86
+live-ecores-load,libkrun option bits=1,E,1,rm,0.89
+live-ecores-load,libkrun option bits=1,E,1,ci,16.04
+live-ecores-load,libkrun option bits=8,E,1,rm,0.78
+live-ecores-load,libkrun option bits=8,E,1,ci,21.05
+live-ecores-load,libkrun option bits=0,E,1,rm,0.99
+live-ecores-load,libkrun option bits=0,E,1,ci,26.15
+live-ecores-load,libkrun option bits=1,E,1,rm,0.84
+live-ecores-load,libkrun option bits=1,E,1,ci,28.47
+live-ecores-load,libkrun option bits=8,E,1,rm,0.99
+live-ecores-load,libkrun option bits=8,E,1,ci,21.37
+live-ecores-load,libkrun option bits=9,E,1,rm,0.93
+live-ecores-load,libkrun option bits=9,E,1,ci,30.78
+live-ecores-load,libkrun option bits=1,E,1,rm,0.83
+live-ecores-load,libkrun option bits=1,E,1,ci,25.01
+live-ecores-load,libkrun option bits=8,E,1,rm,0.95
+live-ecores-load,libkrun option bits=8,E,1,ci,23.12
+live-ecores-load,libkrun option bits=9,E,1,rm,0.90
+live-ecores-load,libkrun option bits=9,E,1,ci,28.09
+live-ecores-load,libkrun option bits=0,E,1,rm,1.07
+live-ecores-load,libkrun option bits=0,E,1,ci,19.71
+live-ecores-load,libkrun option bits=8,E,1,rm,0.79
+live-ecores-load,libkrun option bits=8,E,1,ci,17.91
+live-ecores-load,libkrun option bits=9,E,1,rm,0.74
+live-ecores-load,libkrun option bits=9,E,1,ci,23.99
+live-ecores-load,libkrun option bits=0,E,1,rm,0.81
+live-ecores-load,libkrun option bits=0,E,1,ci,18.47
+live-ecores-load,libkrun option bits=1,E,1,rm,0.77
+live-ecores-load,libkrun option bits=1,E,1,ci,15.85
+live-pcores,libkrun option bits=1,P,0,rm,0.43
+live-pcores,libkrun option bits=1,P,0,ci,1.02
+live-pcores,libkrun option bits=8,P,0,rm,0.51
+live-pcores,libkrun option bits=8,P,0,ci,0.96
+live-pcores,libkrun option bits=9,P,0,rm,0.49
+live-pcores,libkrun option bits=9,P,0,ci,0.93
+live-pcores,libkrun option bits=0,P,0,rm,0.49
+live-pcores,libkrun option bits=0,P,0,ci,1.01
+live-pcores,libkrun option bits=8,P,0,rm,0.52
+live-pcores,libkrun option bits=8,P,0,ci,0.95
+live-pcores,libkrun option bits=9,P,0,rm,0.44
+live-pcores,libkrun option bits=9,P,0,ci,0.99
+live-pcores,libkrun option bits=0,P,0,rm,0.52
+live-pcores,libkrun option bits=0,P,0,ci,1.17
+live-pcores,libkrun option bits=1,P,0,rm,0.58
+live-pcores,libkrun option bits=1,P,0,ci,1.13
+live-pcores,libkrun option bits=9,P,0,rm,0.46
+live-pcores,libkrun option bits=9,P,0,ci,0.96
+live-pcores,libkrun option bits=0,P,0,rm,0.48
+live-pcores,libkrun option bits=0,P,0,ci,0.97
+live-pcores,libkrun option bits=1,P,0,rm,0.44
+live-pcores,libkrun option bits=1,P,0,ci,0.98
+live-pcores,libkrun option bits=8,P,0,rm,0.47
+live-pcores,libkrun option bits=8,P,0,ci,0.95
+live-pcores,libkrun option bits=0,P,0,rm,0.44
+live-pcores,libkrun option bits=0,P,0,ci,0.94
+live-pcores,libkrun option bits=1,P,0,rm,0.43
+live-pcores,libkrun option bits=1,P,0,ci,0.96
+live-pcores,libkrun option bits=8,P,0,rm,0.43
+live-pcores,libkrun option bits=8,P,0,ci,0.91
+live-pcores,libkrun option bits=9,P,0,rm,0.40
+live-pcores,libkrun option bits=9,P,0,ci,0.91
+live-pcores,libkrun option bits=1,P,0,rm,0.40
+live-pcores,libkrun option bits=1,P,0,ci,0.96
+live-pcores,libkrun option bits=8,P,0,rm,0.44
+live-pcores,libkrun option bits=8,P,0,ci,0.90
+live-pcores,libkrun option bits=9,P,0,rm,0.39
+live-pcores,libkrun option bits=9,P,0,ci,0.92
+live-pcores,libkrun option bits=0,P,0,rm,0.43
+live-pcores,libkrun option bits=0,P,0,ci,0.94
+live-pcores,libkrun option bits=8,P,0,rm,0.42
+live-pcores,libkrun option bits=8,P,0,ci,0.91
+live-pcores,libkrun option bits=9,P,0,rm,0.40
+live-pcores,libkrun option bits=9,P,0,ci,0.92
+live-pcores,libkrun option bits=0,P,0,rm,0.46
+live-pcores,libkrun option bits=0,P,0,ci,0.94
+live-pcores,libkrun option bits=1,P,0,rm,0.41
+live-pcores,libkrun option bits=1,P,0,ci,0.94
+live-pcores,libkrun option bits=9,P,0,rm,0.40
+live-pcores,libkrun option bits=9,P,0,ci,0.92
+live-pcores,libkrun option bits=0,P,0,rm,0.44
+live-pcores,libkrun option bits=0,P,0,ci,0.93
+live-pcores,libkrun option bits=1,P,0,rm,0.39
+live-pcores,libkrun option bits=1,P,0,ci,0.96
+live-pcores,libkrun option bits=8,P,0,rm,0.45
+live-pcores,libkrun option bits=8,P,0,ci,0.91
+live-pcores,libkrun option bits=0,P,0,rm,0.43
+live-pcores,libkrun option bits=0,P,0,ci,0.96
+live-pcores,libkrun option bits=1,P,0,rm,0.39
+live-pcores,libkrun option bits=1,P,0,ci,0.96
+live-pcores,libkrun option bits=8,P,0,rm,0.44
+live-pcores,libkrun option bits=8,P,0,ci,0.94
+live-pcores,libkrun option bits=9,P,0,rm,0.41
+live-pcores,libkrun option bits=9,P,0,ci,0.91
+live-ecores-load,libkrun option bits=9,E,1,rm,0.93
+live-ecores-load,libkrun option bits=9,E,1,ci,12.86
+live-ecores-load,libkrun option bits=0,E,1,rm,0.93
+live-ecores-load,libkrun option bits=0,E,1,ci,11.95
+live-ecores-load,libkrun option bits=0,E,1,rm,0.81
+live-ecores-load,libkrun option bits=0,E,1,ci,13.31
+live-ecores-load,libkrun option bits=9,E,1,rm,0.76
+live-ecores-load,libkrun option bits=9,E,1,ci,13.66
+live-ecores-load,libkrun option bits=9,E,1,rm,0.74
+live-ecores-load,libkrun option bits=9,E,1,ci,13.66
+live-ecores-load,libkrun option bits=0,E,1,rm,0.88
+live-ecores-load,libkrun option bits=0,E,1,ci,12.48
+live-ecores-load,libkrun option bits=0,E,1,rm,0.94
+live-ecores-load,libkrun option bits=0,E,1,ci,12.61
+live-ecores-load,libkrun option bits=9,E,1,rm,0.75
+live-ecores-load,libkrun option bits=9,E,1,ci,14.05
+live-ecores-load,libkrun option bits=9,E,1,rm,0.76
+live-ecores-load,libkrun option bits=9,E,1,ci,11.99
+live-ecores-load,libkrun option bits=0,E,1,rm,0.80
+live-ecores-load,libkrun option bits=0,E,1,ci,14.68
+live-ecores-load,libkrun option bits=0,E,1,rm,0.98
+live-ecores-load,libkrun option bits=0,E,1,ci,14.94
+live-ecores-load,libkrun option bits=9,E,1,rm,0.79
+live-ecores-load,libkrun option bits=9,E,1,ci,14.95
+live-ecores-load,libkrun option bits=9,E,1,rm,0.69
+live-ecores-load,libkrun option bits=9,E,1,ci,12.27
+live-ecores-load,libkrun option bits=0,E,1,rm,0.78
+live-ecores-load,libkrun option bits=0,E,1,ci,16.08
+live-ecores-load,libkrun option bits=0,E,1,rm,0.83
+live-ecores-load,libkrun option bits=0,E,1,ci,12.60
+live-ecores-load,libkrun option bits=9,E,1,rm,0.72
+live-ecores-load,libkrun option bits=9,E,1,ci,14.26
+live-ecores-load,libkrun option bits=9,E,1,rm,0.73
+live-ecores-load,libkrun option bits=9,E,1,ci,12.46
+live-ecores-load,libkrun option bits=0,E,1,rm,0.86
+live-ecores-load,libkrun option bits=0,E,1,ci,15.65
+live-ecores-load,libkrun option bits=0,E,1,rm,0.83
+live-ecores-load,libkrun option bits=0,E,1,ci,11.54
+live-ecores-load,libkrun option bits=9,E,1,rm,0.93
+live-ecores-load,libkrun option bits=9,E,1,ci,13.45
+live-ecores-load,libkrun option bits=9,E,1,rm,0.76
+live-ecores-load,libkrun option bits=9,E,1,ci,11.20
+live-ecores-load,libkrun option bits=0,E,1,rm,0.88
+live-ecores-load,libkrun option bits=0,E,1,ci,12.71
+live-ecores-load,libkrun option bits=0,E,1,rm,0.82
+live-ecores-load,libkrun option bits=0,E,1,ci,20.60
+live-ecores-load,libkrun option bits=9,E,1,rm,0.67
+live-ecores-load,libkrun option bits=9,E,1,ci,20.49
+live-ecores-load,libkrun option bits=9,E,1,rm,0.79
+live-ecores-load,libkrun option bits=9,E,1,ci,20.68
+live-ecores-load,libkrun option bits=0,E,1,rm,0.94
+live-ecores-load,libkrun option bits=0,E,1,ci,18.79
+live-ecores-load,libkrun option bits=0,E,1,rm,1.02
+live-ecores-load,libkrun option bits=0,E,1,ci,16.29
+live-ecores-load,libkrun option bits=9,E,1,rm,0.82
+live-ecores-load,libkrun option bits=9,E,1,ci,20.27
+live-ecores-load,libkrun option bits=9,E,1,rm,0.73
+live-ecores-load,libkrun option bits=9,E,1,ci,20.51
+live-ecores-load,libkrun option bits=0,E,1,rm,0.76
+live-ecores-load,libkrun option bits=0,E,1,ci,16.49
+live-ecores-load,libkrun option bits=0,E,1,rm,0.91
+live-ecores-load,libkrun option bits=0,E,1,ci,19.08
+live-ecores-load,libkrun option bits=9,E,1,rm,0.87
+live-ecores-load,libkrun option bits=9,E,1,ci,19.05

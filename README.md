@@ -3142,3 +3142,126 @@ Everyday numbers (`bench/round31-daily.sh`, `daily.csv`, medians):
 **Verdict.** Level on PHP pages and the Vite dev server. OrbStack is clearly ahead on start time, memory, deleting and
 installing `node_modules` on the bind mount, and HTTP throughput; krun only on new HTTP connections, by 0.3 ms. The bulk
 write gap of rounds 20 and 30 is not a limit of the platform: OrbStack deletes at native speed on the same APFS.
+
+## Round 32: closing the gap to OrbStack (start, HTTP, file changes, memory)
+
+Causes of the differences of round 31, found with traces of our own VM and with timings of OrbStack from outside, and
+fixes for those we can fix. M3 Pro on battery (44 to 23 %), low power mode off, test VM with 11 CPU and 16 GiB. Data:
+`results/round32` (`ab.csv` switches one thing at a time, `daily.csv` is `round31-daily.sh` with every fix).
+
+| | release 20261227-2 | round 32 | OrbStack |
+|---|---|---|---|
+| `colima start` until Docker answers (s) | 5.42 | 3.42 | |
+| start until `docker run` works (s) | 6.44 (round 31) | 4.54 | 0.65 |
+| HTTP keep-alive, 16 parallel (req/s) | 24.8k | 35.9k | 69.3k |
+| `rm -rf node_modules`, bind mount, 27k files (s) | 3.88 | 3.41 | 3.02 |
+| `npm ci`, bind mount, warm cache (s) | 3.95 | 3.61 | 3.20 |
+| phys_footprint after a fresh boot (MB) | 1839 | 1649 | 252 |
+| idle CPU (%) | 2.24 | 2.26 | 0.58 |
+
+HTTP, files, memory and idle of the two krun columns were measured alternately. Idle CPU was higher than in round 31 for
+every engine, so only the comparison within this round counts.
+
+What was slow, and the fix:
+
+- **Boot stalls for 0.8 s.** systemd ignores mount events for a second once it has seen 5, and everything that
+  touches `/proc/sys/fs/binfmt_misc` (binfmt, timesyncd's sandbox) waits for its automount. Kernel argument
+  `SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_BURST=100` (`provision.sh`).
+- **Lima sleeps between its checks**, up to 1.6 s at that point. `lab/round32` waits in the guest instead, in steps of 50 ms.
+- **Colima runs a guest command for every small step**, 40 to 50 ms each. `lab/round32` skips rewriting its settings and the
+  DNS setup if nothing changed.
+- **Colima stops Docker at boot** to mount the data disk and starts it again a second later, after everything else.
+  `lab/round32` starts it right after the mounts. (`systemctl enable docker` is not a fix: Docker would first run on the
+  root disk.)
+- **docker-proxy** copies every published connection in user space. `userland-proxy: false` lets the kernel forward it.
+  Lost: `[::1]:<port>` inside the VM. From the Mac, `127.0.0.1` and `localhost` work, `[::1]` does not work with or without
+  the proxy; container to `host.docker.internal`, to the gateway and to itself still work.
+- **File changes in parallel**: with 4 writers, 4 polling vCPUs and 4 workers want 8 fast cores and there are 5.
+  `KRUN_FS_INLINE=2` (requests served on the vCPU) needs no worker for them. Reads, 1 GB writes and stats are unchanged;
+  negative lookups cost 2.5 µs more.
+- **Block readahead of 8 MiB** filled the page cache during boot; 128 KiB saves about 190 MB and reads at the same speed.
+
+Tried without success: more FUSE queues; `KRUN_FS_INLINE=0`; longer `poll_us`; Lima's gRPC port forwarder (HTTP
+unchanged); `create` answering from the new file descriptor instead of a path lookup, and closing files outside the
+handle table's lock (libkrun, both no gain, dropped); keeping a directory's owner and mode valid in the guest after
+a create in it (kernel probe: parallel unlink faster, create unchanged).
+
+Still open: creating files with 4 writers takes about 250 µs each, on OrbStack 105 µs. The Mac needs 86 µs for the same
+work, so the time is lost in the VM. The rest of the start time is Lima's and the VM's own start (2.5 s until ssh
+answers) and Ubuntu's boot; OrbStack boots a small system of its own. Its memory advantage was not explained.
+
+A fresh install with the changed `install.sh` and the new binaries passed all its checks. Not tested: an update of an
+existing install; `KRUN_FS_INLINE=2` in low power mode and on E-cores only, where round 9 saw always-inline lose.
+
+### What OrbStack's published sources show
+
+`orbstack/linux-macvirt` is one squashed commit of June 2023 on Linux 6.3.9, 44 changed files; it predates OrbStack's own
+VMM (1.6, 2024), and the current kernel is 7.3.7. `orbstack/securefs` is a Go library for path-safe file access,
+`orbstack/patches` holds qemu-user patches; neither is about speed. Read, not copied:
+
+| Their change | Here |
+|---|---|
+| virtiofs completions handled in a threaded interrupt, without a workqueue | candidate: our module still hands them to a worker when polling gave up |
+| no FLUSH request on close, for all files | only for read-only opens here; for written files it hides write errors at `close()` |
+| argument buffers from a slab cache, 36 scatterlist entries on the stack | small, untested |
+| disk flushes at most once per second | rejected: a power cut can lose data that was reported as synced |
+| network: checksums and segmentation offload always on | not compared |
+| memcg statistics every 5 s, no I/O scheduler on virtio-blk | small, untested |
+
+From the running OrbStack VM (sysctl, `/proc`): `vm.stat_interval=30`, `vm.dirty_writeback_centisecs=1500`,
+`vm.compaction_proactiveness=0`, `vm.swappiness=20`, `cgroup.memory=nokmem,nosocket`, RCU callbacks offloaded, an
+erofs root, 215 MB used and 20 MB page cache in the guest; ours has 567 and 480 MB.
+
+Those settings together (plus `init_on_alloc=0`, `kernel.watchdog=0`) in our VM, two alternating runs with a running
+nginx: idle CPU 3.15/2.95 to 2.55/2.40 %, HTTP and file operations unchanged.
+
+What wakes the idle VM: pausing `lima-guestagent` took krunkit from 1.90 to 0.90 %, pausing containerd and dockerd as
+well to 0.50 % (one run). Its 3 s port scan is part of that: `--tick 60s` gave 2.00/1.80 % against 2.30/2.45 %. The tick
+cannot simply be raised, because only it notices closed ports; new ones are reported by eBPF.
+
+## Round 33: krunfs, a file system that asks the Mac less often
+
+On AC power, M3 Pro (5 P, 6 E cores), test VM with 11 CPU and 16 GiB. krunfs (`krunfs/` in the module
+repository) is a patched copy of the kernel's FUSE file system; libkrun `lab/round33` is the matching host side.
+Data: `results/round33/{npm,options,final}.csv`. Load is 11 busy loops on the Mac.
+
+| Median (s) | before | now (`fast=95`) | OrbStack |
+|---|---|---|---|
+| `npm ci`, 27k files | 3.69 | 2.78 | 3.02 |
+| `rm -rf node_modules`, 27k files | 3.44 | 2.60 | 2.87 |
+| `npm ci`, 5k files | 1.20 | 1.02 | 1.01 |
+| `npm ci`, 27k files, load | 7.45 | 6.98 | 4.89 |
+| `rm -rf node_modules`, 27k files, load | 3.28 | 2.65 | 2.07 |
+| `npm ci`, 5k files, load | 3.40 | 3.55 | 2.83 |
+
+"before" was measured hours earlier. An idle Mac is level with OrbStack or slightly ahead; a busy one is not. The 5k value
+under load is unsteady: 4.13 and 3.55 in the two final runs, medians of 3.1 to 3.3 in the 64 runs between them, for no reason found.
+
+| Idea | Result | |
+|---|---|---|
+| Answer names, modes and xattrs in the guest (bits 1 to 16) | 72,000 LOOKUPs of `npm ci` become 578 | kept |
+| Keep changed directories open on the host | `rm` 7 to 10 % faster, also on E-cores | kept |
+| RELEASE on the vCPU instead of the worker | `npm ci` 5 to 7 % faster, 16 % less CPU | kept |
+| FORGET without waking the worker (bit 64) | `rm` under load 0.56 to 0.48 s | kept |
+| RELEASE without waking the worker | `npm ci` under load 19 % slower | rejected |
+| No FLUSH request | no difference | rejected |
+| Guest idles by polling (`guest/krun-idle`) | thread ping-pong 1.28 to 0.39 s, npm unchanged | rejected |
+| Completion on a high-priority queue or a FIFO thread | no difference; FIFO 3 % slower under load | rejected |
+| Fewer cloud-init modules | start time unchanged | rejected |
+| Lima agent woken by eBPF events, 30 s tick | idle CPU 1.80 to 1.45 % (mean of 3) | kept, lima `lab/round32` |
+| Quiet kernel settings in `provision.sh` | idle CPU 1.45 to 1.25 %, npm unchanged | kept |
+| Page cache down to 128 MiB after ten idle minutes | about 300 MB less on the Mac, next full scan of 27k files 0.8 instead of 0.3 s | kept |
+
+Not built: deleting in parallel or in the background (errors would arrive after `rm` has returned), collecting requests
+with a timeout (npm waits for each answer), a new transport (it could save about 10 of 58 µs per file), `node_modules`
+in a volume (works today, but the editor on the Mac does not see it), syncing files into the VM, vmnet, a custom init.
+
+- **E-cores are not solved.** With the P-cores kept busy, `npm ci` of 5k files jumps between 6 and 17 s from run to run
+  (medians 11 to 15 s); OrbStack had 7.4 s. With six more busy loops it is the other way round: 14 to 16 against 24 s. The two libkrun options make no difference (16 pairs: 0.4 ± 0.6 s).
+- **Correct:** 343 installs in ten minutes with 11 GiB of the VM in use gave the same tree each time; a full volume reports
+  ENOSPC, and the volume can be ejected; chmod on the Mac, other upper/lower case and 200 races for one name behave as
+  without krunfs. One difference: a directory just deleted on the Mac is noticed by `mkdir` after about 20 ms instead of 1.
+- **Memory after load:** with 25 containers of 100 MB started and removed, OrbStack is back at 0.4 GB after five seconds, krun at
+  4.2 GB after 95 s (3.8 GB before, from the npm runs). The trim after ten minutes was not measured there.
+- **Start** is unchanged: 4.5 s. "Docker answers" took 4.2 s, not the 3.42 s of round 32; the reason is not known.
+- `install.sh` over an existing installation takes 33 s, passes its checks and keeps volumes.

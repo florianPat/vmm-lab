@@ -3,7 +3,7 @@
 # ktest) vs OrbStack. http: Mac -> published port. idle: CPU % and phys_footprint of all processes of the engine, one
 # idle container. start: stop, then start until `docker run` has worked. CSV: engine,run,test,value
 set -uo pipefail
-lab=$(cd "$(dirname "$0")/.." && pwd); out=$lab/results/round31; mkdir -p "$out"; f=$out/daily.csv
+lab=$(cd "$(dirname "$0")/.." && pwd); out=${OUT:-$lab/results/round31}; mkdir -p "$out"; f=$out/daily.csv
 [[ -s $f ]] || echo "engine,run,test,value" >"$f"
 kc=$HOME/.krtest/bin/krun-colima
 ctx() { [[ $1 == krun ]] && echo colima-ktest || echo orbstack; }
