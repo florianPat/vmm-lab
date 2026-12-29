@@ -3344,3 +3344,9 @@ now finds and shares them (`krun-volumes`). Tested with an image holding a norma
 writing, renaming, links, writing as another user and host edits work, started from a shell and at login, with each volume
 shared or `/Volumes` as a whole. Lima refuses to start when a shared directory is missing; Colima now leaves out a volume
 that is not mounted and shares it again at the next start.
+
+**SSH agent without an agent container.** The forwarded agent was linked at `/run/host-services/ssh-auth.sock` already, but only
+root in a container could use it (mode 600). Lima now opens the socket; the directory around it still keeps other users of the
+VM out. `libexec/colima` picks up an `IdentityAgent` from the SSH config through a link that is switched after the start, since
+ssh forwards nothing when the agent does not answer at that moment. Tested in a VM: uid 0 and 33 list the keys, an agent
+started after the VM is found, and the VM starts without any agent.

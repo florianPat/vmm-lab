@@ -90,6 +90,25 @@ Run `lando poweroff` against Docker Desktop before you start Lando on this profi
 Lando proxies want ports 80 and 443 on the Mac. Your Lando apps have to be started again on the new engine; images
 and database volumes are not shared between Docker Desktop and this profile.
 
+## SSH keys in containers
+
+No agent container is needed. The VM forwards the SSH agent of the Mac to a fixed path, the one Docker Desktop uses too:
+
+    services:
+      app:
+        volumes: ["/run/host-services/ssh-auth.sock:/ssh-agent"]
+        environment: { SSH_AUTH_SOCK: /ssh-agent }
+
+- Keys: whatever `ssh-add -l` lists on the Mac. Private keys never enter the VM. Any user in the container may use the
+  agent, but only in containers that mount it.
+- An agent set as `IdentityAgent` for all hosts in `~/.ssh/config` (1Password, Secretive) is used instead of the macOS
+  one. After changing it, restart the VM.
+- New profiles have this switched on. In an older one, set `forwardAgent: true` in `~/.krun-lab/home/krun/colima.yaml`
+  and restart the VM; `false` switches it off.
+- Key files work as well: `volumes: ["~/.ssh:/root/.ssh:ro"]`. If the config contains `UseKeychain`, put
+  `IgnoreUnknown UseKeychain` above it, otherwise `ssh` on Linux stops with an error.
+- `known_hosts` has to come from the image or from the mounted `~/.ssh`.
+
 ## Switching from Docker Desktop
 
 - Volumes do not move by themselves. Copy them with `krun-migrate` while both Docker Desktop and the profile run.

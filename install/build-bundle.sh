@@ -9,7 +9,7 @@ name=${NAME:-krun-lab-$(date +%Y%m%d)}
 build=$here/build
 out=$here/dist/$name
 
-LIBKRUN=560118fe KRUNKIT=a096d4aa COLIMA=869c89c LIMA=6c46e465 MODULE=c283c07 AGENT=a2dadad
+LIBKRUN=560118fe KRUNKIT=a096d4aa COLIMA=869c89c LIMA=673efc16 MODULE=c283c07 AGENT=a2dadad
 repos=(
   "libkrun lab/round33 $LIBKRUN"
   "krunkit v1.3.2 $KRUNKIT"
@@ -44,8 +44,8 @@ export_tree colima $COLIMA "$build/colima"
 ver=$(git -C "$lab/colima" describe --tags --always $COLIMA)
 rev=$(git -C "$lab/colima" rev-parse $COLIMA)
 (cd "$build/colima" && go build -ldflags "-X github.com/abiosoft/colima/config.appVersion=$ver -X github.com/abiosoft/colima/config.revision=$rev" \
-  -o "$p/libexec/colima" ./cmd/colima)
-codesign -f -s - "$p/libexec/colima"
+  -o "$p/libexec/colima-bin" ./cmd/colima)
+codesign -f -s - "$p/libexec/colima-bin"
 
 echo "== lima"
 export_tree lima $LIMA "$build/lima"
@@ -95,7 +95,7 @@ cp "$here/files/licenses/"* "$p/licenses/"
 
 install -m 0755 "$here/files/krun-colima" "$here/files/krun-migrate" "$here/files/krun-netcheck" "$here/files/krun-debug" "$here/files/krun-files" "$here/files/krun-volumes" \
   "$here/files/krun-configure" "$here/files/krun-unconfigure" "$here/files/krun-autostart" "$here/files/krun-ui" "$p/bin/"
-install -m 0755 "$here/files/krunkit" "$p/libexec/"
+install -m 0755 "$here/files/krunkit" "$here/files/colima" "$p/libexec/"
 install -m 0755 "$here/files/provision.sh" "$p/guest/"
 install -m 0755 "$here/install.sh" "$here/uninstall.sh" "$out/"
 cp "$here/README.md" "$out/"

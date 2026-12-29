@@ -1,0 +1,19 @@
+#!/bin/bash
+# Found first in PATH by krun-colima and ColimaUI, which both set COLIMA_HOME: adds the SSH agent of the Mac.
+set -euo pipefail
+bin=$(cd "$(dirname "$0")" && pwd)/colima-bin
+
+# An agent set as IdentityAgent in the SSH config (1Password, Secretive) is not in SSH_AUTH_SOCK. ssh forwards an agent
+# only if it answers when the VM starts, which at login may be before that app runs. So the VM starts with the standard
+# agent behind a link, and the link is switched afterwards: ssh follows it anew for every request.
+agent=
+[[ ${1:-} != start && ${1:-} != restart ]] || agent=$(ssh -G localhost 2>/dev/null | sed -n 's/^identityagent //p') || true
+agent=${agent/#\~/$HOME}
+if [[ $agent == /* && -n ${SSH_AUTH_SOCK:-} && -d ${COLIMA_HOME:-} ]]; then
+  link=$COLIMA_HOME/ssh-agent.sock
+  ln -sfn "$SSH_AUTH_SOCK" "$link"
+  SSH_AUTH_SOCK=$link "$bin" "$@"
+  ln -sfn "$agent" "$link"
+  exit
+fi
+exec "$bin" "$@"

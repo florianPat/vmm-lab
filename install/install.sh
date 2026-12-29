@@ -80,7 +80,7 @@ cd "$prefix"
 if [[ -e $prefix/home/$profile/colima.yaml ]]; then
   first=(${given[@]+"${given[@]}"})
 else
-  first=(--vm-type krunkit --mount-type virtiofs --cpus "$cpus" --memory "$memory" --disk "$disk" --ssh-config=false
+  first=(--vm-type krunkit --ssh-agent --mount-type virtiofs --cpus "$cpus" --memory "$memory" --disk "$disk" --ssh-config=false
     --activate="$activate")
 fi
 # Docker Desktop's shared directories, but from /Volumes only APFS volumes on the internal disk: libkrun could mix up
@@ -196,7 +196,7 @@ fi
 rm -rf "$dir"
 
 if [[ $(g sh -c 'test -L /run/host-services/ssh-auth.sock && echo yes') == yes ]]; then
-  check "SSH agent in a container" ok "$(docker --context "$ctx" run --rm -v /run/host-services/ssh-auth.sock:/s alpine:3 sh -c 'test -S /s && echo ok' 2>&1 | tail -1)"
+  check "SSH agent in a container" ok "$(docker --context "$ctx" run --rm -v /run/host-services/ssh-auth.sock:/s --user 65534 alpine:3 sh -c 'test -S /s && test -w /s && echo ok' 2>&1 | tail -1)"
 fi
 for v in ${volumes[@]+"${volumes[@]}"}; do
   # Without the share Docker would show an empty directory of the VM. Comparing listings writes nothing to the volume.
