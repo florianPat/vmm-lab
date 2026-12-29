@@ -192,6 +192,14 @@ To switch to krun again:
 
 starts the VM and makes `colima-krun` the docker context again. To delete the profile instead, see Uninstall.
 
+Data created on krun is not in the other engine. To take it back, run both engines and copy it the other way:
+
+    ~/.krun-lab/bin/krun-migrate --from colima-krun --to desktop --images --dry-run
+    ~/.krun-lab/bin/krun-migrate --from colima-krun --to desktop --images
+
+Volumes that Docker Desktop still has from before are skipped, so they keep their old contents. Name the ones to
+replace, for example `krun-migrate --from colima-krun --to desktop --force myapp_database`.
+
 ## Debug shell
 
 For containers without a shell or tools (distroless images), open a tool shell next to them:
@@ -290,7 +298,11 @@ Mac, VM and container should show the same addresses.
     ~/.krun-lab/uninstall.sh --profile krun
 
 This deletes the profile's VM with all its containers, images and volumes, and its docker context. `~/.krun-lab`
-is removed when no other profile is left in it. Add `--yes` to skip the question.
+is removed when no other profile is left in it. Before it asks, it lists the volumes, containers and images that will be
+gone; `--dry-run` only lists them. To keep data, copy it back first, see Going back. Add `--yes` to skip the question.
+
+The docker command, compose and buildx from Homebrew stay, other engines use them too. If nothing needs them:
+`brew uninstall docker-compose docker-buildx docker-credential-helper docker`.
 
 ## Troubleshooting
 

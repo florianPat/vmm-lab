@@ -1,10 +1,11 @@
 #!/bin/bash
-# Usage: uninstall.sh [--profile NAME] [--yes]
+# Usage: uninstall.sh [--profile NAME] [--yes | --dry-run]
 # Deletes the Colima profile (default: krun) of the krun lab stack with its docker context, and ~/.krun-lab once no
 # other profile is left in it. Never touches Homebrew, Docker Desktop or profiles of other Colima installations.
+# --dry-run only lists what would be deleted.
 set -euo pipefail
 prefix=$HOME/.krun-lab
-profile=krun yes=false
+profile=krun yes=false dry=false
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -12,7 +13,8 @@ while (($#)); do
   case $1 in
     --profile) profile=${2:?--profile needs a name}; shift 2 ;;
     --yes | -y) yes=true; shift ;;
-    -h | --help) sed -n '2,4s/^# \{0,1\}//p' "$0"; exit 0 ;;
+    --dry-run) dry=true; shift ;;
+    -h | --help) sed -n '2,5s/^# \{0,1\}//p' "$0"; exit 0 ;;
     *) die "unknown option $1 (see --help)" ;;
   esac
 done
@@ -22,6 +24,28 @@ ctx=colima-$profile
 sock=$prefix/home/$profile/docker.sock
 [[ -x $kc ]] || die "nothing installed in $prefix"
 
+list() { # <title>, names on stdin
+  local names
+  names=$(sort -u | sed 's/^/  /')
+  [[ -z $names ]] || printf '%s (%s):\n%s\n' "$1" "$(wc -l <<<"$names" | tr -d ' ')" "$names"
+}
+if $dry || ! $yes; then
+  echo "This deletes the profile $profile with everything in its VM."
+  if docker -H "unix://$sock" info >/dev/null 2>&1; then
+    d() { docker -H "unix://$sock" "$@"; }
+    d volume ls -q | { grep -vE '^[0-9a-f]{64}$' || true; } | list "volumes"
+    d ps -a --format '{{.Names}}' | list "containers"
+    d image ls --format '{{.Repository}}:{{.Tag}}' | { grep -v '<none>' || true; } | list "images"
+    cat <<MSG
+To keep data, copy it to another Docker first, for example to a running Docker Desktop:
+  $prefix/bin/krun-migrate --from $ctx --to desktop --images --dry-run   # then without --dry-run
+Volumes that exist there already are skipped. --force replaces them with the ones from $profile.
+MSG
+  else
+    echo "The VM is not running, so its volumes cannot be listed. To see them: $kc start -p $profile"
+  fi
+fi
+$dry && exit 0
 if ! $yes; then
   read -r -p "Delete the profile $profile (VM, containers, images, volumes) and its docker context? [y/N] " a
   [[ $a == [yY]* ]] || exit 1

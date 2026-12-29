@@ -10,11 +10,11 @@ helper=debian:bookworm-slim
 gib=$((1024 * 1024)) # in KiB
 usage() {
   cat <<EOF
-usage: krun-migrate [--from desktop|colima[:PROFILE]|CONTEXT] [--to CONTEXT] [--images] [--dry-run] [--force]
+usage: krun-migrate [--from desktop|colima[:PROFILE]|CONTEXT] [--to desktop|CONTEXT] [--images] [--dry-run] [--force]
                     [--replace] [VOLUME...]
   --from     where to read from (default: desktop). colima[:PROFILE] is a Homebrew Colima profile (default: the
              default profile); its data disk is cloned when possible, see "Switching from Homebrew Colima" in the README
-  --to       docker context of the krun profile to write to (default: $to)
+  --to       docker context to write to (default: $to). Back to Docker Desktop: --from $to --to desktop
   --images   also copy images: registry images are pulled again, local-only ones go through save/load
              (always on when a Colima profile is copied instead of cloned)
   --dry-run  only show what would be done
@@ -98,6 +98,7 @@ while (($#)); do
 done
 
 srcp= layout=
+[[ $to == desktop ]] && to=desktop-linux
 case $from in
   desktop) from=desktop-linux ;;
   colima | colima:*)
@@ -117,9 +118,9 @@ if [[ -n $srcp ]]; then
   src info >/dev/null 2>&1 || die "Colima profile $srcp is not running: start it with colima start -p $srcp" \
     "(krun-migrate reads its engine version, and stops it again before a disk clone)"
 else
-  src info >/dev/null 2>&1 || die "cannot reach docker context '$from' (is Docker Desktop running?)"
+  src info >/dev/null 2>&1 || die "cannot reach docker context '$from' (is it running?)"
 fi
-dst info >/dev/null 2>&1 || die "cannot reach docker context '$to' (is the krun VM running?)"
+dst info >/dev/null 2>&1 || die "cannot reach docker context '$to' (is it running?)"
 
 # The engine on the cloned disk must read what the source engine wrote: same storage, not older.
 storage() { "$1" info -f '{{.Driver}}{{range .DriverStatus}}{{if eq (index . 0) "driver-type"}} {{index . 1}}{{end}}{{end}}'; }
@@ -233,7 +234,7 @@ if (($# || ${#imgs[@]})); then
       END { printf "%d\n", t / 1024 }'
   )
   space_check "the Mac ($prefix/home)" "$need_kb" "$(df -Pk "$prefix/home" | awk 'NR == 2 { print $4 }')"
-  space_check "the krun VM's data disk" "$need_kb" \
+  space_check "the data disk of $to" "$need_kb" \
     "$(dst run --rm -v /var/lib/docker:/d:ro "$helper" df -Pk /d | awk 'NR == 2 { print $4 }')"
 fi
 
