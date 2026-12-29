@@ -3265,3 +3265,27 @@ in a volume (works today, but the editor on the Mac does not see it), syncing fi
   4.2 GB after 95 s (3.8 GB before, from the npm runs). The trim after ten minutes was not measured there.
 - **Start** is unchanged: 4.5 s. "Docker answers" took 4.2 s, not the 3.42 s of round 32; the reason is not known.
 - `install.sh` over an existing installation takes 33 s, passes its checks and keeps volumes.
+
+### OrbStack seen from inside its VM
+
+Observation only (`/proc`, FUSE tracepoints, micro benchmarks), nothing decompiled. The Mac was compiling at the same time:
+the counts hold, the times are approximate, and there is one traced run under load.
+
+| Median (µs) | LOOKUP | WRITE | RELEASE | CREATE | UNLINK |
+|---|---|---|---|---|---|
+| idle | 7 | 11 | 9 | 57 | 49 |
+| 11 busy loops on the Mac | 9 | 18 | 27 | 117 | 60 |
+
+- **Not fewer requests, cheaper ones.** `npm ci` of 5k files sends 37,746, half of them LOOKUPs. Every reply arrives on the CPU
+  that asked, and `rm` has 0.004 context switches per request (0.034 under load). There is no virtio bus in the guest.
+  That it is a direct hypercall is inferred from function names.
+- **It is told when the Mac takes a vCPU away** (steal time in `/proc/stat`). Function names suggest that the holder of a
+  lock is then favoured. This may explain the lead under load; not proven.
+- **Waking another CPU is not faster than usual:** a pipe round trip takes 1 µs when Linux places both threads, 14.5 µs
+  pinned to two CPUs.
+- **Memory:** no systemd, udev or sshd, only an init, dockerd and containerd. Page cache unused for about 95 s is dropped in
+  one step (2,045 to 6 MB).
+- **Start:** dockerd is launched 0.19 s after the kernel.
+
+Worth trying next: drop page cache by age instead of after a quiet period (MGLRU aging), then the same trace on krun under
+load to see which request loses the time.
