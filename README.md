@@ -3303,9 +3303,8 @@ the counts hold, the times are approximate, and there is one traced run under lo
 - A fixed 37 is too much: a guest computing on 11 vCPUs left the Mac 5 % of its own throughput. libkrun therefore raises the
   vCPUs only while the VM uses less than a third of the CPUs: 45 % for the Mac, as before (OrbStack 53 %). While `npm ci` runs
   in a loop, the Mac keeps about 60 %, next to OrbStack 80 %.
-- With that: 27k project under load 2.6–2.7 against 3.8–4.4 s, `rm` 1.3–1.5 against 1.2–1.3 s; five user-interactive threads on
+- With that: a project of 14,600 files under load 2.6–2.7 against 3.8–4.4 s, `rm` 1.3–1.5 against 1.2–1.3 s; five user-interactive threads on
   the P-cores, 5k files: `npm ci` 2.5–2.8 against 3.9–4.9 s, `rm` 0.5 against 0.5–0.9 s.
-- The 27k project here is not the one of round 33, so the seconds are not comparable with that table.
 
 **Memory after load** (three `npm ci`, then 25 containers of 100 MB removed; `phys_footprint`, MB, one run):
 
