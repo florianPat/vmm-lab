@@ -79,7 +79,6 @@ test data and built binaries.
 | `guest/virtiofs-poll/` | git repo: Ubuntu 7.0.0-44 `virtio_fs.c` as an out-of-tree module with `poll_us` and `/dev/virtiofs-notify` |
 | `guest/notify-agent/` | git repo: guest agent forwarding host change notifications (vsock 1030) to `/dev/virtiofs-notify` |
 | `notify-bin/krunkit` | krunkit wrapper adding the notification vsock port; first in PATH only with `KRUN_FS_NOTIFY=1` |
-| `snapshots/krun-6.8-20261213/` | APFS clones of the krun VM disks on kernel 6.8, before HWE 7.0 |
 | `app-storm/` | APFS clone of `app/` for the `git checkout` storm |
 | `inotify-test/` | scratch dir for the visibility and storm probes |
 
@@ -293,9 +292,7 @@ Not done:
 All rows lab/final (or `lab/notify`, which is lab/final with the two new features off by default),
 attr 1 s / entry 60 s / always unless stated. The guest runs Ubuntu HWE `7.0.0-44-generic`
 (`linux-generic-hwe-24.04`): virtiofs stays a module, FUSE built in, krunkit EFI/GRUB boot unchanged.
-Rollback to 6.8: stop the VM, copy `snapshots/krun-6.8-20261213/disk` to `~/.colima/_lima/colima-krun/disk`
-and `snapshots/krun-6.8-20261213/disks-colima-krun/datadisk` to `~/.colima/_lima/_disks/colima-krun/datadisk`
-(or `bench/guest-kernel.sh 6.8.0-117-generic`, the 6.8 kernel is still installed).
+Rollback to 6.8: `bench/guest-kernel.sh 6.8.0-117-generic`, the 6.8 kernel is still installed.
 
 ### Kernel 7.0 against 6.8
 
