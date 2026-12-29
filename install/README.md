@@ -323,3 +323,9 @@ disappears from Ubuntu's archive, the installer falls back to the current 7.0 HW
 unattended upgrades: the package is not installed and `APT::Periodic` is unset, so apt's daily timers do nothing.
 Not pinned: the docker CLI on the Mac (any recent version works, it talks to the engine through the API), the
 Ubuntu packages installed once at install time (dkms, samba) and macOS itself.
+
+## Licences
+
+The bundle contains programs under their own licences: libkrun, krunkit and Lima (Apache-2.0), Colima (MIT), the EDK2
+firmware (BSD-2-Clause-Patent) and the guest module (GPL-2.0, shipped as source in `guest/virtiofs-poll`). Their texts,
+with those of all libraries compiled in, are in `~/.krun-lab/licenses`.

@@ -2,6 +2,7 @@
 # Usage: install.sh [--profile NAME] [--cpus N] [--memory GiB] [--disk GiB] [--no-activate] [--no-autostart]
 # Installs the patched krun stack into ~/.krun-lab and creates or updates a Colima profile (default: krun) on it.
 # Safe to run again. Needs no sudo and leaves Homebrew, Docker Desktop and other Colima profiles alone.
+# Exit codes: 2 nothing changed, 3 copying, 4 VM start, 5 guest provisioning, 6 verification or autostart failed.
 set -euo pipefail
 bundle=$(cd "$(dirname "$0")" && pwd)
 prefix=$HOME/.krun-lab
@@ -12,6 +13,8 @@ memory=$((half < 4 ? 4 : half > 16 ? 16 : half))
 given=() # resource and activation options from the command line
 
 die() { echo "error: $*" >&2; exit 1; }
+stage=2
+trap 'rc=$?; ((rc == 0)) || exit "$stage"' EXIT
 
 while (($#)); do
   case $1 in
@@ -42,6 +45,7 @@ if host=$(docker context inspect "$ctx" --format '{{.Endpoints.docker.Host}}' 2>
   [[ $host == "unix://$sock" ]] || die "docker context $ctx already points to $host; choose another --profile"
 fi
 prev=$(docker context show 2>/dev/null || true) # krun-unconfigure switches back to it
+((free >= 3)) || die "needs 3 GiB free in $HOME, found $free GiB"
 echo "ok ($free GiB free)"
 
 echo "== installing into $prefix"
@@ -53,8 +57,14 @@ put() { # <src> <dst>
   # Host helpers (bin/) need no restart, and provision.sh applies guest/ itself.
   case $2 in "$prefix"/lib/* | "$prefix"/libexec/* | "$prefix"/lima/* | "$prefix"/share/*) changed=true ;; esac
 }
-for f in MANIFEST README.md lab-notes.md uninstall.sh; do put "$bundle/$f" "$prefix/$f"; done
+stage=3
+mkdir -p "$prefix"
+for f in README.md lab-notes.md uninstall.sh; do put "$bundle/$f" "$prefix/$f"; done
 changed=false
+# Left by a run that stopped half way: the files are new, but the VM may still run the old ones.
+unfinished=$prefix/.unfinished-$profile
+[[ -e $unfinished ]] && changed=true
+touch "$unfinished"
 while IFS= read -r f; do
   put "$bundle/payload/$f" "$prefix/$f"
 done < <(cd "$bundle/payload" && find . -type f | sed 's|^\./||')
@@ -93,6 +103,7 @@ start() {
   first=()
 }
 echo "== colima profile $profile"
+stage=4
 if "$kc" status -p "$profile" >/dev/null 2>&1; then
   if $changed || ((${#first[@]})); then
     echo "restarting to load the new files or options"
@@ -122,7 +133,8 @@ elif grep -q '^ *- base: 172.16.0.0/12$' "$yaml" && ! grep -q '^ *userland-proxy
 fi
 
 echo "== guest provisioning"
-kernel=$(awk '$1 == "kernel" { print $2 }' "$prefix/MANIFEST")
+stage=5
+kernel=$(awk '$1 == "kernel" { print $2 }' "$bundle/MANIFEST")
 "$kc" ssh -p "$profile" -- sudo bash "$prefix/guest/provision.sh" "$kernel" 2>&1 | tee "$prefix/provision.log" ||
   die "guest provisioning failed, see $prefix/provision.log"
 result=$(tail -1 "$prefix/provision.log")
@@ -130,11 +142,13 @@ result=$(tail -1 "$prefix/provision.log")
 kernel=${result#*kernel=} && kernel=${kernel%% *}
 if [[ $result == *reboot=1 ]] || $daemon; then
   echo "== restarting the VM into $kernel"
+  stage=4
   "$kc" stop -p "$profile"
   start
 fi
 
 echo "== verification"
+stage=6
 fail=0
 g() { "$kc" ssh -p "$profile" -- "$@" 2>/dev/null || true; }
 check() { # <label> <expected> <actual>
@@ -208,6 +222,9 @@ if ! $autostart; then
 elif [[ ! -e $prefix/home/$profile/autostart-off ]]; then
   "$prefix/bin/krun-autostart" on -p "$profile"
 fi
+# Last: it tells which bundle is installed completely.
+put "$bundle/MANIFEST" "$prefix/MANIFEST"
+rm -f "$unfinished"
 
 cat <<EOF
 
