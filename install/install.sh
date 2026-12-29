@@ -73,6 +73,12 @@ else
   first=(--vm-type krunkit --mount-type virtiofs --cpus "$cpus" --memory "$memory" --disk "$disk" --ssh-config=false
     --activate="$activate")
 fi
+# Docker Desktop's shared directories without /Volumes: libkrun could mix up files after a disk was swapped.
+# A mount list somebody has changed stays as it is.
+if ! grep -q '^mounts:' "$prefix/home/$profile/colima.yaml" 2>/dev/null ||
+   grep -qx 'mounts: \[\]' "$prefix/home/$profile/colima.yaml"; then
+  first+=(--mount "$HOME:w" --mount /private/tmp:w --mount /private/var/folders:w)
+fi
 start() {
   "$kc" start -p "$profile" ${first[@]+"${first[@]}"}
   first=()
@@ -129,6 +135,7 @@ check "guest kernel" "$kernel" "$(g uname -r)"
 check "virtiofs poll_us" 50 "$(g cat /sys/module/virtiofs/parameters/poll_us)"
 check "notify agent" active "$(g systemctl is-active krun-notify-agent)"
 check "notify agent connected (vsock 1030)" yes "$(g sh -c 'ss -H --vsock state established | grep -q ":1030" && echo yes')"
+check "Docker has its own mount namespace" yes "$(g sudo sh -c 'n() { readlink "/proc/$(systemctl show -p MainPID --value $1)/ns/mnt"; }; [ "$(n docker)" = "$(n containerd)" ] && [ "$(n docker)" != "$(readlink /proc/1/ns/mnt)" ] && echo yes')"
 check "kernel command line" apparmor=0 "$(g grep -ow apparmor=0 /proc/cmdline)"
 check "kernel command line (bounce buffer)" swiotlb=2048 "$(g grep -ow swiotlb=2048 /proc/cmdline)"
 check "krun-files Samba only on loopback" yes "$(g bash -c 'p=$(awk "\$1 == \"smb\" && \$2 == \"ports\" { print \$4 }" /etc/samba/smb.conf); [[ $(ss -Hltn "( sport = :$p or sport = :445 or sport = :139 )" | awk "{ print \$4 }") == "127.0.0.1:$p" ]] && echo yes')"
@@ -164,6 +171,15 @@ else
   echo "FAIL  host edit not visible in a container within 30 s"; fail=1
 fi
 rm -rf "$dir"
+
+for d in /tmp /private/tmp "${TMPDIR:-/tmp}"; do
+  f=$(mktemp -d "${d%/}/krun-check.XXXXXX") want=$RANDOM
+  echo "$want" >"$f/f"
+  got=$(docker --context "$ctx" run --rm -v "$f:/w" alpine:3 cat /w/f 2>&1 | tail -1)
+  rm -rf "$f"
+  if [[ $got == "$want" ]]; then echo "ok    bind mount from ${d%/}"
+  else echo "note  ${d%/} is not shared with the VM (see \"mounts\" in $yaml)"; fi
+done
 
 ((fail)) && die "verification failed; see Troubleshooting in $prefix/README.md"
 

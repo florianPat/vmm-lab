@@ -3318,3 +3318,22 @@ the counts hold, the times are approximate, and there is one traced run under lo
 - The kernel parked about 1.1 GB of freed pages in per-CPU lists and never reported them. A low limit all the time costs 11 to
   19 % per page fault, so the timer empties the lists every 30 s when they hold more than 256 MB.
 - Still open: the first minutes, and the 1.6 GB at rest.
+
+## Round 35: sharing more than the home directory (2026-12-29)
+
+`/private/tmp` and `/private/var/folders` are now shared by default.
+
+- libkrun reported host changes for the first share only, and the guest agent gave up on a second one, so every share fell
+  back to timeouts of one second. The agent now connects once per mount and names it by its tag. A host edit is visible
+  in a container after 0.08–0.10 s on each share.
+- Docker and containerd run in a mount namespace of their own, in which `/tmp` is the Mac's. On the guest's own `/tmp`,
+  `systemd-tmpfiles` would delete the Mac's files.
+
+`/Volumes` stays out. Tested with disk images and the system calls the server uses:
+
+- APFS (also case-sensitive) and HFS+ work through `/.vol`, and one FSEvents stream on `/Volumes` also covers disks attached
+  later. ExFAT and FAT have no `/.vol` paths, so everything below their root fails.
+- macOS gives the device number of a detached volume to the next one: `/.vol/<dev>/<ino>` recorded for the first volume
+  opened files of the second in 3 of 3 tries. libkrun has to forget a volume's inodes when it goes away.
+- Files the server keeps open for reading block ejecting. Seen in the VM as well: `Resource busy` after a container had
+  read from the volume. A DiskArbitration approval callback that closes them is enough.

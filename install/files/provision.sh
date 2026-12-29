@@ -314,4 +314,58 @@ EOF
   systemctl daemon-reload
 fi
 systemctl enable --now krun-mem-trim.timer >/dev/null 2>&1
+
+# Bind mounts of the Mac's /tmp. Only Docker and containerd see it as /tmp: on the guest's own /tmp, systemd-tmpfiles
+# would delete the Mac's files. The two must share one mount namespace, as each uses mounts the other makes.
+mkdir -p /etc/systemd/system/docker.service.d /etc/systemd/system/containerd.service.d
+[[ -e /var/folders ]] || ln -s /private/var/folders /var/folders
+units=0
+put 0755 /usr/local/sbin/krun-docker-ns <<'EOF' && units=1
+#!/bin/bash
+# Usage: krun-docker-ns create | run <service>
+set -euo pipefail
+dir=/run/krun-docker-ns
+case $1 in
+create)
+  mkdir -p "$dir"
+  mountpoint -q "$dir" || mount --bind "$dir" "$dir"
+  # A namespace file can only be pinned on a private mount.
+  mount --make-private "$dir"
+  touch "$dir/mnt"
+  # rslave: later guest mounts (the data disk) arrive, Docker's do not leave. rshared: containers may ask for it.
+  unshare --mount="$dir/mnt" --propagation slave sh -ec '
+    mount --make-rshared /
+    if mountpoint -q /private/tmp; then mount --bind /private/tmp /tmp; fi'
+  ;;
+run)
+  # Colima writes docker.service.d/docker.conf at every start, so its command line is read, not copied.
+  cmd=$({ cat "/usr/lib/systemd/system/$2.service" "/etc/systemd/system/$2.service.d/docker.conf" 2>/dev/null || true; } |
+    sed -n 's/^ExecStart=\(..*\)/\1/p' | tail -1)
+  export TMPDIR=/var/tmp
+  # shellcheck disable=SC2086
+  exec nsenter --mount="$dir/mnt" $cmd
+  ;;
+esac
+EOF
+put 0644 /etc/systemd/system/krun-docker-ns.service <<'EOF' && units=1
+[Unit]
+Description=krun-lab: mount namespace of Docker and containerd, with the Mac's /tmp
+Before=containerd.service docker.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/krun-docker-ns create
+ExecStop=/bin/umount /run/krun-docker-ns/mnt
+EOF
+for s in docker containerd; do
+  put 0644 "/etc/systemd/system/$s.service.d/zz-krun-lab-ns.conf" <<EOF && units=1
+[Unit]
+Requires=krun-docker-ns.service
+After=krun-docker-ns.service
+[Service]
+ExecStart=
+ExecStart=/usr/local/sbin/krun-docker-ns run $s
+EOF
+done
+if ((units)); then systemctl daemon-reload; reboot=1; fi
 echo "result kernel=$kernel reboot=$reboot"

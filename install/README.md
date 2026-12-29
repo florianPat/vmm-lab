@@ -283,8 +283,10 @@ is removed when no other profile is left in it. Add `--yes` to skip the question
   of many thousand changes, e.g. a large `git checkout`) the caches are dropped but no events are raised, so a
   watcher misses those changes until the next one. If a watcher must never miss a change, let it poll
   (`CHOKIDAR_USEPOLLING=1`, webpack `watchOptions.poll`).
-- Only your home directory is shared with the VM. Binding a path outside it (`/tmp`, `/private/var/folders`,
-  `/Volumes/...`) does not fail: the container gets an empty directory created in the VM.
+- Your home directory, `/tmp` and `/var/folders` are shared with the VM. Binding any other path (`/Volumes/...`,
+  `/opt/...`) does not fail: the container gets an empty directory created in the VM.
+- Other volumes (`/Volumes/...`) are not supported yet: a disk could not be ejected after a container has read from it,
+  and after swapping disks files of the wrong one could be read or written.
 - Deleted data in volumes and images gives disk space back to macOS only after `fstrim` in the VM, which Ubuntu
   runs weekly (`~/.krun-lab/bin/krun-colima ssh -p krun -- sudo fstrim -av` does it at once).
 - Kernel and module are not updated automatically; nothing in the VM installs upgrades by itself.
