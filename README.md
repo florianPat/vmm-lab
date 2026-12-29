@@ -3327,7 +3327,8 @@ the counts hold, the times are approximate, and there is one traced run under lo
   back to timeouts of one second. The agent now connects once per mount and names it by its tag. A host edit is visible
   in a container after 0.08–0.10 s on each share.
 - Docker and containerd run in a mount namespace of their own, in which `/tmp` is the Mac's. On the guest's own `/tmp`,
-  `systemd-tmpfiles` would delete the Mac's files.
+  `systemd-tmpfiles` would delete the Mac's files. The forwarded SSH agent's socket lies there too, so Lima now links
+  it through a second mount of the guest's `/tmp`; without that, containers using the agent did not start.
 
 `/Volumes` stays out. Tested with disk images and the system calls the server uses:
 

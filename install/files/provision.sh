@@ -331,6 +331,9 @@ create)
   mountpoint -q "$dir" || mount --bind "$dir" "$dir"
   # A namespace file can only be pinned on a private mount.
   mount --make-private "$dir"
+  # The socket of the forwarded SSH agent lies in the guest's /tmp, which Docker would no longer see.
+  mkdir -p "$dir/guest/tmp"
+  mountpoint -q "$dir/guest/tmp" || mount --bind /tmp "$dir/guest/tmp"
   touch "$dir/mnt"
   # rslave: later guest mounts (the data disk) arrive, Docker's do not leave. rshared: containers may ask for it.
   unshare --mount="$dir/mnt" --propagation slave sh -ec '
@@ -355,7 +358,7 @@ Before=containerd.service docker.service
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/local/sbin/krun-docker-ns create
-ExecStop=/bin/umount /run/krun-docker-ns/mnt
+ExecStop=/bin/umount /run/krun-docker-ns/mnt /run/krun-docker-ns/guest/tmp
 EOF
 for s in docker containerd; do
   put 0644 "/etc/systemd/system/$s.service.d/zz-krun-lab-ns.conf" <<EOF && units=1
