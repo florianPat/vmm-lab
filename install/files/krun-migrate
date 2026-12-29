@@ -240,6 +240,18 @@ fi
 
 count() { "$1" run --rm -v "$2":/v:ro "$helper" sh -c 'find /v | wc -l'; }
 
+# A copy that was killed leaves an incomplete volume, which the next run would skip as "already exists".
+partial=$prefix/home/$to.incomplete-volume
+if [[ -s $partial ]]; then
+  v=$(<"$partial")
+  if ((dry)); then echo "note: the last run stopped while copying $v, it will be copied again"
+  else
+    ! dst volume inspect "$v" >/dev/null 2>&1 || dst volume rm "$v" >/dev/null ||
+      die "the last run stopped while copying $v; remove the containers that use it on $to first"
+    rm -f "$partial"
+  fi
+fi
+
 failed=0
 for v in "$@"; do
   if ! src volume inspect "$v" >/dev/null 2>&1; then
@@ -254,7 +266,7 @@ for v in "$@"; do
     echo "skip $v: in use by running containers: $(src ps --filter "volume=$v" --format '{{.Names}}' | paste -sd ' ' -)"
     failed=1; continue
   fi
-  if dst volume inspect "$v" >/dev/null 2>&1; then
+  if [[ $v != "$(cat "$partial" 2>/dev/null)" ]] && dst volume inspect "$v" >/dev/null 2>&1; then
     if ((force == 0)); then echo "skip $v: already exists on $to (use --force to replace)"; continue; fi
     ((dry)) || dst volume rm "$v" >/dev/null
   fi
@@ -264,6 +276,7 @@ for v in "$@"; do
   while IFS= read -r l; do
     [[ -n $l ]] && labels+=("$l")
   done < <(src volume inspect -f '{{range $k, $v := .Labels}}--label={{$k}}={{$v}}{{"\n"}}{{end}}' "$v")
+  echo "$v" >"$partial"
   dst volume create ${labels[@]+"${labels[@]}"} "$v" >/dev/null
   echo "copying $v"
   if src run --rm -v "$v":/from:ro "$helper" tar -C /from --numeric-owner --xattrs -cf - . |
@@ -275,6 +288,7 @@ for v in "$@"; do
     dst volume rm "$v" >/dev/null || true
     failed=1
   fi
+  rm -f "$partial"
 done
 
 for ref in ${imgs[@]+"${imgs[@]}"}; do
