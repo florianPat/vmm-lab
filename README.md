@@ -3338,3 +3338,9 @@ the counts hold, the times are approximate, and there is one traced run under lo
   opened files of the second in 3 of 3 tries. libkrun has to forget a volume's inodes when it goes away.
 - Files the server keeps open for reading block ejecting. Seen in the VM as well: `Resource busy` after a container had
   read from the volume. A DiskArbitration approval callback that closes them is enough.
+
+**APFS volumes on the internal disk** (made with Disk Utility) are always attached, so neither problem applies. `install.sh`
+now finds and shares them (`krun-volumes`). Tested with an image holding a normal and a case-sensitive volume: reading,
+writing, renaming, links, writing as another user and host edits work, started from a shell and at login, with each volume
+shared or `/Volumes` as a whole. Lima refuses to start when a shared directory is missing; Colima now leaves out a volume
+that is not mounted and shares it again at the next start.

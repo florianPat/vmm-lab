@@ -5,6 +5,7 @@
 /krunkit/
 /guest/virtiofs-poll/
 /guest/notify-agent/
+/colima-ui/
 # Benchmark app clones, its local names, large or generated test data
 /app/
 /app-storm/

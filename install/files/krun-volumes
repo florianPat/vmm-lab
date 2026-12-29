@@ -1,0 +1,12 @@
+#!/bin/bash
+# Usage: krun-volumes
+# Prints the mount points in /Volumes of writable APFS volumes on the internal disk, such as Disk Utility creates.
+set -euo pipefail
+for v in /Volumes/*; do
+  [[ -d $v && ! -L $v ]] || continue
+  info=$(diskutil info -plist "$v" 2>/dev/null) || continue
+  get() { plutil -extract "$1" raw -o - - <<<"$info" 2>/dev/null || true; }
+  if [[ $(get MountPoint) == "$v" && $(get Internal) == true && $(get FilesystemType) == apfs && $(get WritableVolume) == true ]]; then
+    echo "$v"
+  fi
+done

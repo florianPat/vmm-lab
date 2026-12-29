@@ -73,11 +73,20 @@ else
   first=(--vm-type krunkit --mount-type virtiofs --cpus "$cpus" --memory "$memory" --disk "$disk" --ssh-config=false
     --activate="$activate")
 fi
-# Docker Desktop's shared directories without /Volumes: libkrun could mix up files after a disk was swapped.
-# A mount list somebody has changed stays as it is.
-if ! grep -q '^mounts:' "$prefix/home/$profile/colima.yaml" 2>/dev/null ||
-   grep -qx 'mounts: \[\]' "$prefix/home/$profile/colima.yaml"; then
-  first+=(--mount "$HOME:w" --mount /private/tmp:w --mount /private/var/folders:w)
+# Docker Desktop's shared directories, but from /Volumes only APFS volumes on the internal disk: libkrun could mix up
+# files after a removable disk was swapped. A mount list somebody has changed stays as it is.
+shared=("$HOME" /private/tmp /private/var/folders)
+volumes=()
+while IFS= read -r v; do
+  if [[ $v == *[[:space:],:]* ]]; then
+    echo "note  $v is not shared with the VM: Colima takes no spaces, commas or colons in shared paths"
+  elif [[ $HOME/ != "$v"/* ]]; then
+    volumes+=("$v")
+  fi
+done < <("$prefix/bin/krun-volumes")
+mounted=$(sed -n '/^mounts:/,/^[^ ]/s/^  - location: //p' "$prefix/home/$profile/colima.yaml" 2>/dev/null || true)
+if [[ -z $mounted ]] || { [[ $mounted == "$(printf '%s\n' "${shared[@]}")" ]] && ((${#volumes[@]})); }; then
+  for d in "${shared[@]}" ${volumes[@]+"${volumes[@]}"}; do first+=(--mount "$d:w"); done
 fi
 start() {
   "$kc" start -p "$profile" ${first[@]+"${first[@]}"}
@@ -175,6 +184,14 @@ rm -rf "$dir"
 if [[ $(g sh -c 'test -L /run/host-services/ssh-auth.sock && echo yes') == yes ]]; then
   check "SSH agent in a container" ok "$(docker --context "$ctx" run --rm -v /run/host-services/ssh-auth.sock:/s alpine:3 sh -c 'test -S /s && echo ok' 2>&1 | tail -1)"
 fi
+for v in ${volumes[@]+"${volumes[@]}"}; do
+  # Without the share Docker would show an empty directory of the VM. Comparing listings writes nothing to the volume.
+  if [[ $(docker --context "$ctx" run --rm -v "$v:/w:ro" alpine:3 ls -A /w 2>&1 | LC_ALL=C sort) == "$(ls -A "$v" | LC_ALL=C sort)" ]]; then
+    echo "ok    bind mount from $v"
+  else
+    echo "note  $v is not shared with the VM (see \"mounts\" in $yaml)"
+  fi
+done
 for d in /tmp /private/tmp "${TMPDIR:-/tmp}"; do
   f=$(mktemp -d "${d%/}/krun-check.XXXXXX") want=$RANDOM
   echo "$want" >"$f/f"

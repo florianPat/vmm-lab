@@ -9,7 +9,7 @@ name=${NAME:-krun-lab-$(date +%Y%m%d)}
 build=$here/build
 out=$here/dist/$name
 
-LIBKRUN=560118fe KRUNKIT=a096d4aa COLIMA=45b628b LIMA=6c46e465 MODULE=c283c07 AGENT=a2dadad
+LIBKRUN=560118fe KRUNKIT=a096d4aa COLIMA=869c89c LIMA=6c46e465 MODULE=c283c07 AGENT=a2dadad
 repos=(
   "libkrun lab/round33 $LIBKRUN"
   "krunkit v1.3.2 $KRUNKIT"
@@ -88,7 +88,7 @@ echo "== guest"
 export_tree guest/virtiofs-poll $MODULE "$p/guest/virtiofs-poll"
 export_tree guest/notify-agent $AGENT "$p/guest/notify-agent"
 
-install -m 0755 "$here/files/krun-colima" "$here/files/krun-migrate" "$here/files/krun-netcheck" "$here/files/krun-debug" "$here/files/krun-files" \
+install -m 0755 "$here/files/krun-colima" "$here/files/krun-migrate" "$here/files/krun-netcheck" "$here/files/krun-debug" "$here/files/krun-files" "$here/files/krun-volumes" \
   "$here/files/krun-configure" "$here/files/krun-unconfigure" "$here/files/krun-autostart" "$here/files/krun-ui" "$p/bin/"
 install -m 0755 "$here/files/krunkit" "$p/libexec/"
 install -m 0755 "$here/files/provision.sh" "$p/guest/"
