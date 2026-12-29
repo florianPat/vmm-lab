@@ -172,7 +172,7 @@ else
 fi
 rm -rf "$dir"
 
-if g test -L /run/host-services/ssh-auth.sock; then
+if [[ $(g sh -c 'test -L /run/host-services/ssh-auth.sock && echo yes') == yes ]]; then
   check "SSH agent in a container" ok "$(docker --context "$ctx" run --rm -v /run/host-services/ssh-auth.sock:/s alpine:3 sh -c 'test -S /s && echo ok' 2>&1 | tail -1)"
 fi
 for d in /tmp /private/tmp "${TMPDIR:-/tmp}"; do
