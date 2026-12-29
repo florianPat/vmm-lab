@@ -98,7 +98,11 @@ fi
 yaml=$prefix/home/$profile/colima.yaml
 daemon=false
 if grep -qx 'docker: {}' "$yaml"; then
-  perl -pi -e 's|^docker: \{\}$|docker:\n  builder:\n    gc:\n      defaultKeepStorage: 20GB\n      enabled: true\n  default-address-pools:\n    - base: 172.16.0.0/12\n      size: 24|' "$yaml"
+  perl -pi -e 's|^docker: \{\}$|docker:\n  userland-proxy: false\n  builder:\n    gc:\n      defaultKeepStorage: 20GB\n      enabled: true\n  default-address-pools:\n    - base: 172.16.0.0/12\n      size: 24|' "$yaml"
+  daemon=true
+# The section earlier bundles wrote.
+elif grep -q '^ *- base: 172.16.0.0/12$' "$yaml" && ! grep -q '^ *userland-proxy:' "$yaml"; then
+  perl -0pi -e 's|^docker:\n( +)|docker:\n$1userland-proxy: false\n$1|m' "$yaml"
   daemon=true
 fi
 
@@ -128,6 +132,10 @@ check "notify agent connected (vsock 1030)" yes "$(g sh -c 'ss -H --vsock state 
 check "kernel command line" apparmor=0 "$(g grep -ow apparmor=0 /proc/cmdline)"
 check "kernel command line (bounce buffer)" swiotlb=2048 "$(g grep -ow swiotlb=2048 /proc/cmdline)"
 check "krun-files Samba only on loopback" yes "$(g bash -c 'p=$(awk "\$1 == \"smb\" && \$2 == \"ports\" { print \$4 }" /etc/samba/smb.conf); [[ $(ss -Hltn "( sport = :$p or sport = :445 or sport = :139 )" | awk "{ print \$4 }") == "127.0.0.1:$p" ]] && echo yes')"
+check "kernel command line (mount events)" yes "$(g grep -q MOUNT_RATE_LIMIT_BURST=100 /proc/cmdline && echo yes)"
+check "docker without userland proxy" yes "$(g grep -q '"userland-proxy": *false' /etc/docker/daemon.json && echo yes)"
+[[ $(g cat /sys/module/virtiofs/parameters/fast) == 95 ]] && echo "ok    krunfs" ||
+  echo "note  krunfs does not fit kernel $kernel; file access works, but slower"
 check "memory trim timer" active "$(g systemctl is-active krun-mem-trim.timer)"
 check "free page reporting in 16 KiB pieces (order)" 2 "$(g cat /sys/module/page_reporting/parameters/page_reporting_order)"
 pid=$(pgrep -f "$prefix/home/_lima/colima-$profile/krunkit-restful.sock" | head -1 || true)

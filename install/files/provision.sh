@@ -188,8 +188,12 @@ if ((smb)); then
   systemctl restart krun-files smbd
 fi
 
+# systemd ignores mount events for a second after 5 of them; at boot that blocks everything behind an automount.
+mount_limit=SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_BURST=100
+# The last two save idle wakeups: no memory accounting for kernel objects and sockets, RCU callbacks off the vCPUs' timers.
+kernel_args="apparmor=0 swiotlb=2048 $mount_limit cgroup.memory=nokmem,nosocket rcu_nocbs=all"
 grub=0
-for arg in apparmor=0 swiotlb=2048; do
+for arg in $kernel_args; do
   grep -q "^GRUB_CMDLINE_LINUX=\".*$arg" /etc/default/grub && continue
   sed -i -E "s/^GRUB_CMDLINE_LINUX=\"(.*)\"\$/GRUB_CMDLINE_LINUX=\"\1 $arg\"/" /etc/default/grub
   grub=1
@@ -201,10 +205,21 @@ if [[ $(cat /etc/default/grub.d/99-krun-lab-kernel.cfg 2>/dev/null) != "$default
 fi
 ((grub)) && update-grub 2>&1 | tail -1
 
+# The default here is 8 MiB, which fills the page cache (memory of the Mac) with file parts nobody reads.
+if put 0644 /etc/udev/rules.d/60-krun-readahead.rules <<'EOF'; then
+ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="vd[a-z]", ATTR{queue/read_ahead_kb}="128"
+EOF
+  udevadm control --reload && udevadm trigger --subsystem-match=block
+fi
+
+# Periodic kernel work that wakes an idle VM.
+if printf 'vm.stat_interval = 30\nvm.compaction_proactiveness = 0\nkernel.watchdog = 0\n' | put 0644 /etc/sysctl.d/60-krun-idle.conf; then
+  sysctl -q -p /etc/sysctl.d/60-krun-idle.conf
+fi
+
 reboot=0
 [[ $(uname -r) == "$kernel" ]] || reboot=1
-grep -qw 'apparmor=0' /proc/cmdline || reboot=1
-grep -qw 'swiotlb=2048' /proc/cmdline || reboot=1
+for arg in $kernel_args; do grep -qw "$arg" /proc/cmdline || reboot=1; done
 [[ $(cat /sys/module/virtiofs/parameters/poll_us 2>/dev/null) == 50 ]] || reboot=1
 # A rebuilt module (new bundle) is only loaded at the next boot.
 [[ $(modinfo -k "$kernel" -F srcversion virtiofs 2>/dev/null) == "$(cat /sys/module/virtiofs/srcversion 2>/dev/null)" ]] || reboot=1
@@ -242,14 +257,17 @@ echo 2 >/sys/module/page_reporting/parameters/page_reporting_order 2>/dev/null |
 put 0755 /usr/local/sbin/krun-mem-trim <<'EOF' || true
 #!/bin/bash
 # Reclaims page cache above 512 MiB when the 1-minute load average was below 0.5 on two runs in a row, so a short
-# pause between test runs keeps the cache.
+# pause between test runs keeps the cache. After ten idle minutes it goes down to 128 MiB: about 300 MB less on the Mac
+# against half a second for the next scan of a project with 27,000 files.
 read -r load1 _ </proc/loadavg
 mark=/run/krun-mem-trim.idle
 [[ $load1 =~ ^0\.[0-4] ]] || { rm -f "$mark"; exit 0; }
 [[ -e $mark ]] || { touch "$mark"; exit 0; }
 cache=$(awk '/^(Buffers|Cached):/ { s += $2 } END { print s }' /proc/meminfo)
-((cache > 524288)) || exit 0
-echo "$((cache - 524288))K" >/sys/fs/cgroup/memory.reclaim 2>/dev/null || true
+keep=524288
+[[ -z $(find "$mark" -mmin +9) ]] || keep=131072
+((cache > keep)) || exit 0
+echo "$((cache - keep))K" >/sys/fs/cgroup/memory.reclaim 2>/dev/null || true
 echo 1 >/proc/sys/vm/compact_memory 2>/dev/null || true
 EOF
 put 0644 /etc/systemd/system/krun-mem-trim.service <<'EOF' || true
