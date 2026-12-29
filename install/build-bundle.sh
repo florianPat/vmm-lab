@@ -54,6 +54,8 @@ make -C "$build/lima" VERSION="$ver" ADDITIONAL_DRIVERS=krunkit \
   limactl _output/share/lima/lima-guestagent.Linux-aarch64.gz additional-drivers default_template >/dev/null
 mkdir -p "$p/lima/bin" "$p/lima/libexec/lima" "$p/lima/share/lima/templates"
 cp "$build/lima/_output/bin/limactl" "$p/lima/bin/"
+# Colima refuses to start without a `lima` command, though it only runs limactl.
+install -m 0755 "$build/lima/cmd/lima" "$p/lima/bin/"
 cp "$build/lima/_output/libexec/lima/lima-driver-krunkit" "$p/lima/libexec/lima/"
 cp "$build/lima/_output/share/lima/lima-guestagent.Linux-aarch64.gz" "$p/lima/share/lima/"
 cp "$build/lima/_output/share/lima/templates/default.yaml" "$p/lima/share/lima/templates/"
