@@ -1,0 +1,16 @@
+engine,seconds_after,phys_footprint_mb
+krun,start,1617
+krun,last,5311
+krun,+5,4020
+krun,+30,3530
+krun,+90,2843
+krun,+150,2583
+krun,+210,2340
+krun,+270,1667
+krun,+330,1633
+orb,start,451
+orb,last,3431
+orb,+5,452
+orb,+30,450
+orb,+90,442
+orb,+150,441

@@ -3287,5 +3287,35 @@ the counts hold, the times are approximate, and there is one traced run under lo
   one step (2,045 to 6 MB).
 - **Start:** dockerd is launched 0.19 s after the kernel.
 
-Worth trying next: drop page cache by age instead of after a quiet period (MGLRU aging), then the same trace on krun under
-load to see which request loses the time.
+## Round 34: priority on a busy Mac, and memory that comes back
+
+2026-12-29, AC, M3 Pro, `ktest` with 11 CPU, krunfs, OrbStack 2.3.2. Data: `results/round34/`. Few runs per value (2 to 8).
+
+**The load gap was scheduling.** With 11 busy threads on the Mac, `npm ci` of 5k files (s):
+
+| VM started from | default priority (31) | vCPUs at 37 | OrbStack |
+|---|---|---|---|
+| a shell | 3.2–3.5 | 1.1–1.2 | 2.7–2.8 |
+| a LaunchAgent, `ProcessType` Interactive | 15–19 | 1.1–1.4 | |
+| a LaunchAgent without `ProcessType`, as shipped until now | priority 20; 5.7 to over 60 | | |
+
+- `krun-autostart` now sets `ProcessType`. Why a LaunchAgent is slower than a shell at the same priority is not known.
+- A fixed 37 is too much: a guest computing on 11 vCPUs left the Mac 5 % of its own throughput. libkrun therefore raises the
+  vCPUs only while the VM uses less than a third of the CPUs: 45 % for the Mac, as before (OrbStack 53 %). While `npm ci` runs
+  in a loop, the Mac keeps about 60 %, next to OrbStack 80 %.
+- With that: 27k project under load 2.6–2.7 against 3.8–4.4 s, `rm` 1.3–1.5 against 1.2–1.3 s; five user-interactive threads on
+  the P-cores, 5k files: `npm ci` 2.5–2.8 against 3.9–4.9 s, `rm` 0.5 against 0.5–0.9 s.
+- The 27k project here is not the one of round 33, so the seconds are not comparable with that table.
+
+**Memory after load** (three `npm ci`, then 25 containers of 100 MB removed; `phys_footprint`, MB, one run):
+
+| | before the load | loaded | +5 s | +90 s | +270 s |
+|---|---|---|---|---|---|
+| krun | 1617 | 5311 | 4020 | 2843 | 1667 |
+| OrbStack | 451 | 3431 | 452 | 442 | |
+
+- Most page cache belonged to removed containers, whose cgroups no longer age. `krun-mem-trim` now drops what nobody has used
+  for about four to six minutes, instead of all but a fixed amount after a quiet period.
+- The kernel parked about 1.1 GB of freed pages in per-CPU lists and never reported them. A low limit all the time costs 11 to
+  19 % per page fault, so the timer empties the lists every 30 s when they hold more than 256 MB.
+- Still open: the first minutes, and the 1.6 GB at rest.
