@@ -209,6 +209,9 @@ if ((images)); then
   done < <(src image ls --format '{{.Repository}}:{{.Tag}}' | sort -u)
 fi
 
+partial=$prefix/home/$to.incomplete-volume
+unfinished=$(cat "$partial" 2>/dev/null || true)
+
 dst image inspect "$helper" >/dev/null 2>&1 || dst pull -q "$helper" >/dev/null
 if (($# || ${#imgs[@]})); then
   # Sizes from the source's own accounting, so even the dry run starts no container there. Shared image layers count
@@ -218,7 +221,7 @@ if (($# || ${#imgs[@]})); then
       src system df -v --format '{{range .Volumes}}{{.Name}} {{.Size}}{{println}}{{end}}{{range .Images}}{{.Repository}}:{{.Tag}} {{.Size}}{{println}}{{end}}'
       echo "--"
       for v in "$@"; do
-        ((force == 0)) && dst volume inspect "$v" >/dev/null 2>&1 && continue
+        ((force == 0)) && [[ $v != "$unfinished" ]] && dst volume inspect "$v" >/dev/null 2>&1 && continue
         echo "v $v"
       done
       for ref in ${imgs[@]+"${imgs[@]}"}; do echo "v $ref"; done
@@ -241,11 +244,13 @@ fi
 count() { "$1" run --rm -v "$2":/v:ro "$helper" sh -c 'find /v | wc -l'; }
 
 # A copy that was killed leaves an incomplete volume, which the next run would skip as "already exists".
-partial=$prefix/home/$to.incomplete-volume
-if [[ -s $partial ]]; then
-  v=$(<"$partial")
+if [[ -n $unfinished ]]; then
+  v=$unfinished
   if ((dry)); then echo "note: the last run stopped while copying $v, it will be copied again"
   else
+    # The copying containers survive a killed script and still use the volume.
+    src rm -f krun-migrate-from >/dev/null 2>&1 || true
+    dst rm -f krun-migrate-to >/dev/null 2>&1 || true
     ! dst volume inspect "$v" >/dev/null 2>&1 || dst volume rm "$v" >/dev/null ||
       die "the last run stopped while copying $v; remove the containers that use it on $to first"
     rm -f "$partial"
@@ -261,12 +266,12 @@ for v in "$@"; do
   if [[ $(src volume inspect -f '{{len .Options}}' "$v") != 0 ]]; then
     echo "skip $v: has driver options (bind mount or special driver)"; continue
   fi
-  users=$(src ps -q --filter "volume=$v")
+  users=$(src ps --filter "volume=$v" --format '{{.Names}}' | grep -vx krun-migrate-from | paste -sd ' ' - || true)
   if [[ -n $users ]]; then
-    echo "skip $v: in use by running containers: $(src ps --filter "volume=$v" --format '{{.Names}}' | paste -sd ' ' -)"
+    echo "skip $v: in use by running containers: $users"
     failed=1; continue
   fi
-  if [[ $v != "$(cat "$partial" 2>/dev/null)" ]] && dst volume inspect "$v" >/dev/null 2>&1; then
+  if [[ $v != "$unfinished" ]] && dst volume inspect "$v" >/dev/null 2>&1; then
     if ((force == 0)); then echo "skip $v: already exists on $to (use --force to replace)"; continue; fi
     ((dry)) || dst volume rm "$v" >/dev/null
   fi
@@ -279,8 +284,8 @@ for v in "$@"; do
   echo "$v" >"$partial"
   dst volume create ${labels[@]+"${labels[@]}"} "$v" >/dev/null
   echo "copying $v"
-  if src run --rm -v "$v":/from:ro "$helper" tar -C /from --numeric-owner --xattrs -cf - . |
-     dst run --rm -i -v "$v":/to "$helper" tar -C /to --numeric-owner --xattrs -xpf - &&
+  if src run --rm --name krun-migrate-from -v "$v":/from:ro "$helper" tar -C /from --numeric-owner --xattrs -cf - . |
+     dst run --rm --name krun-migrate-to -i -v "$v":/to "$helper" tar -C /to --numeric-owner --xattrs -xpf - &&
      [[ $(count src "$v") == $(count dst "$v") ]]; then
     echo "  ok"
   else
