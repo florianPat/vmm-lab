@@ -3350,3 +3350,23 @@ root in a container could use it (mode 600). Lima now opens the socket; the dire
 VM out. `libexec/colima` picks up an `IdentityAgent` from the SSH config through a link that is switched after the start, since
 ssh forwards nothing when the agent does not answer at that moment. Tested in a VM: uid 0 and 33 list the keys, an agent
 started after the VM is found, and the VM starts without any agent.
+
+## Round 36: Vite and TYPO3 with krunfs (2026-12-29, battery 98-97 %, low power mode off)
+
+`ENGINES="=colima-ktest" ROUND=round36 bench/round30.sh run files 3`, same projects as round 31, bundle
+krun-lab-20261229-5. Medians in seconds. The Mac was much less busy than in round 31 (load 2.5 instead of 10 to 16), so
+only the factors to the Mac itself compare across the rounds. OrbStack was not measured again.
+
+| test (bind mount) | Mac | krun | factor now | krun round 31 | OrbStack round 31 |
+|---|---|---|---|---|---|
+| `npm install` | 2.50 | 3.70 | 1.48 | 2.37 | 1.54 |
+| remove `node_modules` | 3.06 | 3.22 (2 runs) | 1.05 | 1.67 | 1.03 |
+| Vite dev server, cold | 2.17 | 2.08 | 0.96 | 0.90 | 0.95 |
+| Vite dev server, warm | 1.28 | 1.53 | 1.19 | 1.17 | 1.21 |
+| Vite build | 1.53 | 1.96 | 1.28 | 1.38 | 1.34 |
+| TYPO3 `cache:flush` | 0.96 | 1.20 | 1.24 | 1.02 | 0.85 |
+| TYPO3 `cache:warmup` | 1.33 | 1.33 | 1.00 | 1.05 | 1.00 |
+| TYPO3 first page after the flush | 0.24 | 0.26 | 1.08 | 1.00 | 1.01 |
+
+Installing and removing packages gained most. `cache:flush` has not: 1.20 s on the bind mount against 0.69 s in a named
+volume, so it is the next candidate. The first `npm install` took 5.2 s with an empty npm cache.
