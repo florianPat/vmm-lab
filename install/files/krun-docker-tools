@@ -1,0 +1,102 @@
+#!/bin/bash
+# Usage: krun-docker-tools [--fix | --repair]
+# Checks whether docker, compose, buildx and the registry logins keep working without Docker Desktop. Exit 1: not yet.
+# --fix     installs what is missing with Homebrew and points docker's settings to it
+# --repair  only corrects settings that are broken now and installs nothing (install.sh runs this)
+set -euo pipefail
+
+mode=check
+case ${1:-} in
+  '') ;;
+  --fix) mode=fix ;;
+  --repair) mode=repair ;;
+  -h | --help) sed -n '2,5s/^# \{0,1\}//p' "$0"; exit 0 ;;
+  *) echo "usage: krun-docker-tools [--fix | --repair]" >&2; exit 2 ;;
+esac
+config=${DOCKER_CONFIG:-$HOME/.docker}/config.json
+plugins=${HOMEBREW_PREFIX:-/opt/homebrew}/lib/docker/cli-plugins
+
+independent() { [[ -x $1 && $(realpath "$1") != */Docker.app/* ]]; }
+command_ok() {
+  local dir
+  while IFS= read -r -d : dir; do
+    if independent "$dir/$1"; then return 0; fi
+  done <<<"$PATH:"
+  return 1
+}
+setting() { if [[ -s $config ]]; then jq -r "$1" "$config"; fi; }
+change() { # <jq arguments>
+  local file=$config new
+  mkdir -p "$(dirname "$config")"
+  if [[ -L $file ]]; then file=$(realpath "$file"); fi
+  new=$(mktemp "$file.XXXXXX")
+  if { if [[ -s $file ]]; then cat "$file"; else echo '{}'; fi; } | jq "$@" >"$new"; then
+    mv "$new" "$file"
+  else
+    rm -f "$new"
+    echo "error: cannot change $file" >&2
+    return 1
+  fi
+}
+# Docker reads these directories before ~/.docker/cli-plugins, where Docker Desktop puts its own links back.
+use_plugins() { change --arg d "$plugins" '.cliPluginsExtraDirs = ((.cliPluginsExtraDirs // []) - [$d] + [$d])'; }
+use_keychain() { change '.credsStore = "osxkeychain"'; }
+plugin_ok() {
+  local dir
+  while IFS= read -r dir; do
+    if [[ -n $dir ]] && independent "$dir/docker-$1"; then return 0; fi
+  done < <(setting '.cliPluginsExtraDirs[]?'; echo "$(dirname "$config")/cli-plugins")
+  return 1
+}
+
+if [[ $mode == repair ]]; then
+  for p in compose buildx; do
+    docker "$p" version >/dev/null 2>&1 && continue
+    if [[ -x $plugins/docker-$p ]]; then
+      use_plugins
+      echo "docker $p: uses the plugin from Homebrew"
+    else
+      echo "note  docker $p does not work; to install it: brew install docker-$p, then run install.sh again"
+    fi
+  done
+  if [[ $(setting .credsStore) == desktop ]] && ! command -v docker-credential-desktop >/dev/null; then
+    if command -v docker-credential-osxkeychain >/dev/null; then
+      use_keychain
+      echo "registry logins: use the macOS keychain, as Docker Desktop did"
+    else
+      echo "note  docker pull fails, Docker Desktop's login helper is gone; to repair it: $0 --fix"
+    fi
+  fi
+  exit 0
+fi
+
+if [[ $mode == fix ]]; then
+  missing=()
+  command_ok docker || missing+=(docker)
+  for p in compose buildx; do plugin_ok "$p" || [[ -x $plugins/docker-$p ]] || missing+=("docker-$p"); done
+  if [[ $(setting .credsStore) == desktop || $(setting .credsStore) == osxkeychain ]]; then
+    command_ok docker-credential-osxkeychain || missing+=(docker-credential-helper)
+  fi
+  if ((${#missing[@]})); then
+    command -v brew >/dev/null || { echo "error: Homebrew is needed to install ${missing[*]} (https://brew.sh)" >&2; exit 1; }
+    brew install "${missing[@]}"
+  fi
+  { plugin_ok compose && plugin_ok buildx; } || use_plugins
+  if [[ $(setting .credsStore) == desktop ]]; then use_keychain; fi
+fi
+
+rc=0
+report() { # <ok?> <text>
+  if (($1)); then echo "ok    $2"; else echo "needs Docker Desktop: $2"; rc=1; fi
+}
+command_ok docker && ok=1 || ok=0
+report $ok "docker command"
+for p in compose buildx; do
+  plugin_ok "$p" && ok=1 || ok=0
+  report $ok "docker $p"
+done
+case $(setting .credsStore) in
+  desktop) report 0 "registry logins" ;;
+  osxkeychain) command_ok docker-credential-osxkeychain && ok=1 || ok=0; report $ok "registry logins" ;;
+esac
+exit $rc

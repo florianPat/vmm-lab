@@ -96,7 +96,7 @@ mkdir -p "$p/licenses"
 cp "$here/files/licenses/"* "$p/licenses/"
 
 install -m 0755 "$here/files/krun-colima" "$here/files/krun-migrate" "$here/files/krun-netcheck" "$here/files/krun-debug" "$here/files/krun-files" "$here/files/krun-volumes" \
-  "$here/files/krun-configure" "$here/files/krun-unconfigure" "$here/files/krun-autostart" "$here/files/krun-ui" "$p/bin/"
+  "$here/files/krun-configure" "$here/files/krun-unconfigure" "$here/files/krun-autostart" "$here/files/krun-ui" "$here/files/krun-docker-tools" "$p/bin/"
 install -m 0755 "$here/files/krunkit" "$here/files/colima" "$p/libexec/"
 install -m 0755 "$here/files/provision.sh" "$p/guest/"
 install -m 0755 "$here/install.sh" "$here/uninstall.sh" "$out/"

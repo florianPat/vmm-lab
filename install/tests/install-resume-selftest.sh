@@ -14,11 +14,8 @@ echo one >"$b/payload/lib/libkrun.1.dylib"
 echo one >"$b/payload/libexec/krunkit-bin"
 printf '#!/bin/bash\n' | tee "$t/path/codesign" >"$b/payload/bin/krun-autostart"
 cp "$b/payload/bin/krun-autostart" "$b/payload/bin/krun-volumes"
-printf '#!/bin/bash\n[[ $1 == context && $2 == inspect || $1 == compose ]] && exit 1\nexit 0\n' >"$t/path/docker"
-export HOMEBREW_PREFIX=$t/brew DOCKER_CONFIG=$t/docker
-mkdir -p "$t/brew/lib/docker/cli-plugins"
-cp "$t/path/docker" "$t/brew/lib/docker/cli-plugins/docker-compose"
-chmod +x "$t/brew/lib/docker/cli-plugins/docker-compose"
+cp "$b/payload/bin/krun-autostart" "$b/payload/bin/krun-docker-tools"
+printf '#!/bin/bash\n[[ $1 == context && $2 == inspect ]] && exit 1\nexit 0\n' >"$t/path/docker"
 cat >"$b/payload/bin/krun-colima" <<'F'
 #!/bin/bash
 echo "$1" >>"$CALLS"
@@ -48,7 +45,4 @@ FAIL=ssh run "provisioning fails" 5 "stop start"
 rm "$HOME/.krun-lab/.unfinished-krun"
 run "finished run leaves the VM alone" 6 ""
 ((fail)) || echo "all ok"
-links=$(cd "$DOCKER_CONFIG/cli-plugins" 2>/dev/null && ls)
-[[ $links == docker-compose ]] && echo "ok    only the missing compose plugin is linked" ||
-  { echo "FAIL  plugin links: '$links'"; fail=1; }
 exit $fail

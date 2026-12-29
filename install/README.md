@@ -129,6 +129,21 @@ No agent container is needed. The VM forwards the SSH agent of the Mac to a fixe
 - Lando caches the proxy ports globally in `~/.lando/cache`: if the proxy found 80/443 taken, it picks other ports
   and keeps them. Stop the proxy on one engine (`lando poweroff`) before you start Lando on the other.
 
+### Removing Docker Desktop
+
+The VM does not need Docker Desktop, but the `docker` command on the Mac, compose, buildx and the login helper for
+registries usually come from it. While it is still installed:
+
+    ~/.krun-lab/bin/krun-docker-tools         # shows what still comes from Docker Desktop
+    ~/.krun-lab/bin/krun-docker-tools --fix   # installs that with Homebrew and adapts ~/.docker/config.json
+
+Registry logins stay valid, both login helpers use the same entries in the macOS keychain. Then work with the profile
+for a while: uninstalling Docker Desktop deletes its volumes and images. Do not use `brew uninstall --zap`, it also
+deletes `~/.docker` with docker's settings and contexts.
+
+If Docker Desktop is gone already, install the tools with
+`brew install docker docker-compose docker-buildx docker-credential-helper` and run `install.sh` again.
+
 ## Switching from Homebrew Colima
 
 `krun-migrate --from colima` takes over a Homebrew Colima profile (`--from colima:NAME` for a profile other than
