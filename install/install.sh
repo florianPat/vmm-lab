@@ -35,6 +35,7 @@ kc=$prefix/bin/krun-colima
 
 echo "== checks"
 [[ $(uname -s) == Darwin && $(sysctl -n hw.optional.arm64 2>/dev/null) == 1 ]] || die "needs macOS on Apple Silicon"
+[[ $(printf '27.3\n%s\n' "$(sw_vers -productVersion)" | sort -V | head -1) == 27.3 ]] || die "needs macOS 27.3 or newer"
 [[ $profile =~ ^[a-z0-9][a-z0-9-]*$ && $profile != default && $profile != colima ]] || die "invalid profile name: $profile"
 command -v docker >/dev/null || die "docker CLI not found (it comes with Docker Desktop, or: brew install docker)"
 free=$(df -g "$HOME" | awk 'NR == 2 { print $4 }')

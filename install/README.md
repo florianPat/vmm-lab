@@ -16,8 +16,8 @@ profiles are not changed. The installer needs no sudo on the Mac.
 
 ## Requirements
 
-- A Mac with Apple Silicon (Intel Macs are not supported).
-- The docker CLI, for example from Docker Desktop.
+- A Mac with Apple Silicon (Intel Macs are not supported) and macOS 27.3 or newer.
+- The docker CLI, for example from Docker Desktop or `brew install docker`.
 - About 15 GiB of free disk space and internet access from the VM (Ubuntu packages, Docker Hub).
 
 ## Install
