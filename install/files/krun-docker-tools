@@ -1,8 +1,9 @@
 #!/bin/bash
-# Usage: krun-docker-tools [--fix | --repair]
+# Usage: krun-docker-tools [--fix | --repair | --added | --undo]
 # Checks whether docker, compose, buildx and the registry logins keep working without Docker Desktop. Exit 1: not yet.
 # --fix     installs what is missing with Homebrew and points docker's settings to it
 # --repair  only corrects settings that are broken now and installs nothing (install.sh runs this)
+# --added   lists the Homebrew packages that --fix or the app installed; --undo removes them and the changed settings
 set -euo pipefail
 
 mode=check
@@ -10,10 +11,14 @@ case ${1:-} in
   '') ;;
   --fix) mode=fix ;;
   --repair) mode=repair ;;
-  -h | --help) sed -n '2,5s/^# \{0,1\}//p' "$0"; exit 0 ;;
-  *) echo "usage: krun-docker-tools [--fix | --repair]" >&2; exit 2 ;;
+  --added) mode=added ;;
+  --undo) mode=undo ;;
+  -h | --help) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 0 ;;
+  *) echo "usage: krun-docker-tools [--fix | --repair | --added | --undo]" >&2; exit 2 ;;
 esac
 config=${DOCKER_CONFIG:-$HOME/.docker}/config.json
+# Lines "package NAME" and "setting NAME"; the app writes packages too.
+added=$(cd "$(dirname "$0")/.." && pwd)/added-tools
 plugins=${HOMEBREW_PREFIX:-/opt/homebrew}/lib/docker/cli-plugins
 
 independent() { [[ -x $1 && $(realpath "$1") != */Docker.app/* ]]; }
@@ -24,6 +29,8 @@ command_ok() {
   done <<<"$PATH:"
   return 1
 }
+note() { grep -qxF "$1 $2" "$added" 2>/dev/null || echo "$1 $2" >>"$added"; }
+packages() { sed -n 's/^package //p' "$added" 2>/dev/null || true; }
 setting() { if [[ -s $config ]]; then jq -r "$1" "$config"; fi; }
 change() { # <jq arguments>
   local file=$config new
@@ -39,8 +46,8 @@ change() { # <jq arguments>
   fi
 }
 # Docker reads these directories before ~/.docker/cli-plugins, where Docker Desktop puts its own links back.
-use_plugins() { change --arg d "$plugins" '.cliPluginsExtraDirs = ((.cliPluginsExtraDirs // []) - [$d] + [$d])'; }
-use_keychain() { change '.credsStore = "osxkeychain"'; }
+use_plugins() { note setting plugins; change --arg d "$plugins" '.cliPluginsExtraDirs = ((.cliPluginsExtraDirs // []) - [$d] + [$d])'; }
+use_keychain() { note setting keychain; change '.credsStore = "osxkeychain"'; }
 plugin_ok() {
   local dir
   while IFS= read -r dir; do
@@ -48,6 +55,23 @@ plugin_ok() {
   done < <(setting '.cliPluginsExtraDirs[]?'; echo "$(dirname "$config")/cli-plugins")
   return 1
 }
+
+if [[ $mode == added ]]; then packages; exit 0; fi
+
+if [[ $mode == undo ]]; then
+  for p in $(packages); do
+    brew list --formula "$p" >/dev/null 2>&1 || continue
+    HOMEBREW_NO_AUTOREMOVE=1 brew uninstall --formula "$p" || echo "note  kept $p, see above"
+  done
+  if grep -qx 'setting plugins' "$added" 2>/dev/null && [[ ! -d $plugins || -z $(ls "$plugins") ]]; then
+    change --arg d "$plugins" '.cliPluginsExtraDirs -= [$d] | if .cliPluginsExtraDirs == [] then del(.cliPluginsExtraDirs) else . end'
+  fi
+  if grep -qx 'setting keychain' "$added" 2>/dev/null && ! command -v docker-credential-osxkeychain >/dev/null; then
+    if command -v docker-credential-desktop >/dev/null; then change '.credsStore = "desktop"'; else change 'del(.credsStore)'; fi
+  fi
+  rm -f "$added"
+  exit 0
+fi
 
 if [[ $mode == repair ]]; then
   for p in compose buildx; do
@@ -79,7 +103,11 @@ if [[ $mode == fix ]]; then
   fi
   if ((${#missing[@]})); then
     command -v brew >/dev/null || { echo "error: Homebrew is needed to install ${missing[*]} (https://brew.sh)" >&2; exit 1; }
-    brew install "${missing[@]}"
+    for p in "${missing[@]}"; do
+      brew list --formula "$p" >/dev/null 2>&1 && continue
+      brew install "$p"
+      note package "$p"
+    done
   fi
   { plugin_ok compose && plugin_ok buildx; } || use_plugins
   if [[ $(setting .credsStore) == desktop ]]; then use_keychain; fi

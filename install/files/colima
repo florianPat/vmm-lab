@@ -2,6 +2,8 @@
 # Found first in PATH by krun-colima and ColimaUI, which both set COLIMA_HOME: adds the SSH agent of the Mac.
 set -euo pipefail
 bin=$(cd "$(dirname "$0")" && pwd)/colima-bin
+# Downloads go with the prefix when it is uninstalled.
+export COLIMA_CACHE_HOME=${COLIMA_CACHE_HOME:-${bin%/libexec/*}/cache}
 
 # An agent set as IdentityAgent in the SSH config (1Password, Secretive) is not in SSH_AUTH_SOCK. ssh forwards an agent
 # only if it answers when the VM starts, which at login may be before that app runs. So the VM starts with the standard

@@ -198,7 +198,9 @@ Data created on krun is not in the other engine. To take it back, run both engin
     ~/.krun-lab/bin/krun-migrate --from colima-krun --to desktop --images
 
 Volumes that Docker Desktop still has from before are skipped, so they keep their old contents. Name the ones to
-replace, for example `krun-migrate --from colima-krun --to desktop --force myapp_database`.
+replace, for example `krun-migrate --from colima-krun --to desktop --force myapp_database`. Stopped containers there keep
+using the replaced volume; volumes of running ones are skipped. In ColimaUI: Settings, Updates, "Copy data to another
+Docker".
 
 ## Debug shell
 
@@ -301,8 +303,13 @@ This deletes the profile's VM with all its containers, images and volumes, and i
 is removed when no other profile is left in it. Before it asks, it lists the volumes, containers and images that will be
 gone; `--dry-run` only lists them. To keep data, copy it back first, see Going back. Add `--yes` to skip the question.
 
-The docker command, compose and buildx from Homebrew stay, other engines use them too. If nothing needs them:
-`brew uninstall docker-compose docker-buildx docker-credential-helper docker`.
+With the last profile, everything the setup installed goes: `~/.krun-lab` with its downloads, the LaunchAgent, the docker
+context, and the Homebrew packages that `krun-docker-tools --fix` or ColimaUI installed, with their entries in
+`~/.docker/config.json`. Packages you had before are not touched. `--keep-tools` keeps the packages, for example when you
+use docker with another engine.
+
+What stays on purpose: ColimaUI itself (move it to the Trash, or `brew uninstall --cask --zap colima-ui-krun`), Ollama and
+its models, and `~/.docker` with your registry logins.
 
 ## Troubleshooting
 

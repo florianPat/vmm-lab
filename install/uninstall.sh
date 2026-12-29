@@ -1,11 +1,12 @@
 #!/bin/bash
-# Usage: uninstall.sh [--profile NAME] [--yes | --dry-run]
+# Usage: uninstall.sh [--profile NAME] [--yes | --dry-run] [--keep-tools]
 # Deletes the Colima profile (default: krun) of the krun lab stack with its docker context, and ~/.krun-lab once no
-# other profile is left in it. Never touches Homebrew, Docker Desktop or profiles of other Colima installations.
+# other profile is left in it. Then the docker tools go too that the setup installed with Homebrew, unless --keep-tools.
+# Never touches other Homebrew packages, Docker Desktop or other Colima installations.
 # --dry-run only lists what would be deleted.
 set -euo pipefail
 prefix=$HOME/.krun-lab
-profile=krun yes=false dry=false
+profile=krun yes=false dry=false tools=true
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -14,7 +15,8 @@ while (($#)); do
     --profile) profile=${2:?--profile needs a name}; shift 2 ;;
     --yes | -y) yes=true; shift ;;
     --dry-run) dry=true; shift ;;
-    -h | --help) sed -n '2,5s/^# \{0,1\}//p' "$0"; exit 0 ;;
+    --keep-tools) tools=false; shift ;;
+    -h | --help) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 0 ;;
     *) die "unknown option $1 (see --help)" ;;
   esac
 done
@@ -23,6 +25,8 @@ kc=$prefix/bin/krun-colima
 ctx=colima-$profile
 sock=$prefix/home/$profile/docker.sock
 [[ -x $kc ]] || die "nothing installed in $prefix"
+others=$(find "$prefix/home" -mindepth 1 -maxdepth 1 -type d ! -name '_*' ! -name "$profile" -exec basename {} \; 2>/dev/null || true)
+[[ -z $others && -x $prefix/bin/krun-docker-tools ]] || tools=false
 
 list() { # <title>, names on stdin
   local names
@@ -44,6 +48,7 @@ MSG
   else
     echo "The VM is not running, so its volumes cannot be listed. To see them: $kc start -p $profile"
   fi
+  if $tools; then "$prefix/bin/krun-docker-tools" --added | list "Homebrew packages"; fi
 fi
 $dry && exit 0
 if ! $yes; then
@@ -70,10 +75,10 @@ rm -rf "$prefix/files/$profile" "$prefix/files/.$profile.secret"
 # Colima removes the context on stop and delete; this catches a context left behind by a crash.
 if ours; then docker context rm -f "$ctx" >/dev/null; fi
 
-others=$(find "$prefix/home" -mindepth 1 -maxdepth 1 -type d ! -name '_*' ! -name "$profile" -exec basename {} \; 2>/dev/null || true)
 if [[ -n $others ]]; then
   echo "kept $prefix, it still has the profiles: $others"
 else
+  if $tools; then "$prefix/bin/krun-docker-tools" --undo || echo "note  the docker tools could not be removed completely"; fi
   rm -rf "$prefix"
   echo "removed $prefix"
 fi

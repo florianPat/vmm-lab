@@ -242,6 +242,11 @@ if ((dry == 0)) && (($#)); then
   src image inspect "$helper" >/dev/null 2>&1 || src pull -q "$helper" >/dev/null
 fi
 
+# Containers that still refer to a volume, also stopped ones, make docker refuse to delete it. Emptying it keeps them.
+clear_target() {
+  dst volume rm "$1" >/dev/null 2>&1 ||
+    dst run --rm --name krun-migrate-to -v "$1":/to "$helper" find /to -mindepth 1 -delete
+}
 count() { "$1" run --rm -v "$2":/v:ro "$helper" sh -c 'find /v | wc -l'; }
 
 # A copy that was killed leaves an incomplete volume, which the next run would skip as "already exists".
@@ -252,8 +257,8 @@ if [[ -n $unfinished ]]; then
     # The copying containers survive a killed script and still use the volume.
     src rm -f krun-migrate-from >/dev/null 2>&1 || true
     dst rm -f krun-migrate-to >/dev/null 2>&1 || true
-    ! dst volume inspect "$v" >/dev/null 2>&1 || dst volume rm "$v" >/dev/null ||
-      die "the last run stopped while copying $v; remove the containers that use it on $to first"
+    ! dst volume inspect "$v" >/dev/null 2>&1 || clear_target "$v" ||
+      die "the last run stopped while copying $v, and the incomplete copy on $to cannot be emptied"
     rm -f "$partial"
   fi
 fi
@@ -274,7 +279,14 @@ for v in "$@"; do
   fi
   if [[ $v != "$unfinished" ]] && dst volume inspect "$v" >/dev/null 2>&1; then
     if ((force == 0)); then echo "skip $v: already exists on $to (use --force to replace)"; continue; fi
-    ((dry)) || dst volume rm "$v" >/dev/null
+    users=$(dst ps --filter "volume=$v" --format '{{.Names}}' | paste -sd ' ' - || true)
+    if [[ -n $users ]]; then
+      echo "skip $v: in use on $to by running containers: $users"
+      failed=1; continue
+    fi
+    if ((dry)); then echo "would copy $v and replace the one on $to"; continue; fi
+    echo "$v" >"$partial"
+    clear_target "$v"
   fi
   if ((dry)); then echo "would copy $v"; continue; fi
 
@@ -291,7 +303,7 @@ for v in "$@"; do
     echo "  ok"
   else
     echo "  FAILED, removing the incomplete copy on $to" >&2
-    dst volume rm "$v" >/dev/null || true
+    clear_target "$v" || true
     failed=1
   fi
   rm -f "$partial"
