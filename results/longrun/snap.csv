@@ -12,3 +12,5 @@ time,profile,krunkit_pid,rss_mib,footprint_mib,open_fds,datadisk_mib,disk_mib,gu
 2026-12-23T15:02:13,krun,,,,,,,,,,,1,AC
 2026-12-27T04:32:47,krun,,,,,,,,,,,0,battery
 2026-12-27T10:32:47,krun,,,,,,,,,,,0,battery
+2026-12-29T01:18:57,krun,,,,,,,,,,,2,AC
+2026-12-29T07:18:57,krun,,,,,,,,,,,1,AC
