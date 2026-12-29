@@ -74,6 +74,19 @@ xattr -dr com.apple.quarantine "$prefix/bin" "$prefix/libexec" "$prefix/lib" "$p
 codesign --verify "$prefix/lib/libkrun.1.dylib" || die "libkrun signature broken"
 codesign --verify "$prefix/libexec/krunkit-bin" || die "krunkit signature broken"
 if $changed; then echo "VM files updated"; else echo "VM files unchanged"; fi
+# Docker does not look into Homebrew's plugin directory, so `brew install docker-compose` alone gives no `docker compose`.
+for p in compose buildx; do
+  docker "$p" version >/dev/null 2>&1 && continue
+  plugin=${HOMEBREW_PREFIX:-/opt/homebrew}/lib/docker/cli-plugins/docker-$p
+  link=${DOCKER_CONFIG:-$HOME/.docker}/cli-plugins/docker-$p
+  if [[ -x $plugin && ! -e $link && ! -L $link ]]; then
+    mkdir -p "$(dirname "$link")"
+    ln -s "$plugin" "$link"
+    echo "linked docker $p from Homebrew"
+  else
+    echo "note  docker $p does not work; if it is missing: brew install docker-$p, then run install.sh again"
+  fi
+done
 cd "$prefix"
 
 # Colima saves start options in the profile (--activate=false too), so a profile that exists gets only the

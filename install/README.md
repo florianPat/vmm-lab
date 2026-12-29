@@ -17,7 +17,8 @@ profiles are not changed. The installer needs no sudo on the Mac.
 ## Requirements
 
 - A Mac with Apple Silicon (Intel Macs are not supported) and macOS 27.3 or newer.
-- The docker CLI, for example from Docker Desktop or `brew install docker`.
+- The docker CLI, for example from Docker Desktop or `brew install docker docker-compose docker-buildx`. The installer
+  links the two Homebrew plugins into `~/.docker/cli-plugins` when docker does not find them.
 - About 15 GiB of free disk space and internet access from the VM (Ubuntu packages, Docker Hub).
 
 ## Install
