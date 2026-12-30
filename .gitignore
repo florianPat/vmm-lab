@@ -37,3 +37,4 @@
 # Built website
 /site/_site/
 node_modules/
+results/longrun/watch.csv

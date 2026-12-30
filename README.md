@@ -127,6 +127,9 @@ The lab started on 12 December 2026 as a comparison of Colima, Lima and krunkit 
 - `bench/run-all.sh <label>` restart with the given `KRUN_*` knobs, then micro, bench-fs, lando-bench and
   `bench/pause-bench.sh` (requests after a 3 s pause). `bench/lat.sh <label>` per-op latency,
   `bench/findtest.sh` cold/warm find in the guest, `bench/correctness.sh` guest/host coherence checks.
+- `bench/longrun-watch.py` checks the running daily VM (a LaunchAgent starts it every 5 minutes): memory, open files,
+  kernel messages, clock, file exchange in both directions, and checksums of mounted project files on both sides.
+  `--report` sums up `results/longrun/watch.csv`.
 - `bench/stage-lib.sh` copies the current libkrun release build to `lib/`.
 - `bench/guest-kernel.sh <uname -r>` default guest kernel from the next boot on.
 - `bench/visibility.sh <ctx> <label>` how long host changes take to show in a container (`SETTLE=15` with
