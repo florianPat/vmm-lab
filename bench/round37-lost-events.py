@@ -24,7 +24,7 @@ def walk(t):
 exec(WALK)
 subprocess.run(['cc', '-O2', os.path.dirname(os.path.abspath(__file__)) + '/round37-fsevents.c', '-framework', 'CoreServices', '-o', COUNTER], check=True)
 def guest(code, *a, **k):
-    return subprocess.Popen(['docker', '--context', 'colima-ktest', 'run', '--rm', '-i', '--privileged', '--pid=host', 'r30php',
+    return subprocess.Popen(['docker', '--context', 'colima-ktest', 'run', '--rm', '-i', '--privileged', '--pid=host', 'alpine:3',
         'nsenter', '-t', '1', '-m', '-u', '-n', '-i', 'python3', '-c', code, *a], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True, **k)
 def storm(stop):
     n = 0
@@ -67,6 +67,6 @@ for fast in sys.argv[2:] or ['223']:
         drops = w.communicate()[0].strip().splitlines()[-1].split('scan ')[1].split()[0]
         print(f'fast={fast} round {r}: {len(h)} entries, dropped events {drops}, different {len(diff)}', [(k, g.get(k), h.get(k)) for k in diff[:2]] if diff else '', flush=True)
     [p.kill() for p in readers]; held.kill()
-    subprocess.run('docker --context colima-ktest ps -q --filter ancestor=r30php | xargs docker --context colima-ktest rm -f', shell=True, capture_output=True)
+    subprocess.run('docker --context colima-ktest ps -q --filter ancestor=alpine:3 | xargs docker --context colima-ktest rm -f', shell=True, capture_output=True)
     print(f'fast={fast}: {"OK" if not bad else "FAIL"}')
 shutil.rmtree(W, ignore_errors=True)

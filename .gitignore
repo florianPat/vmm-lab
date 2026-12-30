@@ -38,3 +38,6 @@
 /site/_site/
 node_modules/
 results/longrun/watch.csv
+# Local state of Claude Code; the skills are shared.
+/.claude/*
+!/.claude/skills/
