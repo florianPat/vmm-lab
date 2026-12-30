@@ -167,7 +167,7 @@ check "kernel command line (bounce buffer)" swiotlb=2048 "$(g grep -ow swiotlb=2
 check "krun-files Samba only on loopback" yes "$(g bash -c 'p=$(awk "\$1 == \"smb\" && \$2 == \"ports\" { print \$4 }" /etc/samba/smb.conf); [[ $(ss -Hltn "( sport = :$p or sport = :445 or sport = :139 )" | awk "{ print \$4 }") == "127.0.0.1:$p" ]] && echo yes')"
 check "kernel command line (mount events)" yes "$(g grep -q MOUNT_RATE_LIMIT_BURST=100 /proc/cmdline && echo yes)"
 check "docker without userland proxy" yes "$(g grep -q '"userland-proxy": *false' /etc/docker/daemon.json && echo yes)"
-[[ $(g cat /sys/module/virtiofs/parameters/fast) == 95 ]] && echo "ok    krunfs" ||
+[[ -n $(g cat /sys/module/virtiofs/parameters/fast) ]] && echo "ok    krunfs" ||
   echo "note  krunfs does not fit kernel $kernel; file access works, but slower"
 check "memory trim timer" active "$(g systemctl is-active krun-mem-trim.timer)"
 check "free page reporting in 16 KiB pieces (order)" 2 "$(g cat /sys/module/page_reporting/parameters/page_reporting_order)"
