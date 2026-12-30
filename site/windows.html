@@ -22,11 +22,11 @@
 <main id="content">
 <div class="wrap doc">
 <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul>
-<li><a href="#setup">Set it up</a></li><li><a href="#ide">Which IDE, which way</a></li><li><a href="#files">Where files belong</a></li><li><a href="#vscode">VS Code</a></li><li><a href="#jetbrains">JetBrains IDEs</a></li><li><a href="#docker">Docker in WSL</a></li><li><a href="#leave">Leave these alone</a></li><li><a href="#company">Company laptops</a></li></ul></nav>
+<li><a href="#setup">Set it up</a></li><li><a href="#ide">Which IDE, which way</a></li><li><a href="#files">Where files belong</a></li><li><a href="#vscode">VS Code</a></li><li><a href="#jetbrains">JetBrains IDEs</a></li><li><a href="#docker">Docker in WSL</a></li><li><a href="#company">Company laptops</a></li><li><a href="#vpn">VPN and mirrored networking</a></li></ul></nav>
 <div>
 <h1>Docker on Windows</h1>
 <p class="lead">Our stack is for the Mac only. These tips help if you or your colleagues work on Windows with WSL, the Linux that runs inside Windows.</p>
-<div class="note"><p>These tips come from research in documentation and bug reports on 29 December 2026. We have not tested them on Windows.</p></div>
+<div class="note"><p>Most of these tips come from research in documentation and bug reports on 29 December 2026, and we have not tested them on Windows. The part on <a href="#vpn">VPN and mirrored networking</a> comes from a setup made for company laptops with Docker CE, Lando and Cisco Secure Client.</p></div>
 
 <h2 id="setup">Set it up</h2>
 <p>You do not need Docker Desktop. Docker’s free engine runs inside WSL.</p>
@@ -73,19 +73,8 @@
 <h2 id="docker">Docker in WSL</h2>
 <ul>
 <li>Docker Engine (Docker CE) can run directly in a WSL distribution such as Ubuntu with systemd. Do not run it together with Docker Desktop in the same distribution.</li>
-<li>Containers may stop when no terminal is open, because systemd services <a href="https://learn.microsoft.com/en-us/windows/wsl/systemd">do not keep WSL alive</a>. The setting <code>instanceIdleTimeout=-1</code> is the documented way around it; check <code>vmIdleTimeout</code> as well.</li>
-<li><code>lando setup</code> <a href="https://docs.lando.dev/install/wsl.html">installs Docker Desktop</a> in WSL. Try Lando with Docker CE on a test project first; we do not know if it works without changes.</li>
-<li>Never open the Docker API over TCP without TLS. Docker warns that others could get <a href="https://docs.docker.com/engine/daemon/remote-access/">root access</a>.</li>
 <li>Keep WSL current with <code>wsl --update</code>.</li>
 <li>Make a backup before larger changes: <code>wsl --export &lt;distribution&gt; &lt;file&gt;</code>.</li>
-</ul>
-
-<h2 id="leave">Leave these settings alone</h2>
-<ul>
-<li><code>sparseVhd</code> is experimental, with open reports of <a href="https://github.com/microsoft/WSL/issues/42581">write errors</a> and <a href="https://github.com/microsoft/WSL/issues/41837">a damaged disk</a>.</li>
-<li><code>virtiofs</code> is experimental and only speeds up Windows drives in Linux, not the access from Windows to your Linux files. There are <a href="https://github.com/microsoft/WSL/issues/41991">open permission errors</a> with Docker mounts.</li>
-<li><code>networkingMode=mirrored</code> is worth a try for VPN or network trouble, but not as a default.</li>
-<li><code>memory</code> is half of your RAM by default. Lower it only if Windows runs short.</li>
 </ul>
 
 <h2 id="company">Company laptops</h2>
@@ -95,11 +84,50 @@
 <tr><th scope="row">WSL is blocked</th><td>Only IT can allow it, through <a href="https://learn.microsoft.com/en-us/windows/wsl/intune">a policy</a>. Ask before you plan a rollout.</td></tr>
 <tr><th scope="row">No admin rights</th><td>The first setup needs them <a href="https://learn.microsoft.com/en-us/windows/wsl/install">once, plus a restart</a>.</td></tr>
 <tr><th scope="row">Microsoft Store is blocked</th><td><code>wsl --install --web-download</code> and <code>wsl --update --web-download</code></td></tr>
-<tr><th scope="row">VPN trouble</th><td>Check in this order: DNS (leave <code>dnsTunneling</code> on), then <code>mirrored</code>, then the MTU of <code>eth0</code>. Some VPNs <a href="https://learn.microsoft.com/en-us/windows/wsl/troubleshooting">do not work with mirrored mode</a>.</td></tr>
+<tr><th scope="row">VPN trouble</th><td>Check in this order: DNS (leave <code>dnsTunneling</code> on), then <a href="#vpn">mirrored networking</a>, then the MTU of <code>eth0</code>. Some VPNs <a href="https://learn.microsoft.com/en-us/windows/wsl/troubleshooting">do not work with mirrored mode</a>.</td></tr>
 <tr><th scope="row">Certificate errors</th><td>Add the company CA in WSL with <code>update-ca-certificates</code>, restart Docker, and add it to each image. Node needs <code>NODE_EXTRA_CA_CERTS</code>. Never switch off TLS checks. <a href="https://docs.ddev.com/en/stable/users/usage/networking/">DDEV describes the details</a>.</td></tr>
 <tr><th scope="row">Proxy</th><td>WSL’s <code>autoProxy</code> does not understand PAC files. Set the proxy separately for the Docker service and the client.</td></tr>
 <tr><th scope="row">Licence</th><td>Docker Desktop is free only for companies with fewer than 250 employees and less than 10 million US dollars in revenue. Docker Engine <a href="https://docs.docker.com/subscription/desktop-license/">stays free</a>.</td></tr>
 </tbody></table></div>
+
+<h2 id="vpn">VPN and mirrored networking</h2>
+<p>In mirrored mode, WSL uses the network of Windows, including the VPN. It needs Windows 11 22H2 or newer. Put this into <code>%USERPROFILE%\.wslconfig</code>, keep what is already there, and run <code>wsl --shutdown</code>:</p>
+<pre tabindex="0"><code>[wsl2]
+networkingMode=mirrored
+dnsTunneling=true
+firewall=true
+
+[experimental]
+hostAddressLoopback=true</code></pre>
+<p>Then <code>wslinfo --networking-mode</code> in WSL must print <code>mirrored</code>.</p>
+<p>The commands below that change Windows need an administrator. Ask your IT first if it manages these settings.</p>
+
+<h3>Mirrored mode does not start</h3>
+<p>Some companies switch off IPv6 in Windows, and mirrored mode does not work without it. Look at the value in PowerShell:</p>
+<pre tabindex="0"><code>Get-ItemPropertyValue -Name DisabledComponents `
+  -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters'</code></pre>
+<p><code>255</code> means that IPv6 is off. Set it to <code>0</code> and restart Windows. If the value does not exist, IPv6 is not the cause. A company policy can set it back later.</p>
+
+<h3>No network in WSL while Cisco Secure Client is connected</h3>
+<p>Give the VPN adapter a high metric. Cisco resets it, so repeat this after every connection or let a scheduled task do it:</p>
+<pre tabindex="0"><code>Get-NetIPInterface -AddressFamily IPv4 |
+  Where-Object InterfaceAlias -Match 'Cisco' |
+  Set-NetIPInterface -InterfaceMetric 6000</code></pre>
+
+<h3>Port 80 is taken</h3>
+<p>The Windows service BranchCache can hold port 80, so a proxy in Docker cannot use it. See whether something listens there and whether the service runs:</p>
+<pre tabindex="0"><code>Get-NetTCPConnection -LocalPort 80 -State Listen
+Get-Service PeerDistSvc</code></pre>
+<p>If BranchCache is the cause and your company does not need it, stop and disable it.</p>
+
+<h3>Containers do not reach a program on Windows</h3>
+<p>This affects Xdebug when the IDE listens on Windows. With Docker CE in mirrored mode, <code>host-gateway</code> has to point to the current address of Windows. Set <code>host-gateway-ip</code> in <code>/etc/docker/daemon.json</code>, restart Docker and create the containers again. The address changes with the network and the VPN, so check it first when debugging suddenly stops.</p>
+
+<h3>Local sites do not open in the browser</h3>
+<p>If the browser uses the company proxy, exclude <code>localhost</code>, <code>127.0.0.1</code>, <code>::1</code> and your local domains, for example <code>*.lndo.site</code>.</p>
+
+<h3>One SSH agent for Windows and WSL</h3>
+<p><a href="https://github.com/jstarks/npiperelay">npiperelay</a> and <code>socat</code> connect WSL to the SSH agent of Windows, so you unlock each key once. For a jump host with a second factor, <code>ControlMaster auto</code> and <code>ControlPersist yes</code> in <code>~/.ssh/config</code> keep one login open for all later connections.</p>
 </div></div>
 </main>
 <footer class="wrap">

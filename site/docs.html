@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guide: free Docker setup for the Mac – Packlama</title>
-<meta name="description" content="Install the stack, use it with Compose and Lando, move from Docker Desktop, and fix common problems.">
+<meta name="description" content="Install the stack, use it with Compose, move from Docker Desktop, and fix common problems.">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -22,7 +22,7 @@
 <main id="content">
 <div class="wrap doc">
 <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul>
-<li><a href="#install">Install</a></li><li><a href="#terminal">Install without the app</a></li><li><a href="#compose">Daily use, Compose</a></li><li><a href="#lando">Lando</a></li><li><a href="#move">Move from Docker Desktop</a></li><li><a href="#colima">Move from Colima</a></li><li><a href="#ssh">SSH agent</a></li><li><a href="#volumes">Volumes and disks</a></li><li><a href="#update">Update</a></li><li><a href="#uninstall">Go back, uninstall</a></li><li><a href="#trouble">Troubleshooting</a></li></ul></nav>
+<li><a href="#install">Install</a></li><li><a href="#terminal">Install without the app</a></li><li><a href="#compose">Daily use, Compose</a></li><li><a href="#move">Move from Docker Desktop</a></li><li><a href="#colima">Move from Colima</a></li><li><a href="#ssh">SSH agent</a></li><li><a href="#volumes">Volumes and disks</a></li><li><a href="#update">Update</a></li><li><a href="#uninstall">Go back, uninstall</a></li><li><a href="#trouble">Troubleshooting</a></li></ul></nav>
 <div>
 <h1>Guide</h1>
 <p class="lead">From the first install to the way back out. You can do most of it in the app or in the terminal of your Mac.</p>
@@ -64,23 +64,15 @@ docker compose up -d</code></pre>
 ~/.krun-lab/bin/krun-colima start -p krun --cpu 6 --memory 12</code></pre>
 <p>Use <code>krun-colima</code> for this and not Homebrew’s <code>colima</code>, which does not know this VM.</p>
 
-<h2 id="lando">Lando</h2>
-<p>Released Lando versions ignore <code>DOCKER_HOST</code>. Set the engine for Lando itself:</p>
-<pre tabindex="0"><code>docker context use colima-krun
-export LANDO_ENGINE_CONFIG="{\"socketPath\":\"$HOME/.krun-lab/home/krun/docker.sock\",\"host\":\"127.0.0.1\",\"port\":2376}"
-lando start</code></pre>
-<p>Run <code>lando poweroff</code> on the old engine first. Both Lando proxies want ports 80 and 443, and Lando remembers other ports once it had to use them.</p>
-
 <h2 id="move">Move from Docker Desktop</h2>
 <p>The app copies your data during the setup, or later in Settings, Updates.</p>
-<p>To do it in the terminal, start both Docker Desktop and the new VM, then:</p>
-<pre tabindex="0"><code>lando poweroff                              # if you use Lando
-~/.krun-lab/bin/krun-migrate --dry-run      # shows what would be copied
+<p>To do it in the terminal, start both Docker Desktop and the new VM. Stop all containers in Docker Desktop, then:</p>
+<pre tabindex="0"><code>~/.krun-lab/bin/krun-migrate --dry-run      # shows what would be copied
 ~/.krun-lab/bin/krun-migrate                # copies all named volumes
 ~/.krun-lab/bin/krun-migrate --images       # optional: images too</code></pre>
 <ul>
 <li>It only reads from Docker Desktop. Names and labels stay the same, so projects find their data.</li>
-<li>It skips volumes that running containers use, so stop your databases first.</li>
+<li>It skips volumes that running containers use.</li>
 <li>It skips volumes that already exist in the new VM, and compares the number of files after each copy.</li>
 <li>It stops before copying if too little disk space would be left.</li>
 </ul>
@@ -137,8 +129,6 @@ open ~/.krun-lab/files/krun
 <p>The path is not shared with the VM. Move the project into your home directory.</p>
 <h3>A file watcher misses changes</h3>
 <p>This can happen when thousands of files change at once. Let the watcher poll, for example with <code>CHOKIDAR_USEPOLLING=1</code>.</p>
-<h3>File access became slow after an upgrade in the VM</h3>
-<p>A new kernel was installed and our module does not fit it. Run <code>./install.sh</code> again; it starts the tested kernel.</p>
 <h3>Internal host names do not resolve over VPN</h3>
 <p>Compare what the Mac, the VM and a container see. All three should show the same addresses.</p>
 <pre tabindex="0"><code>~/.krun-lab/bin/krun-netcheck &lt;internal host&gt;</code></pre>

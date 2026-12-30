@@ -25,7 +25,7 @@
     <h1>Docker on your Mac, free and in the open</h1>
     <p class="lead">Packlama is a small Linux VM tuned for project files, with a desktop app that sets it up. It runs next to the Docker setup you already have.</p>
     <div class="actions"><a class="button" href="#install">Install it</a><a href="docs.html">Read the guide</a></div>
-    <p class="soft">Experimental. For Apple Silicon and macOS 27.3 or newer.</p>
+    <p class="soft">For Apple Silicon and macOS 27.3 or newer.</p>
   </div>
   <svg class="llama" viewBox="-128 30 840 922" role="img" aria-label="A llama carrying three green containers spits out a rainbow.">
 <path class="body" d="M212 52C216 92 212 130 195 152C176 176 112 186 62 208C38 220 36 238 50 246L112 258L72 300L152 296C156 400 75 440 75 570C75 690 170 720 182 800C188 840 186 890 186 930H238V762C300 782 390 782 460 758C510 770 528 850 528 942H584V720C595 690 620 672 624 634L596 586L690 650C680 610 660 510 590 510H545L290 545C225 520 235 470 245 400C262 300 278 230 270 160C262 110 240 75 212 52Z"/>
@@ -181,11 +181,8 @@
 <section class="wrap section split" id="limits">
   <h2>What does not work well yet</h2>
   <ul style="margin-top:0">
-    <li>This is an experiment. Don’t use it for work you cannot afford to lose.</li>
     <li>File watchers can miss changes when thousands of files change at once, for example during a large <code>git checkout</code>. Polling avoids that.</li>
     <li>Containers see your home directory, <code>/tmp</code>, <code>/var/folders</code> and APFS volumes on the internal disk. Any other path shows up as an empty folder, without an error.</li>
-    <li>USB sticks and other removable disks are not supported.</li>
-    <li>Released versions of Lando need one extra setting. The <a href="docs.html#lando">guide</a> has it.</li>
     <li>Docker runs containers without AppArmor in this VM.</li>
     <li>The Linux kernel in the VM does not update itself. New versions come with a new release.</li>
   </ul>

@@ -4,7 +4,7 @@ Packlama is a small Linux VM tuned for project files, plus the app [ColimaUI](ht
 sets it up. This repository holds the VM package (Colima, Lima, krunkit and a patched libkrun), every measurement and the
 website in `site/`.
 
-Experimental. Apple Silicon and macOS 27.3 or newer.
+Apple Silicon and macOS 27.3 or newer.
 
 ## How fast is it?
 
