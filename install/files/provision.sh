@@ -8,35 +8,38 @@ export DEBIAN_FRONTEND=noninteractive
 
 installed() { [[ $(dpkg-query -W -f '${Status}' "$1" 2>/dev/null) == *' ok installed' ]]; }
 
-# Before the kernel: its package builds every module DKMS knows, which with the sources of an older bundle needs a
-# download from Launchpad, and fails the installation when that is down.
-dst=/usr/src/virtiofs-poll-1
-if ! diff -rq "$src/virtiofs-poll" "$dst" >/dev/null 2>&1; then
-  dkms remove virtiofs-poll/1 --all >/dev/null 2>&1 || true
-  rm -rf "$dst"
-  cp -r "$src/virtiofs-poll" "$dst"
-fi
-
-missing=()
-for p in dkms "linux-image-$kernel" "linux-modules-$kernel" "linux-headers-$kernel"; do
-  installed "$p" || missing+=("$p")
-done
-if ((${#missing[@]})); then
-  apt-get update -q
-  if apt-cache show "linux-image-$kernel" >/dev/null 2>&1; then
-    apt-get install -y -q "${missing[@]}"
-  else
-    # shortcut: assumes noble's HWE meta still points to a 7.0 kernel; prepare-source.sh fails on anything else.
-    echo "linux-image-$kernel is not in the archive any more, installing the current HWE kernel instead" >&2
-    apt-get install -y -q dkms linux-generic-hwe-24.04
-    kernel=$(find /boot -name 'vmlinuz-7.0.*-generic' | sed 's|.*/vmlinuz-||' | sort -V | tail -1)
+prebuilt=$src/modules/$kernel/virtiofs.ko.zst
+installed "linux-image-$kernel" || apt-get update -q
+if installed "linux-image-$kernel" || apt-cache show "linux-image-$kernel" >/dev/null 2>&1; then
+  if [[ -d /usr/src/virtiofs-poll-1 ]]; then # bundles up to 1.1.2 built the module here
+    dkms remove virtiofs-poll/1 --all >/dev/null 2>&1 || true
+    rm -rf /usr/src/virtiofs-poll-1
+  fi
+  installed "linux-image-$kernel" && installed "linux-modules-$kernel" ||
+    apt-get install -y -q "linux-image-$kernel" "linux-modules-$kernel"
+  module=/lib/modules/$kernel/updates/virtiofs.ko.zst
+  if ! cmp -s "$prebuilt" "$module"; then
+    install -D -m 0644 "$prebuilt" "$module"
+    depmod "$kernel"
+  fi
+else
+  # shortcut: assumes noble's HWE meta still points to a 7.0 kernel; prepare-source.sh fails on anything else.
+  echo "linux-image-$kernel is not in the archive any more, building the module for the current HWE kernel" >&2
+  prebuilt=
+  # Before the kernel, because its package builds every module DKMS knows.
+  dst=/usr/src/virtiofs-poll-1
+  if ! diff -rq "$src/virtiofs-poll" "$dst" >/dev/null 2>&1; then
+    dkms remove virtiofs-poll/1 --all >/dev/null 2>&1 || true
+    rm -rf "$dst"
+    cp -r "$src/virtiofs-poll" "$dst"
+  fi
+  apt-get install -y -q dkms linux-generic-hwe-24.04
+  kernel=$(find /boot -name 'vmlinuz-7.0.*-generic' | sed 's|.*/vmlinuz-||' | sort -V | tail -1)
+  if [[ $(dkms status -m virtiofs-poll -v 1 -k "$kernel") != *installed* ]]; then
+    dkms install virtiofs-poll/1 -k "$kernel"
   fi
 fi
 test -e "/boot/vmlinuz-$kernel"
-
-if [[ $(dkms status -m virtiofs-poll -v 1 -k "$kernel") != *installed* ]]; then
-  dkms install virtiofs-poll/1 -k "$kernel"
-fi
 
 echo 'options virtiofs poll_us=50' >/etc/modprobe.d/virtiofs-poll.conf
 
@@ -238,6 +241,10 @@ if [[ $(uname -r) == "$kernel" ]]; then
     'linux-modules-[67].*' 'linux-modules-extra-[67].*' 'linux-headers-[67].*' 'linux-hwe-*-headers-*' 2>/dev/null |
     awk -v keep="${kernel%-generic}" '/ installed$/ && $1 !~ keep"(-|$)" { print $1 }' || true)
   if [[ -n $old ]]; then apt-get purge -y -q $old >/dev/null; fi
+  # Compiler and headers of the bundles that built the module here.
+  if [[ -n $prebuilt ]] && installed dkms; then
+    apt-get purge -y -q --auto-remove dkms "linux-headers-$kernel" >/dev/null
+  fi
 fi
 mkdir -p /etc/systemd/journald.conf.d /etc/systemd/system/fstrim.timer.d
 if printf '[Journal]\nSystemMaxUse=200M\n' | put 0644 /etc/systemd/journald.conf.d/krun-lab.conf; then

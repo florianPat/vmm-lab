@@ -88,6 +88,10 @@ cp "$build/krunkit/edk2/KRUN_EFI.silent.fd" "$p/share/krunkit/"
 
 echo "== guest"
 export_tree guest/virtiofs-poll $MODULE "$p/guest/virtiofs-poll"
+ko=$build/virtiofs-$MODULE-$KERNEL.ko.zst
+[[ -e $ko ]] || "$here/build-module.sh" "$p/guest/virtiofs-poll" "$KERNEL" "$ko"
+mkdir -p "$p/guest/modules/$KERNEL"
+cp "$ko" "$p/guest/modules/$KERNEL/virtiofs.ko.zst"
 export_tree guest/notify-agent $AGENT "$p/guest/notify-agent"
 (cd "$here/files/krun-runc" && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags '-s -w' -o "$p/guest/krun-runc" .)
 cp "$here/files/krun-runc/ssh_known_hosts" "$p/guest/"

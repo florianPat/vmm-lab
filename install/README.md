@@ -38,10 +38,10 @@ Options:
 | `--no-activate` | | do not switch the docker context to the new profile |
 | `--no-autostart` | | do not start the VM when you log in (the default starts it, see Use it) |
 
-The first run takes a few minutes: it creates the VM, installs Ubuntu's HWE kernel 7.0 with the patched virtiofs
-module (DKMS), the notify agent and `apparmor=0 swiotlb=2048` on the kernel command line, restarts the VM and checks the result.
+The first run takes a few minutes: it creates the VM, installs Ubuntu's HWE kernel 7.0, the patched virtiofs
+module, the notify agent and `apparmor=0 swiotlb=2048` on the kernel command line, restarts the VM and checks the result.
 It also sets the Docker daemon like Docker Desktop: build cache limit 20 GB, and networks as /24 from
-172.16.0.0/12 (about 4096 instead of Docker's 31, for many Compose or Lando projects at once). A `docker:` section you
+172.16.0.0/12 (about 4096 instead of Docker's 31, for many Compose projects at once). A `docker:` section you
 changed in the profile's `colima.yaml` stays as it is.
 Running it again is safe; it only changes what is missing and checks again. For a profile that exists, only the
 options you pass change it (`--cpus`, `--memory`, `--disk`, `--no-activate`); the others keep their saved values.
@@ -71,25 +71,8 @@ start it with new values; they are saved for every later start:
 
 All cores (the default) is fine: idle vCPUs cost nothing. The VM takes memory only as containers use it, but its
 page cache grows to the VM size and goes back to macOS only slowly. macOS with an IDE and a browser needs 6–8 GiB,
-one Lando project 2–3 GiB, several with builds 6–8 GiB. Below 4 GiB for the VM is not worth it, above 16 GiB
-brings nothing for Compose or Lando.
-
-## Use it with Lando
-
-Released Lando versions remove all `DOCKER_*` variables from their environment, so `DOCKER_HOST` does not work.
-Docker Compose, which Lando runs, follows the current docker context, and Lando's own engine connection is set
-with `LANDO_ENGINE_CONFIG`:
-
-    docker context use colima-krun
-    export LANDO_ENGINE_CONFIG="{\"socketPath\":\"$HOME/.krun-lab/home/krun/docker.sock\",\"host\":\"127.0.0.1\",\"port\":2376}"
-    lando start
-
-A fix to Lando core that makes Lando follow the docker context is pending; with it, the context switch alone is
-enough.
-
-Run `lando poweroff` against Docker Desktop before you start Lando on this profile (and the other way round): both
-Lando proxies want ports 80 and 443 on the Mac. Your Lando apps have to be started again on the new engine; images
-and database volumes are not shared between Docker Desktop and this profile.
+one Compose project 2–3 GiB, several with builds 6–8 GiB. Below 4 GiB for the VM is not worth it, above 16 GiB
+brings nothing.
 
 ## SSH keys in containers
 
@@ -125,21 +108,18 @@ To give the agent to every container without touching the projects:
 ## Switching from Docker Desktop
 
 - Volumes do not move by themselves. Copy them with `krun-migrate` while both Docker Desktop and the profile run.
-  It only reads Docker Desktop, keeps names and labels (so `lando start` finds the data), skips volumes in use by
+  Stop databases there first, so the copy is consistent. It only reads Docker Desktop, keeps names and labels, so Compose projects find their data, skips volumes in use by
   running containers and volumes that already exist on the profile, and compares file counts after each copy:
 
-      lando poweroff                              # on Docker Desktop: stops the databases, so the copy is consistent
       ~/.krun-lab/bin/krun-migrate --dry-run      # list what would be copied
       ~/.krun-lab/bin/krun-migrate                # all named volumes; or name some: krun-migrate myapp_database
       ~/.krun-lab/bin/krun-migrate --images       # optional: images too (registry images are pulled again)
 
   Never let the profile use Docker Desktop's disk directly: one ext4 disk in two VMs corrupts every volume on it.
 - Switch with `docker context use colima-krun` (or `DOCKER_HOST=unix://$HOME/.krun-lab/home/krun/docker.sock` for
-  one shell, not for released Lando), and back with `docker context use desktop-linux`.
-- Docker Desktop and the profile can run at the same time, but only one of them may run Lando's proxy on ports 80
-  and 443.
-- Lando caches the proxy ports globally in `~/.lando/cache`: if the proxy found 80/443 taken, it picks other ports
-  and keeps them. Stop the proxy on one engine (`lando poweroff`) before you start Lando on the other.
+  one shell), and back with `docker context use desktop-linux`.
+- Docker Desktop and the profile can run at the same time, but only one of them can publish a port
+  such as 80 or 443. Stop a proxy on one engine before you start it on the other.
 
 ### Removing Docker Desktop
 
@@ -197,7 +177,7 @@ A disk clone counts as 0 bytes, but the 5 GiB minimum still applies: the clone g
 stops the krun VM (after unmounting `krun-files`) and switches the docker context back to the one that was active
 before `install.sh` (for installs made before this command existed: `desktop-linux`, else `default`). It keeps the
 profile with all its data and starts nothing: start Docker Desktop or Homebrew Colima yourself, it prints the
-command. If your shell still exports `DOCKER_HOST` or `LANDO_ENGINE_CONFIG` for krun it tells you to unset them.
+command. If your shell still exports `DOCKER_HOST` for krun it tells you to unset it.
 To switch to krun again:
 
     ~/.krun-lab/bin/krun-configure -p krun
@@ -340,9 +320,9 @@ its models, and `~/.docker` with your registry logins.
 
 ## Known limits
 
-- The guest module is built for one kernel (7.0.0-56-generic, pinned through GRUB). DKMS rebuilds it when apt
-  installs another 7.0 kernel, by fetching that kernel's sources from Ubuntu's git; if that fails, apt reports a
-  DKMS error and the stock module is used after a restart (works, slower than Docker Desktop).
+- The guest module comes compiled for one kernel (7.0.0-56-generic, pinned through GRUB), so nothing is built at install
+  time. Only when Ubuntu no longer offers this kernel, the installer takes the current 7.0 one and builds the module in
+  the VM with DKMS. If that fails, the stock module is used (works, slower than Docker Desktop).
 - File watchers inside containers (inotify: webpack, vite, chokidar, nodemon, `fs.watch`) see changes made on the
   Mac within about 20 ms, but only as complete as macOS reports them: a rename on the Mac arrives as delete and
   create (no move pair), several changes to a file within 20 ms arrive as one, and when macOS drops events (a burst
@@ -388,10 +368,10 @@ SHA-512; its Docker Engine packages are on hold. The guest kernel is pinned by v
 disappears from Ubuntu's archive, the installer falls back to the current 7.0 HWE kernel). The guest has no
 unattended upgrades: the package is not installed and `APT::Periodic` is unset, so apt's daily timers do nothing.
 Not pinned: the docker CLI on the Mac (any recent version works, it talks to the engine through the API), the
-Ubuntu packages installed once at install time (dkms, samba) and macOS itself.
+Ubuntu packages installed once at install time (the kernel, samba) and macOS itself.
 
 ## Licences
 
 The bundle contains programs under their own licences: libkrun, krunkit and Lima (Apache-2.0), Colima (MIT), the EDK2
-firmware (BSD-2-Clause-Patent) and the guest module (GPL-2.0, shipped as source in `guest/virtiofs-poll`). Their texts,
+firmware (BSD-2-Clause-Patent) and the guest module (GPL-2.0, shipped with its source in `guest/virtiofs-poll`). Their texts,
 with those of all libraries compiled in, are in `~/.krun-lab/licenses`.
