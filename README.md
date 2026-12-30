@@ -1,18 +1,47 @@
-# vmm-lab: Colima/Lima/krunkit vs Docker VMM
+# Packlama: free Docker for the Mac
 
-Local lab, 2026-12-12/13. MacBook (Apple Silicon, 11 cores, 36 GiB), macOS 27.2.1.
-Docker Desktop 4.102 on Docker VMM; Colima profiles `vz` and `krun`, each 11 CPU / 8 GiB.
+Packlama is a small Linux VM tuned for project files, plus the app [ColimaUI](https://github.com/florianPat/colima-ui) that
+sets it up. This repository holds the VM package (Colima, Lima, krunkit and a patched libkrun), every measurement and the
+website in `site/`.
 
-## Quick start: use the krun stack
+Experimental. Apple Silicon and macOS 27.3 or newer.
 
-**Packlama** is the name of the whole: the VM package from here (Colima, Lima, krunkit, libkrun) and the app
-[ColimaUI](https://github.com/florianPat/colima-ui), which contains the package and sets it up.
+## How fast is it?
 
-Apple Silicon, the docker CLI (e.g. from Docker Desktop), about 15 GiB free. Everything goes into `~/.krun-lab`; Homebrew's Colima,
-Docker Desktop and your other profiles stay as they are. Details: [install/README.md](install/README.md).
+The same project folder on the Mac, the tool once directly on the Mac and once in a container (round 36, M3 Pro):
 
-**Install** (the latest release; compare the sha256 with the one in the
-[release notes](https://github.com/florianPat/vmm-lab/releases/latest)):
+| Test | Mac | container | factor |
+| --- | --- | --- | --- |
+| `npm install` | 2.50 s | 3.70 s | 1.48 |
+| delete `node_modules` | 3.06 s | 3.22 s | 1.05 |
+| Vite dev server, warm | 1.28 s | 1.53 s | 1.19 |
+| Vite build | 1.53 s | 1.96 s | 1.28 |
+| TYPO3 `cache:flush` | 0.96 s | 1.20 s | 1.24 |
+| TYPO3 first page after the flush | 0.24 s | 0.26 s | 1.08 |
+
+Against OrbStack 2.3.2 (rounds 32 to 34, bold leads by more than 5 %):
+
+| Test | Packlama | OrbStack |
+| --- | --- | --- |
+| `npm ci`, 27,000 files | **2.78 s** | 3.02 s |
+| delete `node_modules`, 27,000 files | **2.60 s** | 2.87 s |
+| start until `docker run` works | 4.54 s | **0.65 s** |
+| HTTP requests, 16 in parallel | 33,300/s | **69,300/s** |
+| idle CPU | 2.26 % | **0.58 %** |
+| memory after a fresh start | 1649 MB | **252 MB** |
+
+Against Docker Desktop with Docker VMM: round 18. The numbers come from one Mac and from several builds; each round below
+names its build and conditions.
+
+## Install
+
+**With the app:** download the `.dmg` from the [ColimaUI releases](https://github.com/florianPat/colima-ui/releases/latest),
+open ColimaUI and choose "Set up". It installs the VM, copies your data from Docker Desktop or Colima if you like, and updates
+both later. Going back and uninstalling are in Settings, Updates.
+
+**In the terminal:** you need the docker CLI and about 15 GB of free space. Everything goes into `~/.krun-lab`; Homebrew's Colima,
+Docker Desktop and your other profiles stay as they are. Compare the sha256 with the one in the
+[release notes](https://github.com/florianPat/vmm-lab/releases/latest):
 
     cd ~/Downloads
     curl -fLO "$(curl -fsSL https://api.github.com/repos/florianPat/vmm-lab/releases/latest |
@@ -43,14 +72,6 @@ in seconds, older ones copy). Both VMs must run; the Homebrew profile is stopped
 From Docker Desktop: `krun-migrate` without `--from`, see "Switching from Docker Desktop" in install/README.md.
 Run `lando poweroff` on the old engine before starting Lando apps on krun: both proxies want ports 80 and 443.
 
-**ColimaUI** (optional third-party GUI, [vnknowledge2014/colima-ui](https://github.com/vnknowledge2014/colima-ui)):
-
-    brew install --cask georgeharker/colima-ui/colima-ui
-    osacompile -o ~/Applications/"ColimaUI krun.app" -e 'do shell script "$HOME/.krun-lab/bin/krun-ui"'
-
-Open it through "ColimaUI krun" (Spotlight, Launchpad, Dock), not the plain "ColimaUI": only then it sees the krun
-profile and starts it with the lab stack. Quit a running ColimaUI first.
-
 **Update**: download the new release and run its `install.sh` again; it keeps your data and settings and restarts
 the VM. **Go back** to the previous engine: `~/.krun-lab/bin/krun-unconfigure -p krun` (data stays).
 **Uninstall**: `~/.krun-lab/uninstall.sh --profile krun --yes` (deletes the VM with its containers and volumes).
@@ -63,10 +84,16 @@ the VM. **Go back** to the previous engine: `~/.krun-lab/bin/krun-unconfigure -p
 | [florianPat/colima](https://github.com/florianPat/colima), [florianPat/lima](https://github.com/florianPat/lima) | `fix/*` branches, combined in `lab/all-fixes` |
 | [florianPat/virtiofs-poll](https://github.com/florianPat/virtiofs-poll) | patched guest virtiofs module (DKMS) |
 | [florianPat/krun-notify-agent](https://github.com/florianPat/krun-notify-agent) | guest agent for host change notifications |
+| [florianPat/colima-ui](https://github.com/florianPat/colima-ui) | the app, a fork of ColimaUI |
 | this repository | lab notes, benchmark scripts and results, `install/` bundle for other Macs (built tarball under Releases) |
 
 Not included here: the separate repositories above, the benchmark app (a TYPO3 + Symfony web app run with Lando), large
 test data and built binaries.
+
+## Background
+
+The lab started on 12 December 2026 as a comparison of Colima, Lima and krunkit with Docker VMM: MacBook with Apple Silicon,
+11 cores and 36 GiB; Docker Desktop 4.102; Colima profiles `vz` and `krun`, each 11 CPU / 8 GiB. Later rounds name their own setup.
 
 ## Layout
 
@@ -78,6 +105,7 @@ test data and built binaries.
 | `corpus/cms` | APFS clone of the benchmark app's `app/cms` (215k files) |
 | `app/` | APFS clone of the benchmark app; Lando app renamed for the bench, without node/deployer. Names, paths and URLs come from `bench/local.env` (untracked, defaults in `bench/app.sh`) |
 | `bench/` | scripts, see below |
+| `site/` | the website; `npm ci && npm run build` writes it to `site/_site`, this README becomes its "Lab notes" page |
 | `results/` | CSV and JSON output; raw logs, samples and profiles named below stay local and are not in git |
 | `guest/virtiofs-poll/` | git repo: Ubuntu 7.0.0-44 `virtio_fs.c` as an out-of-tree module with `poll_us` and `/dev/virtiofs-notify` |
 | `guest/notify-agent/` | git repo: guest agent forwarding host change notifications (vsock 1030) to `/dev/virtiofs-notify` |
