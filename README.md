@@ -3540,8 +3540,11 @@ cold listings 0.23 and 0.14 s before and after.
   events, small `getdents64()` buffers, changes during a listing). The new module with the released libkrun lists and reads
   55,500 files correctly.
 
-Not checked: hours of use, memory pressure on the Mac, low power mode, a file that is only in iCloud,
-installing over an older version, OrbStack in comparison.
+- Installing over krun-lab-20261230 in a second home directory: volume, container and files kept, the new module loaded,
+  every check of the installer passes, uninstalling leaves nothing behind.
+
+Not checked: hours of use, memory pressure on the Mac, low power mode, a file that is only in iCloud, OrbStack in
+comparison.
 
 ### Shipping
 
