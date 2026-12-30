@@ -7,7 +7,7 @@ const site = new URL(".", import.meta.url);
 const out = new URL("_site/", site);
 
 rmSync(out, { recursive: true, force: true });
-for (const entry of ["index.html", "docs.html", "windows.html", "style.css", "img", "de"]) {
+for (const entry of ["index.html", "docs.html", "windows.html", "style.css", "img"]) {
   cpSync(new URL(entry, site), new URL(entry, out), { recursive: true });
 }
 
@@ -33,8 +33,7 @@ const head = guide
   .replace(/<title>.*<\/title>/, "<title>Lab notes – Packlama</title>")
   .replace(/(<meta name="description" content=")[^"]*/, "$1Every measurement round of the VM, with method and result.")
   .replace(' aria-current="page"', "")
-  .replace('<a href="lab-notes.html"', '<a href="lab-notes.html" aria-current="page"')
-  .replace(/href="de\/docs.html"/, 'href="de/index.html"');
+  .replace('<a href="lab-notes.html"', '<a href="lab-notes.html" aria-current="page"');
 const foot = guide.slice(guide.indexOf("</main>"));
 
 writeFileSync(

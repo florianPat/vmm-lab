@@ -8,16 +8,16 @@ Experimental. Apple Silicon and macOS 27.3 or newer.
 
 ## How fast is it?
 
-The same project folder on the Mac, the tool once directly on the Mac and once in a container (round 36, M3 Pro):
+The same project folder on the Mac, the tool once directly on the Mac and once in a container (round 37, M3 Pro):
 
 | Test | Mac | container | factor |
 | --- | --- | --- | --- |
-| `npm install` | 2.50 s | 3.70 s | 1.48 |
-| delete `node_modules` | 3.06 s | 3.22 s | 1.05 |
-| Vite dev server, warm | 1.28 s | 1.53 s | 1.19 |
-| Vite build | 1.53 s | 1.96 s | 1.28 |
-| TYPO3 `cache:flush` | 0.96 s | 1.20 s | 1.24 |
-| TYPO3 first page after the flush | 0.24 s | 0.26 s | 1.08 |
+| `npm install` | 2.36 s | 3.50 s | 1.48 |
+| delete `node_modules` | 3.19 s | 3.49 s | 1.10 |
+| Vite dev server, warm | 1.34 s | 1.57 s | 1.17 |
+| Vite build | 1.61 s | 2.08 s | 1.29 |
+| TYPO3 `cache:flush` | 1.00 s | 0.89 s | 0.90 |
+| TYPO3 first page after the flush | 0.25 s | 0.25 s | 1.00 |
 
 Against OrbStack 2.3.2 (rounds 32 to 34, bold leads by more than 5 %):
 
@@ -3403,7 +3403,7 @@ volume, so it is the next candidate. The first `npm install` took 5.2 s with an 
 
 M3 Pro, test VM with 11 CPUs and 8 GiB, same projects as rounds 31 and 36. "Bind" is a bind mount of a Mac folder,
 "volume" a named Docker volume. Medians; the variants took turns. Raw data: `results/round37/`.
-These changes are not in krun-lab-20261230; they come with the package after it.
+These changes are in krun-lab-1.0.1 and newer.
 
 ### Why `cache:flush` took 1.24 times as long as on the Mac
 
