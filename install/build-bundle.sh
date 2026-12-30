@@ -1,7 +1,7 @@
 #!/bin/bash
-# Usage: [NAME=krun-lab-<date>] build-bundle.sh
-# Builds the lab stack from the pinned commits of the lab repositories into dist/krun-lab-<date>/ and
-# dist/krun-lab-<date>.tar.gz. Builds from `git archive` of each commit, so local changes are never shipped.
+# Usage: [NAME=krun-lab-<version>] build-bundle.sh
+# Builds the lab stack from the pinned commits of the lab repositories into dist/<NAME>/ and
+# dist/<NAME>.tar.gz; release.sh does that for a release. Builds from `git archive` of each commit, so local changes are never shipped.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 lab=$(cd "$here/.." && pwd)

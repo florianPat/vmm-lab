@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Only for install/release.sh.",
+  "dependencies": {
+    "semantic-release": "25.0.9"
+  }
+}

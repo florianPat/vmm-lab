@@ -13,7 +13,7 @@ Docker Desktop and your other profiles stay as they are. Details: [install/READM
 
     cd ~/Downloads
     curl -fLO "$(curl -fsSL https://api.github.com/repos/florianPat/vmm-lab/releases/latest |
-      grep -o 'https://[^"]*/krun-lab-[0-9-]*\.tar\.gz' | head -1)"
+      grep -o 'https://[^"]*/krun-lab-[0-9.-]*\.tar\.gz' | head -1)"
     shasum -a 256 krun-lab-*.tar.gz
     tar -xzf krun-lab-*.tar.gz && cd krun-lab-*/
     ./install.sh                      # options: --cpus N --memory GiB --disk GiB --no-activate --no-autostart
