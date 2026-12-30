@@ -7,7 +7,7 @@ const site = new URL(".", import.meta.url);
 const out = new URL("_site/", site);
 
 rmSync(out, { recursive: true, force: true });
-for (const entry of ["index.html", "docs.html", "windows.html", "style.css", "img"]) {
+for (const entry of ["index.html", "docs.html", "windows.html", "style.css", "install.sh", "img"]) {
   cpSync(new URL(entry, site), new URL(entry, out), { recursive: true });
 }
 
