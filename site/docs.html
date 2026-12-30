@@ -117,7 +117,8 @@ open ~/.krun-lab/files/krun
 <h2 id="update">Update</h2>
 <p>The app tells you about new versions of itself and of the VM, and asks before it restarts anything. An update of the VM restarts it, sometimes twice. Running containers stop. Only those with the restart policy <code>always</code> or <code>unless-stopped</code> come back by themselves. Volumes and settings stay.</p>
 <p>Without the app, download the new release of the VM and run <code>./install.sh</code> again.</p>
-<figure><img class="shot" loading="lazy" src="img/app-update.png" width="1280" height="800" alt="A dialog lists which containers stay stopped after the update and which come back, with the buttons Later and Restart VM and update.">
+<figure><picture><source type="image/avif" srcset="img/app-update.avif">
+<img class="shot" loading="lazy" decoding="async" src="img/app-update.webp" width="1280" height="800" alt="A dialog lists which containers stay stopped after the update and which come back, with the buttons Later and Restart VM and update."></picture>
 <figcaption>The app names the containers that stop. Sample data.</figcaption></figure>
 
 <h2 id="uninstall">Go back or uninstall</h2>

@@ -36,7 +36,8 @@
 <circle class="eye" cx="196" cy="214" r="13"/>
 </svg>
   <figure class="pour">
-    <img class="shot" src="img/app-containers.png" width="1280" height="800" alt="The app lists the containers of one Compose project with image, status and ports, and buttons to stop, restart or open a terminal.">
+    <picture><source type="image/avif" srcset="img/app-containers-1120.avif 1120w, img/app-containers.avif 1920w" sizes="(min-width: 70rem) 67.5rem, calc(100vw - 2.5rem)">
+    <img class="shot" fetchpriority="high" src="img/app-containers.webp" width="1280" height="800" alt="The app lists the containers of one Compose project with image, status and ports, and buttons to stop, restart or open a terminal."></picture>
     <figcaption>The app, called ColimaUI. Sample data.</figcaption>
   </figure>
 </div>
@@ -91,11 +92,13 @@
   <h2>The app</h2>
   <p>It shows containers, Compose projects, images, volumes and networks in one window. You can read logs, open a terminal, clean up disk space, update the VM and start local AI models with Ollama. It is our fork of ColimaUI and keeps that name.</p>
   <figure style="margin-top:2rem">
-    <img class="shot" loading="lazy" src="img/app-dashboard.png" width="1280" height="800" alt="The dashboard shows running and stopped VMs, CPU, memory and disk use, and the number of containers, images, volumes and networks.">
+    <picture><source type="image/avif" srcset="img/app-dashboard-1120.avif 1120w, img/app-dashboard.avif 1920w" sizes="(min-width: 70rem) 67.5rem, calc(100vw - 2.5rem)">
+    <img class="shot" loading="lazy" decoding="async" src="img/app-dashboard.webp" width="1280" height="800" alt="The dashboard shows running and stopped VMs, CPU, memory and disk use, and the number of containers, images, volumes and networks."></picture>
     <figcaption>The dashboard. Sample data.</figcaption>
   </figure>
   <figure style="margin-top:2rem">
-    <img class="shot" loading="lazy" src="img/app-compose.png" width="1240" height="720" alt="A Compose project with its services: status, published ports, and buttons for logs and a terminal.">
+    <picture><source type="image/avif" srcset="img/app-compose.avif">
+    <img class="shot" loading="lazy" decoding="async" src="img/app-compose.webp" width="1240" height="720" alt="A Compose project with its services: status, published ports, and buttons for logs and a terminal."></picture>
     <figcaption>The services of a Compose project. Sample data.</figcaption>
   </figure>
 </section>
