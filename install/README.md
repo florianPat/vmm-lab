@@ -112,12 +112,14 @@ No agent container is needed. The VM forwards the SSH agent of the Mac to a fixe
 
 To give the agent to every container without touching the projects:
 
-    ~/.krun-lab/bin/krun-ssh-agent on       # off, status; in ColimaUI: Settings, SSH Agent
+    ~/.krun-lab/bin/krun-ssh-agent on       # off, status; in ColimaUI: Settings, Runtime
 
 - It is off by default: any container, also one from an image you do not know, can then sign in with your keys.
 - Containers get it at their next start. `SSH_AUTH_SOCK` is set for `docker exec` too. A project that sets its own
   `SSH_AUTH_SOCK` keeps that.
-- The host keys of GitHub, GitLab and Bitbucket are added as `/etc/ssh/ssh_known_hosts`, unless the image has that file.
+- `/etc/ssh/ssh_known_hosts` comes with the host keys of GitHub, GitLab, Bitbucket, Azure DevOps and Codeberg, unless the
+  image has that file. `krun-ssh-agent on --mac-hosts` uses your own `~/.ssh/known_hosts` instead, copied at each start of
+  a container; every container can then read which servers you know.
 - Builds do not get the agent; use `RUN --mount=type=ssh` and `docker build --ssh default` there.
 
 ## Switching from Docker Desktop

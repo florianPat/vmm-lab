@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,8 +17,10 @@ const (
 	hostDir    = "/run/host-services"
 	sock       = hostDir + "/ssh-auth.sock"
 	env        = "SSH_AUTH_SOCK=" + sock
-	knownHosts = "/usr/local/lib/krun-lab/ssh_known_hosts"
 	knownDst   = "/etc/ssh/ssh_known_hosts"
+	knownHosts = "/run/krun-ssh-known-hosts"
+	// krun-ssh-agent links it to the list beside it or to ~/.ssh/known_hosts of the Mac.
+	chosenKnownHosts = "/usr/local/lib/krun-lab/known_hosts"
 )
 
 type object = map[string]any
@@ -95,12 +98,21 @@ func create(bundle string) {
 	// An empty file is what our own mount leaves behind in a container that is started again.
 	info, err := os.Lstat(filepath.Join(path, knownDst))
 	if (os.IsNotExist(err) || err == nil && info.Mode().IsRegular() && info.Size() == 0) && !mounted(mounts, knownDst) && !mounted(mounts, "/etc/ssh") {
-		if _, err := os.Stat(knownHosts); err == nil {
+		if copyKnownHosts(chosenKnownHosts, knownHosts) == nil {
 			mounts = append(mounts, bind(knownHosts, knownDst, "ro"))
 		}
 	}
 	spec["mounts"] = mounts
 	write(file, spec)
+}
+
+// The Mac's file is usually readable by its owner only, but containers run as any user.
+func copyKnownHosts(src, dst string) error {
+	data, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	return replace(dst, data, 0o644)
 }
 
 // Docker builds the environment of `docker exec` from the container's own settings, which know nothing of ours.
@@ -164,11 +176,20 @@ func write(file string, o object) {
 	if err != nil {
 		panic(err)
 	}
-	tmp := file + ".krun"
-	if err := os.WriteFile(tmp, data, info.Mode()); err != nil {
+	if err := replace(file, data, info.Mode()); err != nil {
 		panic(err)
 	}
-	if err := os.Rename(tmp, file); err != nil {
-		panic(err)
+}
+
+func replace(file string, data []byte, mode os.FileMode) error {
+	tmp, err := os.CreateTemp(filepath.Dir(file), ".krun-runc-")
+	if err != nil {
+		return err
 	}
+	defer os.Remove(tmp.Name())
+	_, err = tmp.Write(data)
+	if err := errors.Join(err, tmp.Chmod(mode), tmp.Close()); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), file)
 }

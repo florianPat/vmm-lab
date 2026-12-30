@@ -46,3 +46,19 @@ func TestExecFollowsTheContainer(t *testing.T) {
 		}
 	}
 }
+
+func TestKnownHostsAreReadableForAll(t *testing.T) {
+	dir := t.TempDir()
+	src, dst := filepath.Join(dir, "src"), filepath.Join(dir, "dst")
+	if copyKnownHosts(src, dst) == nil {
+		t.Error("no error without a source")
+	}
+	os.WriteFile(src, []byte("host key"), 0o600)
+	if err := copyKnownHosts(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	info, _ := os.Stat(dst)
+	if data, _ := os.ReadFile(dst); string(data) != "host key" || info.Mode() != 0o644 {
+		t.Errorf("%q %v", data, info.Mode())
+	}
+}
