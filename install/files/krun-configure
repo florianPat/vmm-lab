@@ -17,4 +17,3 @@ prefix=$(cd "$(dirname "$0")/.." && pwd)
 "$prefix/bin/krun-autostart" on -p "$profile"
 docker context use "colima-$profile" >/dev/null
 echo "docker context: colima-$profile"
-echo "Lando: export LANDO_ENGINE_CONFIG='{\"socketPath\":\"$prefix/home/$profile/docker.sock\",\"host\":\"127.0.0.1\",\"port\":2376}'"

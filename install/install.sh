@@ -244,13 +244,5 @@ Done in $SECONDS s. The Colima profile $profile runs on the patched krun stack.
   start / stop        $kc start|stop -p $profile   (starts at login; off: $prefix/bin/krun-autostart off -p $profile)
   uninstall           $prefix/uninstall.sh --profile $profile
 
-Lando: released versions drop DOCKER_* variables, so switch the docker context and point Lando's engine at the
-socket (with the pending Lando core fix the context switch alone is enough):
-
-  docker context use $ctx
-  export LANDO_ENGINE_CONFIG='{"socketPath":"$sock","host":"127.0.0.1","port":2376}'
-
-Run "lando poweroff" against Docker Desktop first: both Lando proxies want ports 80 and 443. Moving Lando apps and
-their databases: "Switching from Docker Desktop" in the README.
 Details and known limits: $prefix/README.md
 EOF
