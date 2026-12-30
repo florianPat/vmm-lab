@@ -80,7 +80,7 @@ the VM. **Go back** to the previous engine: `~/.krun-lab/bin/krun-unconfigure -p
 
 | Repository | Content |
 | --- | --- |
-| [florianPat/libkrun](https://github.com/florianPat/libkrun) | `fix/*`, `feat/*` branches per change; `lab/round*` combine them (current: `lab/round12`) |
+| [florianPat/libkrun](https://github.com/florianPat/libkrun) | `fix/*`, `feat/*` branches per change; `lab/round*` combine them (current: `lab/round37`) |
 | [florianPat/colima](https://github.com/florianPat/colima), [florianPat/lima](https://github.com/florianPat/lima) | `fix/*` branches, combined in `lab/all-fixes` |
 | [florianPat/virtiofs-poll](https://github.com/florianPat/virtiofs-poll) | patched guest virtiofs module (DKMS) |
 | [florianPat/krun-notify-agent](https://github.com/florianPat/krun-notify-agent) | guest agent for host change notifications |
@@ -3398,3 +3398,158 @@ only the factors to the Mac itself compare across the rounds. OrbStack was not m
 
 Installing and removing packages gained most. `cache:flush` has not: 1.20 s on the bind mount against 0.69 s in a named
 volume, so it is the next candidate. The first `npm install` took 5.2 s with an empty npm cache.
+
+## Round 37: what `cache:flush` was waiting for, and faster cold reads (2026-12-30, on AC power, low power mode off)
+
+M3 Pro, test VM with 11 CPUs and 8 GiB, same projects as rounds 31 and 36. "Bind" is a bind mount of a Mac folder,
+"volume" a named Docker volume. Medians; the variants took turns. Raw data: `results/round37/`.
+These changes are not in krun-lab-20261230; they come with the package after it.
+
+### Why `cache:flush` took 1.24 times as long as on the Mac
+
+On its own it did not: with warm caches it takes 0.81 s on the bind mount, 0.93 s on the Mac and 0.69 s in a volume
+(`flush.csv`). With empty guest caches it takes 1.17 s (volume 0.95 s, `flush-cold.csv`), and in the benchmark they were
+empty:
+
+1. An `npm install` on the Mac produces more file events than FSEvents keeps. macOS then reports "events dropped", 20 to
+   40 times per install, even to a watcher that does nothing.
+2. libkrun has to assume that anything may have changed and tells the guest to distrust every name it knows.
+3. Linux threw the names away, and with each name the inode and the cached contents. `cache:flush` then sent 20,511
+   requests (410 ms) instead of 9,484 (137 ms), as many as after `drop_caches`.
+
+Any large change on the Mac had this effect: `npm install`, a branch switch, a build. Work inside the guest never did.
+
+krunfs now keeps inodes, pages and listings after lost events and looks every name up again. Contents stay only if mtime,
+ctime and size are unchanged. libkrun also reads events at a high priority, so fewer get lost (22 to 4 per install,
+`drops.csv`).
+
+| `cache:flush` | before | now | Mac | volume |
+|---|---|---|---|---|
+| right after an `npm install` on the Mac | 1.23 | 0.87 | - | - |
+| warm | 0.80 | 0.77 | 0.93 | 0.69 |
+
+### A bug found on the way: EBADF after a cold lookup
+
+A stress test (`bench/round37-lost-events.py`) failed on the **released** version: 38 to 83 files per round could not be
+opened (`EBADF`) for up to 60 s. libkrun found a file's inode under a read lock but counted the new reference after
+releasing it; a FORGET in between removed the inode. Two first lookups of one file could also replace each other. Both
+now happen under the lock, with a unit test that fails on the old code. This needs many readers while the guest drops
+names, so it is rare in daily use, but it is worth shipping without the rest.
+
+### Other improvements
+
+Seconds, with an empty guest cache ("cold") or a second time ("warm"). "Before" is round 36's version.
+
+| test | before | now | Mac |
+|---|---|---|---|
+| read 37,000 files of `node_modules`, cold | 2.55 | 1.36 | 0.85 |
+| the same, warm | 1.72 | 0.63 | 0.80 |
+| read 15,000 files of a TYPO3 `vendor`, cold | 1.08 | 0.65 | 0.44 |
+| the same, warm | 0.27 | 0.21 | 0.38 |
+| both trees, 6 readers, cold | 1.66 | 0.97 | - |
+| list `node_modules` with attributes, 40,000 entries, cold | 0.24 | 0.19 | 0.13 |
+| list `vendor` with attributes, 18,500 entries, cold | 0.17-0.19 | 0.13 | 0.13 |
+
+| change | effect |
+|---|---|
+| libkrun evicts cached file descriptors at random instead of oldest first, and keeps 32,768 | a tree larger than the cache no longer misses on every file: 1.72 to 0.81 s warm |
+| the contents of a file up to 32 KiB come with the reply to OPEN | one request less per file: 2.55 to 1.97 s cold |
+| RELEASE of a file that was only read goes with the next request, after 4 ms at the latest | 1.63 to 1.34 s cold, 0.85 to 0.62 s warm |
+| libkrun marks the last entry of a directory, krunfs does not ask again | 5 % of a cold listing |
+| attributes of a directory's files with one `getattrlistbulk()` instead of an `lstat()` each (APFS only) | a cold listing 0.24 to 0.19 s and 0.19 to 0.13 s; no change when the files are read too |
+
+### The whole series again
+
+`ENGINES="=colima-ktest" ROUND=round37 bench/round30.sh run final 3`
+
+| test | Mac | bind | factor now | round 36 | volume |
+|---|---|---|---|---|---|
+| `npm install` | 2.36 | 3.50 | 1.48 | 1.48 | 3.61 |
+| remove `node_modules` | 3.19 | 3.49 | 1.10 | 1.05 | 0.25 |
+| Vite dev server, cold | 2.22 | 2.11 | 0.95 | 0.96 | 2.01 |
+| Vite dev server, warm | 1.34 | 1.57 | 1.17 | 1.19 | 1.61 |
+| Vite build | 1.61 | 2.08 | 1.29 | 1.28 | 2.05 |
+| TYPO3 `cache:flush` | 1.00 | 0.89 | 0.90 | 1.24 | 0.72 |
+| TYPO3 `cache:warmup` | 1.38 | 1.31 | 0.95 | 1.00 | 0.99 |
+| TYPO3 first page after the flush | 0.25 | 0.25 | 1.00 | 1.08 | 0.22 |
+
+`npm install`, build and dev server are now as fast on the bind mount as in a volume. What is left of their distance to
+the Mac is CPU and memory work in the VM, not the file system.
+
+### Tried or measured, not adopted
+
+| idea | result |
+|---|---|
+| larger pages for programs (`hugepages-16kB` = always) | build -4 %, dev server -3 %; 16 to 64 kB: dev server -6 %, but 80 to 95 MB more memory with 24 containers |
+| longer cache timeouts than 60 s | the first request after a minute of rest takes 60 to 73 ms instead of 17 (Mac 25 to 34); beyond 60 s only file events would tell the guest about changes, and those get lost |
+| checking the owner attribute relative to the directory | about 1 of 3.6 µs per file in a listing, but needs a per-thread working directory, which could block ejecting a volume |
+| keeping pages a program has just written | would save about 22 µs on the first read of each file; needs a new protocol for the mtime |
+| opening files ahead, deferred open | not built: `open()` costs 15 to 17 µs on the Mac in every form |
+| opening cached files with `O_EVTONLY` | 8.5 instead of 10.5 µs per open and close, and a volume could be ejected although the guest has read from it (today, as before, it stays busy). Not done: libkrun must first forget the inodes of an ejected volume, as macOS gives its device number to the next one |
+| parallel creates (open since round 32) | 4 writers 53 to 63 µs per file, Mac 32; the 250 µs of round 32 are gone |
+
+### Memory
+
+| | MB (`phys_footprint`) |
+|---|---|
+| after boot | 1470-1535 |
+| after 7 minutes of rest | 1131 |
+| under load (3 `npm install`, 2.5 GB in processes) | 5334 |
+| 5 s / 30 s / 2 min / 4 min after the load | 3212 / 2692 / 2487 / 1995 |
+
+At rest, no single part is large: programs 127 MB, page cache 150, the kernel's own 221, free pages in per-CPU lists 110
+to 180; some host-written pages count twice. Dropping all caches does not go below the value after 7 minutes. A much
+smaller VM would need a smaller guest system.
+
+After the load, the guest has most of the memory free within 10 s, and libkrun has released it with `MADV_FREE`: macOS
+takes it when it needs it, but keeps counting it. With `MADV_FREE_REUSABLE` the number falls to 1107 MB after one
+minute, but the pages stay resident all the same, and the next load is undercounted (2611 MB shown for about 5000).
+That only improves the display, so it was reverted. Nothing was changed for memory.
+
+### What a second review found
+
+An independent review of the finished branches found four faults; all were checked, three reproduced and all fixed.
+
+| fault | shown by | fix |
+|---|---|---|
+| attributes read with `getattrlistbulk()` could be older than an event about the file, because the rest of a large directory was read before its inodes were known | `bench/round37-listing-race.py`, files appended on the Mac while the guest lists 20,000 names: 3 wrong sizes in 142 rounds, up to 60 s long | attributes are read last, and a lookup asks again when an event was handled before its inode was known; the guest also distrusts replies that were on their way when a notification came. 0 in 354 rounds, and 0 in 1,666 with 5,000 names |
+| a listing was dropped when its last entry was sent, but Linux asks for a page even if the program has room for less | `rm -rf` in Alpine (musl reads 2 KiB at a time) of ten files with 200-character names: "Directory not empty" | replies of one page neither end nor drop a listing. With larger buffers the program always has room for the whole reply: `getdents64()` with 300 bytes to 1 MiB and names of 5 to 250 characters, 288 cases, no name missing or doubled |
+| reading a file with the reply to OPEN happens on a virtual CPU, which would wait if the file has to be downloaded from iCloud | not reproduced, by reading the code | such files (`SF_DATALESS`) are read by the worker as before |
+| **also in the released version:** an unmount within 4 ms of a FORGET hung forever and blocked every other virtiofs mount | unmounting right after dropping 30,000 names: hung in round 22 | the timer wakes the host also when the mount is already gone. 100 rounds without a hang |
+
+The fixes cost nothing measurable (`fixes.csv`): `cache:flush` after an `npm install` on the Mac 0.76 s before and after,
+cold listings 0.23 and 0.14 s before and after.
+
+### Checks
+
+- `bench/round37-lost-events.py`: rewrites with the same size and a restored mtime, renames, deletes and chmod on the Mac
+  during lost events. The first version of the krunfs change failed here and was fixed; the final one found no difference.
+- 200 files rewritten in place with a restored mtime while guests read them cold: no stale file, no wrong length.
+- 4 writers, 3 listers and constantly dropped names in the guest: 765,000 operations, no wrong size or name.
+- Names, inode numbers, times and modes of 60,800 cold entries equal to the Mac's.
+- 25 minutes of all of this at once: 296 rounds of lost events, 10 million operations in the guest, 9 times `npm ci` plus
+  `git add`, `commit`, `fsck` and `checkout` of the 40,000 files with checksums compared on both sides: no difference, no
+  kernel message.
+- A full volume reports the error and keeps the other files intact.
+- `bench/correctness.sh`, coherence checks of round 33 (Mac changes visible within 23 ms, 200 `O_EXCL` races), `poll_us`
+  stress test, unit tests of libkrun (one unrelated clock test fails, only in release builds).
+- After the fixes of the review, 11 minutes at once: 128 rounds of lost events, 2.5 million operations in the guest, 1,666
+  rounds of changes during a listing, 919 rounds of `rm -rf` in Alpine, 4 times `npm ci` and git with checksums: no
+  difference, no kernel message.
+- Mixed versions: the new libkrun with the released module passes the same checks (correctness, coherence, 12 rounds of lost
+  events, small `getdents64()` buffers, changes during a listing). The new module with the released libkrun lists and reads
+  55,500 files correctly.
+
+Not checked: hours of use, memory pressure on the Mac, low power mode, a file that is only in iCloud,
+installing over an older version, OrbStack in comparison.
+
+### Shipping
+
+libkrun `lab/round37` and the module `lab/round37` belong together. Until the module is rebuilt after an update, the new
+libkrun runs with the released module; that is tested and only slower. The other way round works too, but keeps the `EBADF`
+fault of the released libkrun. The fix for the hanging unmount is in the module.
+
+The end mark is not negotiated. A released libkrun uses the same value for an ordinary listing with a chance of 1 in 2^31;
+the new module would then show only the first part of that directory until it changes.
+
+`fast` is 2015 by default and can be set back per bit in `/sys/module/virtiofs/parameters/fast`.

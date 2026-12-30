@@ -1,0 +1,17 @@
+side,run,test,seconds
+fast95,1,flush_after_mac_npm,1.234
+fast95,1,flush_hot,0.840
+fast223,1,flush_after_mac_npm,0.897
+fast223,1,flush_hot,0.843
+fast95,2,flush_after_mac_npm,1.269
+fast95,2,flush_hot,0.799
+fast223,2,flush_after_mac_npm,0.872
+fast223,2,flush_hot,0.806
+fast95,3,flush_after_mac_npm,1.231
+fast95,3,flush_hot,0.805
+fast223,3,flush_after_mac_npm,0.866
+fast223,3,flush_hot,0.813
+fast95,4,flush_after_mac_npm,1.208
+fast95,4,flush_hot,0.804
+fast223,4,flush_after_mac_npm,0.873
+fast223,4,flush_hot,0.818
