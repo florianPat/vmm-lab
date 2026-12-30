@@ -205,6 +205,14 @@ C
   dk run --rm -v "$home/w/fs-semantics.py:/t.py:ro" -v "$home/w/fs:/x" python:3-alpine python3 /t.py /x >"$home/bind" 2>&1
   dk run --rm -v "$home/w/fs-semantics.py:/t.py:ro" -v reference:/x python:3-alpine python3 /t.py /x >"$home/volume" 2>/dev/null
   if [[ $(wc -l <"$home/volume") -gt 50 ]] && diff "$home/volume" "$home/bind"; then ok "bind mount behaves like ext4"; else bad "bind mount differs from ext4"; fi
+  mkdir -p "$home/w/fs-owner/repo" && git -C "$home/w/fs-owner/repo" init -q
+  for p in 600 644 755; do echo x >"$home/w/fs-owner/host$p"; chmod $p "$home/w/fs-owner/host$p"; done
+  cp "$lab/tools/fs-owner.py" "$home/w/"
+  if dk run --rm -v "$home/w:/x" python:3-alpine sh -c 'apk add -q git && python3 /x/fs-owner.py /x' >"$home/owner" 2>&1; then
+    ok "every user owns the files of a bind mount"
+  else
+    bad "owner or mode on a bind mount"; grep FAIL "$home/owner" | head -5
+  fi
   E python3 "$lab/bench/round37-listing-race.py" 20 3000 >"$home/race" 2>&1; tail -1 "$home/race"
   grep -q 'stale sizes 0 ghosts 0 ' "$home/race" || bad "changes during a listing"
   E python3 "$lab/bench/round37-lost-events.py" 6 2015 >"$home/lost" 2>&1; tail -1 "$home/lost"
