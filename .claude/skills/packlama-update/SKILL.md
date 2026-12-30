@@ -50,7 +50,9 @@ push, VM package, app release. Only after a yes:
 
 1. Push the branches to the `florianPat` remotes, then `main` of this repository.
 2. `install/release.sh`, then the printed name and sha256 into `colima-ui/scripts/vm-bundle.env`.
-3. Push the app, `gh workflow run release.yml --ref main`. If no runner takes the job, `gh run rerun <id> --failed`.
+3. Push the app, then `colima-ui/scripts/release-local.sh`. The user has to approve the update key in 1Password at the end.
 4. Download both releases and compare the checksums.
+5. New version and sha256 of the `.dmg` into `Casks/packlama.rb` of `florianPat/homebrew-tap` and into the copy in
+   `colima-ui/packaging/homebrew/`.
 
 Never update the daily VM yourself; the user does that in the app. Delete `install/dist/krun-lab-next*` at the end.

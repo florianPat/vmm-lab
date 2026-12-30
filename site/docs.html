@@ -31,6 +31,7 @@
 <p>You need a Mac with Apple Silicon, macOS 27.3 or newer, about 15 GB of free disk space and internet access.</p>
 <p>The quickest way is this command. It shows what it will do, asks, then downloads the app, compares its checksum and opens it. Without administrator rights it uses the <code>Applications</code> folder in your home folder. Continue with step 3.</p>
 <pre tabindex="0"><code>/bin/bash -c "$(curl -fsSL https://florianpat.github.io/vmm-lab/install.sh)"</code></pre>
+<p>With Homebrew: <code>brew install --cask florianpat/tap/packlama</code>. Without administrator rights, add <code>--appdir=~/Applications</code>.</p>
 <p>Or by hand:</p>
 <ol>
 <li>Download the <code>.dmg</code> from <a href="https://github.com/florianPat/colima-ui/releases/latest">the latest release of the app</a> and drag ColimaUI into Applications. Without administrator rights, use a folder named <code>Applications</code> in your home folder. From there the app also updates itself without a password.</li>
