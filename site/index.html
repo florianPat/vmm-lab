@@ -72,7 +72,7 @@
   </div>
 </section>
 
-<section class="wrap section split">
+<section class="wrap section split trail">
   <h2>What changes for you</h2>
   <dl class="facts">
     <dt>Your editor and your containers see the same files</dt>
@@ -89,21 +89,23 @@
 </section>
 
 <section class="wrap section">
+  <div class="trail">
   <h2>The app</h2>
   <p>It shows containers, Compose projects, images, volumes and networks in one window. You can read logs, open a terminal, clean up disk space, update the VM and start local AI models with Ollama. It is our fork of ColimaUI and keeps that name.</p>
-  <figure style="margin-top:2rem">
+  </div>
+  <figure class="trail-in" style="margin-top:2rem">
     <picture><source type="image/avif" srcset="img/app-dashboard-1120.avif 1120w, img/app-dashboard.avif 1920w" sizes="(min-width: 70rem) 67.5rem, calc(100vw - 2.5rem)">
     <img class="shot" loading="lazy" decoding="async" src="img/app-dashboard.webp" width="1280" height="800" alt="The dashboard shows running and stopped VMs, CPU, memory and disk use, and the number of containers, images, volumes and networks."></picture>
     <figcaption>The dashboard. Sample data.</figcaption>
   </figure>
-  <figure style="margin-top:2rem">
+  <figure class="trail-out" style="margin-top:2rem">
     <picture><source type="image/avif" srcset="img/app-compose.avif">
     <img class="shot" loading="lazy" decoding="async" src="img/app-compose.webp" width="1240" height="720" alt="A Compose project with its services: status, published ports, and buttons for logs and a terminal."></picture>
     <figcaption>The services of a Compose project. Sample data.</figcaption>
   </figure>
 </section>
 
-<section class="wrap section split">
+<section class="wrap section split trail">
   <h2>What is inside</h2>
   <div>
     <p style="margin-top:0">Most of this is the work of other open source projects. We patch it, pin the versions and put it into one installer.</p>
@@ -119,7 +121,7 @@
   </div>
 </section>
 
-<section class="wrap section" id="native">
+<section class="wrap section trail" id="native">
   <h2>How close to the Mac itself?</h2>
   <p>The project folder is on the Mac. The tool runs once directly there and once in a container. 1.00× means equally fast.</p>
   <div class="scroll" tabindex="0">
@@ -140,7 +142,7 @@
   </div>
 </section>
 
-<section class="wrap section" id="numbers">
+<section class="wrap section trail" id="numbers">
   <h2>Measured against OrbStack</h2>
   <p>Installing npm packages is level or faster. OrbStack starts much faster, uses less memory and moves more HTTP traffic.</p>
   <div class="scroll">
@@ -184,7 +186,7 @@
   <p class="soft">The memory values count part of our VM’s cache twice. Counted once, an earlier build used 1249 MB against 506 MB. These are results from one machine and several builds, none of them the current one, so yours will differ. Every round is in the <a href="lab-notes.html">lab notes</a>.</p>
 </section>
 
-<section class="wrap section split" id="limits">
+<section class="wrap section split trail" id="limits">
   <h2>What does not work well yet</h2>
   <ul style="margin-top:0">
     <li>File watchers can miss changes when thousands of files change at once, for example during a large <code>git checkout</code>. Polling avoids that.</li>
@@ -193,7 +195,7 @@
   </ul>
 </section>
 
-<section class="wrap section">
+<section class="wrap section trail">
   <h2>Questions</h2>
   <div style="margin-top:2rem">
   <details><summary>Does it cost anything?</summary>
@@ -213,6 +215,13 @@
   </div>
 </section>
 </main>
+<div class="wrap gold" aria-hidden="true"><i></i>
+  <svg class="pot" viewBox="0 0 200 172">
+<g class="line" fill="#ffd93b" stroke-width="9"><circle cx="72" cy="42" r="21"/><circle cx="128" cy="40" r="21"/><circle cx="44" cy="62" r="21"/><circle cx="156" cy="62" r="21"/><circle cx="100" cy="54" r="25"/></g>
+<g class="line" fill="#a4cd2f" stroke-width="11" stroke-linejoin="round"><path d="M48 150L40 166H62L68 156M152 150L160 166H138L132 156"/><path d="M30 88C2 130 28 160 66 160H134C172 160 198 130 170 88Z"/><rect x="14" y="66" width="172" height="25" rx="12"/></g>
+<path d="M88 112V136M112 112V136" stroke="#000" stroke-width="9"/>
+</svg>
+</div>
 <footer class="wrap">
   <p>An independent fork, not affiliated with the Colima or ColimaUI projects. It builds on <a href="https://github.com/abiosoft/colima">Colima</a> by Abiola Ibrahim and contributors, and on <a href="https://github.com/vnknowledge2014/colima-ui">ColimaUI</a> by vnknowledge2014. The llama is a new drawing based on the Colima logo by Daniel Hodvogner.</p>
   <p>Source: <a href="https://github.com/florianPat/vmm-lab">VM stack</a> and <a href="https://github.com/florianPat/colima-ui">app</a></p>

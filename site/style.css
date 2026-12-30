@@ -8,6 +8,7 @@
   --green: #a4cd2f;
   --mono: ui-monospace, "SF Mac Mono", Menlo, Consolas, monospace;
   --gap: clamp(5rem, 11vw, 9rem);
+  --rainbow: linear-gradient(90deg, #ff4b4b 16.67%, #ff9a2e 0 33.33%, #ffd93b 0 50%, #5ac83c 0 66.67%, #35a7ff 0 83.33%, #9a5bf0 0);
 }
 
 * { box-sizing: border-box; }
@@ -61,7 +62,7 @@ pre code { display: block; max-width: none; padding: 0; background: none; line-h
 .llama .body { fill: var(--bg); }
 .llama .eye { fill: var(--ink); }
 
-/* The rainbow leaves the llama, falls behind the window and lands on the install panel. */
+/* The rainbow leaves the llama, falls behind the window and the install panel, then follows the page margin. */
 .pour { position: relative; isolation: isolate; grid-column: 1 / -1; padding-bottom: clamp(5rem, 11vw, 9rem); }
 .pour::before {
   content: "";
@@ -71,14 +72,69 @@ pre code { display: block; max-width: none; padding: 0; background: none; line-h
   bottom: 0;
   right: calc(var(--w) * .8071);
   width: calc(var(--w) * .1929);
-  background: linear-gradient(90deg, #ff4b4b 16.67%, #ff9a2e 0 33.33%, #ffd93b 0 50%, #5ac83c 0 66.67%, #35a7ff 0 83.33%, #9a5bf0 0);
+  background: var(--rainbow);
 }
 figure { margin: 0; }
 .shot { display: block; width: 100%; height: auto; border: 1px solid light-dark(#000, #444); border-radius: 12px; }
 figcaption { margin-top: .9rem; font-size: .9375rem; max-width: 58%; }
 
-.panel { border: 3px solid var(--ink); border-radius: 14px; padding: clamp(1.25rem, 4vw, 3rem); }
+.panel { background: var(--bg); border: 3px solid var(--ink); border-radius: 14px; padding: clamp(1.25rem, 4vw, 3rem); }
 .panel-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2rem 3.5rem; margin-top: 2rem; }
+
+/* The margin is the only column that is free of text at every width. --s: stripe, --off: its distance from the content, --r: inner radius of a bend. */
+:root {
+  --margin: max(1.25rem, (100vw - 67.5rem) / 2);
+  --s: min(var(--margin) * .6, 60px);
+  --off: min(var(--margin) * .2, 2rem);
+  --r: calc(var(--s) * .75 + 1rem);
+  --bend: calc(var(--r) + var(--s));
+  --drop: calc(var(--r) * 2 - var(--off));
+}
+main { isolation: isolate; }
+.trail, .trail-in, .trail-out, .panel, .gold { position: relative; }
+.trail::after, .trail-in::after, .trail-out::after, .panel::after, .gold::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: calc(var(--gap) * -1 - 1px);
+  bottom: 0;
+  right: calc((var(--off) + var(--s)) * -1);
+  width: var(--s);
+  background: var(--rainbow);
+}
+.trail-in::before, .trail-out::before, .panel::before, .gold::before, .gold i {
+  --c1: #ff4b4b; --c2: #ff9a2e; --c3: #ffd93b; --c4: #5ac83c; --c5: #35a7ff; --c6: #9a5bf0;
+  --b: calc(var(--s) / 6);
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: calc((var(--off) + var(--s)) * -1);
+  width: var(--bend);
+  height: var(--bend);
+  background: radial-gradient(circle at var(--at),
+    #0000 calc(var(--r) - .5px), var(--c1) calc(var(--r) + .5px) calc(var(--r) + var(--b) - .5px),
+    var(--c2) calc(var(--r) + var(--b) + .5px) calc(var(--r) + var(--b) * 2 - .5px),
+    var(--c3) calc(var(--r) + var(--b) * 2 + .5px) calc(var(--r) + var(--b) * 3 - .5px),
+    var(--c4) calc(var(--r) + var(--b) * 3 + .5px) calc(var(--r) + var(--b) * 4 - .5px),
+    var(--c5) calc(var(--r) + var(--b) * 4 + .5px) calc(var(--r) + var(--b) * 5 - .5px),
+    var(--c6) calc(var(--r) + var(--b) * 5 + .5px) calc(var(--r) + var(--s) - .5px), #0000 calc(var(--r) + var(--s) + .5px));
+}
+.panel::before { --at: 0 100%; bottom: 3rem; }
+.panel::after { top: auto; height: calc(3rem + 1px); }
+.panel::before, .panel::after { translate: 3px 3px; } /* the panel border */
+.trail:has(+ .trail-in)::after { bottom: -4rem; }
+.trail-in::before { --at: 0 0; top: calc(2rem - 1px); }
+.trail-in::after { top: 50%; bottom: -4rem; right: var(--drop); }
+.trail-in figcaption { max-width: calc(100% - var(--drop) - var(--s) - 1rem); }
+.trail-out::before { --at: 0 100%; top: 2rem; }
+.trail-out::after { top: calc(2rem + var(--bend) - 1px); }
+.gold { isolation: isolate; padding-top: calc(var(--r) * 2 + var(--s) + 2rem); }
+.gold::before { --at: 0 0; top: 0; }
+.gold i { --at: 100% 100%; --c1: #9a5bf0; --c2: #35a7ff; --c3: #5ac83c; --c4: #ffd93b; --c5: #ff9a2e; --c6: #ff4b4b; top: var(--r); right: calc(var(--r) - var(--off)); }
+.gold::after { top: calc(var(--r) + var(--bend) - 1px); bottom: 3rem; right: var(--drop); }
+.pot { --p: calc(5.5rem + var(--s) * 1.3); display: block; width: var(--p); margin-left: auto; margin-right: calc(var(--drop) + var(--s) / 2 - var(--p) / 2); }
+.pot .line { stroke: var(--ink); }
+.gold + footer { margin-top: 0; }
 
 .section { margin-top: var(--gap); }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1.5rem 3.5rem; }
