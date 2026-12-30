@@ -5,6 +5,9 @@ Docker Desktop 4.102 on Docker VMM; Colima profiles `vz` and `krun`, each 11 CPU
 
 ## Quick start: use the krun stack
 
+**Packlama** is the name of the whole: the VM package from here (Colima, Lima, krunkit, libkrun) and the app
+[ColimaUI](https://github.com/florianPat/colima-ui), which contains the package and sets it up.
+
 Apple Silicon, the docker CLI (e.g. from Docker Desktop), about 15 GiB free. Everything goes into `~/.krun-lab`; Homebrew's Colima,
 Docker Desktop and your other profiles stay as they are. Details: [install/README.md](install/README.md).
 
