@@ -136,6 +136,7 @@ test_bundle() {
   fi
   same "kernel" "$(vm uname -r)" "$(awk '$1 == "kernel" { print $2 }' "$new/MANIFEST")"
   # The installer only notes this, because files still work, just slower.
+  same "module comes compiled" "$(vm sh -c 'cd /lib/modules/$(uname -r)/updates && find . -type f; command -v dkms || true' | tr '\n' ' ')" "./virtiofs.ko.zst "
   if [[ $(vm cat /sys/module/virtiofs/parameters/fast 2>/dev/null) -gt 0 ]]; then ok "krunfs runs on this kernel"; else bad "krunfs does not fit this kernel"; fi
 
   title "Newest Docker"
@@ -143,6 +144,10 @@ test_bundle() {
     same "Engine" "docker-v$(dk version -f '{{.Server.Version}}')" "$(latest moby/moby)"
   else
     bad "colima update fails, see $log"
+  fi
+  # The installer may have pointed docker to Homebrew's plugins; the downloaded ones are to be tested.
+  if [[ -s $home/.docker/config.json ]]; then
+    jq 'del(.cliPluginsExtraDirs)' "$home/.docker/config.json" >"$home/config" && cp "$home/config" "$home/.docker/config.json"
   fi
   for p in compose buildx; do
     want=$(latest docker/$p)
