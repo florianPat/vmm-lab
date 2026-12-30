@@ -89,6 +89,8 @@ cp "$build/krunkit/edk2/KRUN_EFI.silent.fd" "$p/share/krunkit/"
 echo "== guest"
 export_tree guest/virtiofs-poll $MODULE "$p/guest/virtiofs-poll"
 export_tree guest/notify-agent $AGENT "$p/guest/notify-agent"
+(cd "$here/files/krun-runc" && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags '-s -w' -o "$p/guest/krun-runc" .)
+cp "$here/files/krun-runc/ssh_known_hosts" "$p/guest/"
 
 echo "== licences"
 mkdir -p "$p/licenses"
@@ -96,7 +98,7 @@ mkdir -p "$p/licenses"
 cp "$here/files/licenses/"* "$p/licenses/"
 
 install -m 0755 "$here/files/krun-colima" "$here/files/krun-migrate" "$here/files/krun-netcheck" "$here/files/krun-debug" "$here/files/krun-files" "$here/files/krun-volumes" \
-  "$here/files/krun-configure" "$here/files/krun-unconfigure" "$here/files/krun-autostart" "$here/files/krun-ui" "$here/files/krun-docker-tools" "$p/bin/"
+  "$here/files/krun-configure" "$here/files/krun-unconfigure" "$here/files/krun-autostart" "$here/files/krun-ui" "$here/files/krun-docker-tools" "$here/files/krun-ssh-agent" "$p/bin/"
 install -m 0755 "$here/files/krunkit" "$here/files/colima" "$p/libexec/"
 install -m 0755 "$here/files/provision.sh" "$p/guest/"
 install -m 0755 "$here/install.sh" "$here/uninstall.sh" "$out/"

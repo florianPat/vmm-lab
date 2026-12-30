@@ -1,0 +1,38 @@
+#!/bin/bash
+# Usage: krun-ssh-agent on|off|status [-p PROFILE]
+# on: every container gets the SSH agent of the Mac from its next start, without a mount or a variable of its own.
+set -euo pipefail
+
+usage() { echo "usage: krun-ssh-agent on|off|status [-p PROFILE]" >&2; exit 2; }
+mode=${1:-}
+[[ $mode == on || $mode == off || $mode == status ]] || usage
+shift
+profile=krun
+while (($#)); do
+  case $1 in
+    -p) profile=${2:?-p needs a profile}; shift 2 ;;
+    *) usage ;;
+  esac
+done
+prefix=$(cd "$(dirname "$0")/.." && pwd)
+marker=$prefix/home/$profile/ssh-agent-on
+[[ -d $prefix/home/$profile ]] || { echo "krun-ssh-agent: no profile $profile in $prefix" >&2; exit 1; }
+
+if [[ $mode == status ]]; then
+  if [[ -e $marker ]]; then echo on; else echo off; fi
+  exit 0
+fi
+"$prefix/bin/krun-colima" status -p "$profile" >/dev/null 2>&1 ||
+  { echo "krun-ssh-agent: the VM of $profile does not run; start it first" >&2; exit 1; }
+guest() { "$prefix/bin/krun-colima" ssh -p "$profile" -- sudo sh -c "$1"; }
+runc=/usr/local/lib/krun-lab/krun-runc
+if [[ $mode == on ]]; then
+  guest "test -x $runc && $runc --version >/dev/null && ln -sfn $runc /usr/local/sbin/runc" ||
+    { echo "krun-ssh-agent: the VM is too old for this; run install.sh again" >&2; exit 1; }
+  touch "$marker"
+  echo "SSH agent on for all containers of $profile, from their next start"
+else
+  guest "[ \"\$(readlink /usr/local/sbin/runc)\" != $runc ] || rm /usr/local/sbin/runc"
+  rm -f "$marker"
+  echo "SSH agent off for $profile; running containers can reach it until they are restarted"
+fi

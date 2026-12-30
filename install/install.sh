@@ -201,6 +201,10 @@ rm -rf "$dir"
 if [[ $(g sh -c 'test -L /run/host-services/ssh-auth.sock && echo yes') == yes ]]; then
   check "SSH agent in a container" ok "$(docker --context "$ctx" run --rm -v /run/host-services/ssh-auth.sock:/s --user 65534 alpine:3 sh -c 'test -S /s && test -w /s && echo ok' 2>&1 | tail -1)"
 fi
+if [[ $("$prefix/bin/krun-ssh-agent" status -p "$profile") == on ]]; then
+  "$prefix/bin/krun-ssh-agent" on -p "$profile"
+  check "SSH agent in every container" /run/host-services/ssh-auth.sock "$(docker --context "$ctx" run --rm alpine:3 sh -c 'echo "$SSH_AUTH_SOCK"' 2>&1 | tail -1)"
+fi
 for v in ${volumes[@]+"${volumes[@]}"}; do
   # Without the share Docker would show an empty directory of the VM. Comparing listings writes nothing to the volume.
   if [[ $(docker --context "$ctx" run --rm -v "$v:/w:ro" alpine:3 ls -A /w 2>&1 | LC_ALL=C sort) == "$(ls -A "$v" | LC_ALL=C sort)" ]]; then

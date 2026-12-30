@@ -110,6 +110,16 @@ No agent container is needed. The VM forwards the SSH agent of the Mac to a fixe
   `IgnoreUnknown UseKeychain` above it, otherwise `ssh` on Linux stops with an error.
 - `known_hosts` has to come from the image or from the mounted `~/.ssh`.
 
+To give the agent to every container without touching the projects:
+
+    ~/.krun-lab/bin/krun-ssh-agent on       # off, status; in ColimaUI: Settings, SSH Agent
+
+- It is off by default: any container, also one from an image you do not know, can then sign in with your keys.
+- Containers get it at their next start. `SSH_AUTH_SOCK` is set for `docker exec` too. A project that sets its own
+  `SSH_AUTH_SOCK` keeps that.
+- The host keys of GitHub, GitLab and Bitbucket are added as `/etc/ssh/ssh_known_hosts`, unless the image has that file.
+- Builds do not get the agent; use `RUN --mount=type=ssh` and `docker build --ssh default` there.
+
 ## Switching from Docker Desktop
 
 - Volumes do not move by themselves. Copy them with `krun-migrate` while both Docker Desktop and the profile run.

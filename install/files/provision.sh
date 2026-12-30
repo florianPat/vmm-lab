@@ -55,6 +55,10 @@ put() { # <mode> <dst>, content on stdin; returns 0 if the file changed
   if cmp -s "$tmp" "$2"; then rm -f "$tmp"; return 1; fi
   install -m "$1" "$tmp" "$2" && rm -f "$tmp"
 }
+# krun-ssh-agent (Mac side) links krun-runc before Docker's runc.
+mkdir -p /usr/local/lib/krun-lab
+put 0755 /usr/local/lib/krun-lab/krun-runc <"$src/krun-runc" || true
+put 0644 /usr/local/lib/krun-lab/ssh_known_hosts <"$src/ssh_known_hosts" || true
 if ! installed samba; then
   apt-get update -q
   # policy-rc.d keeps the package's smbd (all interfaces, port 445) from starting before our smb.conf is in place.
