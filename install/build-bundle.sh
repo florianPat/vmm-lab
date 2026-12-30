@@ -9,7 +9,7 @@ name=${NAME:-krun-lab-$(date +%Y%m%d)}
 build=$here/build
 out=$here/dist/$name
 
-LIBKRUN=f66e1e6d KRUNKIT=a096d4aa COLIMA=869c89c LIMA=535dc327 MODULE=ad171a0 AGENT=a2dadad
+LIBKRUN=f66e1e6d KRUNKIT=a096d4aa COLIMA=869c89c LIMA=535dc327 MODULE=31cd8c0 AGENT=a2dadad
 repos=(
   "libkrun lab/round37 $LIBKRUN"
   "krunkit v1.3.2 $KRUNKIT"
@@ -19,7 +19,7 @@ repos=(
   "guest/notify-agent main $AGENT"
 )
 # The guest kernel the module is tested with; install.sh reads it from MANIFEST.
-KERNEL=7.0.0-44-generic
+KERNEL=7.0.0-56-generic
 
 for r in "${repos[@]}"; do
   read -r repo branch commit <<<"$r"

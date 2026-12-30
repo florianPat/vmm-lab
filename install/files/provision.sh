@@ -8,6 +8,15 @@ export DEBIAN_FRONTEND=noninteractive
 
 installed() { [[ $(dpkg-query -W -f '${Status}' "$1" 2>/dev/null) == *' ok installed' ]]; }
 
+# Before the kernel: its package builds every module DKMS knows, which with the sources of an older bundle needs a
+# download from Launchpad, and fails the installation when that is down.
+dst=/usr/src/virtiofs-poll-1
+if ! diff -rq "$src/virtiofs-poll" "$dst" >/dev/null 2>&1; then
+  dkms remove virtiofs-poll/1 --all >/dev/null 2>&1 || true
+  rm -rf "$dst"
+  cp -r "$src/virtiofs-poll" "$dst"
+fi
+
 missing=()
 for p in dkms "linux-image-$kernel" "linux-modules-$kernel" "linux-headers-$kernel"; do
   installed "$p" || missing+=("$p")
@@ -25,12 +34,6 @@ if ((${#missing[@]})); then
 fi
 test -e "/boot/vmlinuz-$kernel"
 
-dst=/usr/src/virtiofs-poll-1
-if ! diff -rq "$src/virtiofs-poll" "$dst" >/dev/null 2>&1; then
-  dkms remove virtiofs-poll/1 --all >/dev/null 2>&1 || true
-  rm -rf "$dst"
-  cp -r "$src/virtiofs-poll" "$dst"
-fi
 if [[ $(dkms status -m virtiofs-poll -v 1 -k "$kernel") != *installed* ]]; then
   dkms install virtiofs-poll/1 -k "$kernel"
 fi
@@ -228,11 +231,12 @@ for arg in $kernel_args; do grep -qw "$arg" /proc/cmdline || reboot=1; done
 # A rebuilt module (new bundle) is only loaded at the next boot.
 [[ $(modinfo -k "$kernel" -F srcversion virtiofs 2>/dev/null) == "$(cat /sys/module/virtiofs/srcversion 2>/dev/null)" ]] || reboot=1
 
-# Disk space: the cloud image's 6.x kernel goes once the tested kernel runs, the journal is capped, the data disk
+# Disk space: older kernels go once the tested kernel runs, the journal is capped, the data disk
 # (which Lima mounts without discard) is trimmed daily instead of weekly, apt's package cache is dropped.
 if [[ $(uname -r) == "$kernel" ]]; then
-  old=$(dpkg-query -W -f '${Package} ${Status}\n' linux-image-virtual linux-headers-virtual 'linux-image-6.*' \
-    'linux-modules-6.*' 'linux-modules-extra-6.*' 'linux-headers-6.*' 2>/dev/null | awk '/ installed$/ { print $1 }' || true)
+  old=$(dpkg-query -W -f '${Package} ${Status}\n' linux-image-virtual linux-headers-virtual 'linux-image-[67].*' \
+    'linux-modules-[67].*' 'linux-modules-extra-[67].*' 'linux-headers-[67].*' 'linux-hwe-*-headers-*' 2>/dev/null |
+    awk -v keep="${kernel%-generic}" '/ installed$/ && $1 !~ keep"(-|$)" { print $1 }' || true)
   if [[ -n $old ]]; then apt-get purge -y -q $old >/dev/null; fi
 fi
 mkdir -p /etc/systemd/journald.conf.d /etc/systemd/system/fstrim.timer.d

@@ -340,7 +340,7 @@ its models, and `~/.docker` with your registry logins.
 
 ## Known limits
 
-- The guest module is built for one kernel (7.0.0-44-generic, pinned through GRUB). DKMS rebuilds it when apt
+- The guest module is built for one kernel (7.0.0-56-generic, pinned through GRUB). DKMS rebuilds it when apt
   installs another 7.0 kernel, by fetching that kernel's sources from Ubuntu's git; if that fails, apt reports a
   DKMS error and the stock module is used after a restart (works, slower than Docker Desktop).
 - File watchers inside containers (inotify: webpack, vite, chokidar, nodemon, `fs.watch`) see changes made on the

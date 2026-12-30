@@ -107,7 +107,7 @@ The lab started on 12 December 2026 as a comparison of Colima, Lima and krunkit 
 | `bench/` | scripts, see below |
 | `site/` | the website; `npm ci && npm run build` writes it to `site/_site`, this README becomes its "Lab notes" page |
 | `results/` | CSV and JSON output; raw logs, samples and profiles named below stay local and are not in git |
-| `guest/virtiofs-poll/` | git repo: Ubuntu 7.0.0-44 `virtio_fs.c` as an out-of-tree module with `poll_us` and `/dev/virtiofs-notify` |
+| `guest/virtiofs-poll/` | git repo: Ubuntu 7.0.0-56 `virtio_fs.c` as an out-of-tree module with `poll_us` and `/dev/virtiofs-notify` |
 | `guest/notify-agent/` | git repo: guest agent forwarding host change notifications (vsock 1030) to `/dev/virtiofs-notify` |
 | `notify-bin/krunkit` | krunkit wrapper adding the notification vsock port; first in PATH only with `KRUN_FS_NOTIFY=1` |
 | `app-storm/` | APFS clone of `app/` for the `git checkout` storm |
