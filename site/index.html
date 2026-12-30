@@ -182,7 +182,6 @@
   <h2>What does not work well yet</h2>
   <ul style="margin-top:0">
     <li>File watchers can miss changes when thousands of files change at once, for example during a large <code>git checkout</code>. Polling avoids that.</li>
-    <li>Containers see your home directory, <code>/tmp</code>, <code>/var/folders</code> and APFS volumes on the internal disk. Any other path shows up as an empty folder, without an error.</li>
     <li>Docker runs containers without AppArmor in this VM.</li>
     <li>The Linux kernel in the VM does not update itself. New versions come with a new release.</li>
   </ul>
