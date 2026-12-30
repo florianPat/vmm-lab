@@ -132,8 +132,7 @@ main { isolation: isolate; }
 .gold::before { --at: 0 0; top: 0; }
 .gold i { --at: 100% 100%; --c1: #9a5bf0; --c2: #35a7ff; --c3: #5ac83c; --c4: #ffd93b; --c5: #ff9a2e; --c6: #ff4b4b; top: var(--r); right: calc(var(--r) - var(--off)); }
 .gold::after { top: calc(var(--r) + var(--bend) - 1px); bottom: 3rem; right: var(--drop); }
-.pot { --p: calc(5.5rem + var(--s) * 1.3); display: block; width: var(--p); margin-left: auto; margin-right: calc(var(--drop) + var(--s) / 2 - var(--p) / 2); }
-.pot .line { stroke: var(--ink); }
+.pot { --p: calc(6.5rem + var(--s) * 2); display: block; width: var(--p); height: auto; margin-left: auto; margin-right: calc(var(--drop) + var(--s) / 2 - var(--p) / 2); }
 .gold + footer { margin-top: 0; }
 
 .section { margin-top: var(--gap); }
