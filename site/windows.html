@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker on Windows: tips for developers – Packlama</title>
+<meta name="description" content="Where to keep projects, how to connect VS Code and JetBrains IDEs to WSL, and what to check on company laptops.">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="wrap top">
+  <a class="brand" href="index.html"><img src="img/icon.svg" alt="" width="44" height="44"><span>Packlama</span></a>
+  <nav aria-label="Main">
+    <a href="index.html">Overview</a>
+    <a href="docs.html">Guide</a>
+    <a href="windows.html" aria-current="page">Windows (WSL)</a>
+    <a href="lab-notes.html">Lab notes</a>
+    <a href="de/windows.html" lang="de" hreflang="de">Deutsch</a>
+  </nav>
+</header>
+<main id="content">
+<div class="wrap doc">
+<nav class="toc" aria-label="On this page"><strong>On this page</strong><ul>
+<li><a href="#setup">Set it up</a></li><li><a href="#ide">Which IDE, which way</a></li><li><a href="#files">Where files belong</a></li><li><a href="#vscode">VS Code</a></li><li><a href="#jetbrains">JetBrains IDEs</a></li><li><a href="#docker">Docker in WSL</a></li><li><a href="#leave">Leave these alone</a></li><li><a href="#company">Company laptops</a></li></ul></nav>
+<div>
+<h1>Docker on Windows</h1>
+<p class="lead">Our stack is for the Mac only. These tips help if you or your colleagues work on Windows with WSL, the Linux that runs inside Windows.</p>
+<div class="note"><p>These tips come from research in documentation and bug reports on 29 December 2026. We have not tested them on Windows.</p></div>
+
+<h2 id="setup">Set it up</h2>
+<p>You do not need Docker Desktop. Docker’s free engine runs inside WSL.</p>
+<ol>
+<li>In PowerShell as administrator: <code>wsl --install -d Ubuntu</code>, then restart Windows.</li>
+<li>In Ubuntu, follow <a href="https://docs.docker.com/engine/install/ubuntu/">Docker’s own instructions for the engine</a>. They include Compose and buildx.</li>
+<li>Use docker without sudo: <code>sudo usermod -aG docker $USER</code>, then close Ubuntu and open it again. Everybody in this group has root rights in Ubuntu.</li>
+<li>Check it with <code>docker run --rm hello-world</code>.</li>
+<li>Clone your projects to <code>~/projects</code> and open them as described below.</li>
+</ol>
+
+<h2 id="ide">Which IDE, which way</h2>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th scope="col">IDE</th><th scope="col">Open WSL projects with</th></tr></thead>
+<tbody>
+<tr><th scope="row">VS Code</th><td><a href="#vscode">the WSL extension</a>, <code>code .</code></td></tr>
+<tr><th scope="row">PhpStorm, WebStorm, IntelliJ IDEA from 2026.2</th><td><a href="#jetbrains">Native Mode</a></td></tr>
+<tr><th scope="row">RubyMine from 2026.3</th><td>Native Mode, the default there</td></tr>
+<tr><th scope="row">Older JetBrains versions</th><td>an update, otherwise Remote Development</td></tr>
+</tbody></table></div>
+
+<h2 id="files">Keep projects in Linux</h2>
+<p>Clone projects to a folder such as <code>~/projects</code> in WSL, not to <code>C:\</code>. Run Git, Composer, npm and Lando in the WSL terminal too.</p>
+<p>Windows and WSL are two systems with a border between them, and every file that crosses it costs time. Microsoft itself calls access through <code>\\wsl.localhost</code> <a href="https://learn.microsoft.com/en-us/windows/dev-environment/wsl-interop">slow and meant for occasional use</a>. Folders with many small files, such as <code>vendor</code> and <code>node_modules</code>, suffer most. In the other direction, changes that Windows programs make under <code>/mnt/c</code> <a href="https://github.com/microsoft/WSL/issues/4739">trigger no file events in Linux</a>, so watchers miss them.</p>
+
+<h2 id="vscode">VS Code: use the WSL extension</h2>
+<p>The extension splits VS Code in two. The window stays on Windows, while the part that reads files, runs Git and watches for changes works inside Linux. Only what you see crosses the border.</p>
+<ol>
+<li>Install the <a href="https://code.visualstudio.com/docs/remote/wsl">WSL extension</a>.</li>
+<li>Go to your project in the WSL terminal and run <code>code .</code></li>
+<li>Check the bottom left corner of the window. It must say “WSL”.</li>
+<li>Add <code>vendor</code>, <code>node_modules</code> and cache folders to <code>files.watcherExclude</code>.</li>
+</ol>
+
+<h2 id="jetbrains">JetBrains: Native Mode from 2026.2</h2>
+<p>The idea is similar. The IDE stays a normal Windows program, and a small helper in WSL reads files and starts processes for it. JetBrains has <a href="https://platform.jetbrains.com/t/native-mode-for-wsl-is-now-the-recommended-approach-what-does-it-mean-for-plugin-developers/5024">recommended this since 2026.2</a> for IntelliJ IDEA, WebStorm and PhpStorm.</p>
+<ol>
+<li>Update the IDE to 2026.2 or newer.</li>
+<li>Open the project directly from WSL.</li>
+<li>Exclude cache folders from the index.</li>
+</ol>
+<p>If you cannot update, use Remote Development. It still works but is no longer the recommended way for WSL. We found no independent reports on Native Mode with large projects yet.</p>
+
+<h2 id="docker">Docker in WSL</h2>
+<ul>
+<li>Docker Engine (Docker CE) can run directly in a WSL distribution such as Ubuntu with systemd. Do not run it together with Docker Desktop in the same distribution.</li>
+<li>Containers may stop when no terminal is open, because systemd services <a href="https://learn.microsoft.com/en-us/windows/wsl/systemd">do not keep WSL alive</a>. The setting <code>instanceIdleTimeout=-1</code> is the documented way around it; check <code>vmIdleTimeout</code> as well.</li>
+<li><code>lando setup</code> <a href="https://docs.lando.dev/install/wsl.html">installs Docker Desktop</a> in WSL. Try Lando with Docker CE on a test project first; we do not know if it works without changes.</li>
+<li>Never open the Docker API over TCP without TLS. Docker warns that others could get <a href="https://docs.docker.com/engine/daemon/remote-access/">root access</a>.</li>
+<li>Keep WSL current with <code>wsl --update</code>.</li>
+<li>Make a backup before larger changes: <code>wsl --export &lt;distribution&gt; &lt;file&gt;</code>.</li>
+</ul>
+
+<h2 id="leave">Leave these settings alone</h2>
+<ul>
+<li><code>sparseVhd</code> is experimental, with open reports of <a href="https://github.com/microsoft/WSL/issues/42581">write errors</a> and <a href="https://github.com/microsoft/WSL/issues/41837">a damaged disk</a>.</li>
+<li><code>virtiofs</code> is experimental and only speeds up Windows drives in Linux, not the access from Windows to your Linux files. There are <a href="https://github.com/microsoft/WSL/issues/41991">open permission errors</a> with Docker mounts.</li>
+<li><code>networkingMode=mirrored</code> is worth a try for VPN or network trouble, but not as a default.</li>
+<li><code>memory</code> is half of your RAM by default. Lower it only if Windows runs short.</li>
+</ul>
+
+<h2 id="company">Company laptops</h2>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th scope="col">Problem</th><th scope="col">What helps</th></tr></thead>
+<tbody>
+<tr><th scope="row">WSL is blocked</th><td>Only IT can allow it, through <a href="https://learn.microsoft.com/en-us/windows/wsl/intune">a policy</a>. Ask before you plan a rollout.</td></tr>
+<tr><th scope="row">No admin rights</th><td>The first setup needs them <a href="https://learn.microsoft.com/en-us/windows/wsl/install">once, plus a restart</a>.</td></tr>
+<tr><th scope="row">Microsoft Store is blocked</th><td><code>wsl --install --web-download</code> and <code>wsl --update --web-download</code></td></tr>
+<tr><th scope="row">VPN trouble</th><td>Check in this order: DNS (leave <code>dnsTunneling</code> on), then <code>mirrored</code>, then the MTU of <code>eth0</code>. Some VPNs <a href="https://learn.microsoft.com/en-us/windows/wsl/troubleshooting">do not work with mirrored mode</a>.</td></tr>
+<tr><th scope="row">Certificate errors</th><td>Add the company CA in WSL with <code>update-ca-certificates</code>, restart Docker, and add it to each image. Node needs <code>NODE_EXTRA_CA_CERTS</code>. Never switch off TLS checks. <a href="https://docs.ddev.com/en/stable/users/usage/networking/">DDEV describes the details</a>.</td></tr>
+<tr><th scope="row">Proxy</th><td>WSL’s <code>autoProxy</code> does not understand PAC files. Set the proxy separately for the Docker service and the client.</td></tr>
+<tr><th scope="row">Licence</th><td>Docker Desktop is free only for companies with fewer than 250 employees and less than 10 million US dollars in revenue. Docker Engine <a href="https://docs.docker.com/subscription/desktop-license/">stays free</a>.</td></tr>
+</tbody></table></div>
+</div></div>
+</main>
+<footer class="wrap">
+  <p>An independent fork, not affiliated with the Colima or ColimaUI projects. It builds on <a href="https://github.com/abiosoft/colima">Colima</a> by Abiola Ibrahim and contributors, and on <a href="https://github.com/vnknowledge2014/colima-ui">ColimaUI</a> by vnknowledge2014. The llama is a new drawing based on the Colima logo by Daniel Hodvogner.</p>
+  <p>Source: <a href="https://github.com/florianPat/vmm-lab">VM stack</a> and <a href="https://github.com/florianPat/colima-ui">app</a></p>
+</footer>
+</body>
+</html>

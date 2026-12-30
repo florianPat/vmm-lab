@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide: free Docker setup for the Mac – Packlama</title>
+<meta name="description" content="Install the stack, use it with Compose and Lando, move from Docker Desktop, and fix common problems.">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="wrap top">
+  <a class="brand" href="index.html"><img src="img/icon.svg" alt="" width="44" height="44"><span>Packlama</span></a>
+  <nav aria-label="Main">
+    <a href="index.html">Overview</a>
+    <a href="docs.html" aria-current="page">Guide</a>
+    <a href="windows.html">Windows (WSL)</a>
+    <a href="lab-notes.html">Lab notes</a>
+    <a href="de/docs.html" lang="de" hreflang="de">Deutsch</a>
+  </nav>
+</header>
+<main id="content">
+<div class="wrap doc">
+<nav class="toc" aria-label="On this page"><strong>On this page</strong><ul>
+<li><a href="#install">Install</a></li><li><a href="#terminal">Install without the app</a></li><li><a href="#compose">Daily use, Compose</a></li><li><a href="#lando">Lando</a></li><li><a href="#move">Move from Docker Desktop</a></li><li><a href="#colima">Move from Colima</a></li><li><a href="#ssh">SSH agent</a></li><li><a href="#volumes">Volumes and disks</a></li><li><a href="#update">Update</a></li><li><a href="#uninstall">Go back, uninstall</a></li><li><a href="#trouble">Troubleshooting</a></li></ul></nav>
+<div>
+<h1>Guide</h1>
+<p class="lead">From the first install to the way back out. You can do most of it in the app or in the terminal of your Mac.</p>
+
+<h2 id="install">Install</h2>
+<p>You need a Mac with Apple Silicon, macOS 27.3 or newer, about 15 GB of free disk space and internet access.</p>
+<ol>
+<li>Download the <code>.dmg</code> from <a href="https://github.com/florianPat/colima-ui/releases/latest">the latest release of the app</a> and drag ColimaUI into Applications. Without administrator rights, use a folder named <code>Applications</code> in your home folder. From there the app also updates itself without a password.</li>
+<li>Open it. Apple has not notarized the app. If macOS blocks it, open System Settings, go to Privacy &amp; Security and choose Open Anyway.</li>
+<li>Choose “Set up”. The app checks your Mac, installs the VM and offers to copy your data. If the <code>docker</code> command is missing, it can install it with Homebrew.</li>
+<li>At the end, choose whether <code>docker</code> in the terminal uses the new VM.</li>
+</ol>
+<p>The setup continues if you quit the app.</p>
+
+<h2 id="terminal">Install without the app</h2>
+<p>You need the docker CLI, for example from <code>brew install docker docker-compose docker-buildx</code>. Then run:</p>
+<pre tabindex="0"><code>cd ~/Downloads
+curl -fLO "$(curl -fsSL https://api.github.com/repos/florianPat/vmm-lab/releases/latest |
+  grep -o 'https://[^"]*/krun-lab-[0-9.-]*\.tar\.gz' | head -1)"
+tar -xzf krun-lab-*.tar.gz && cd krun-lab-*/
+./install.sh</code></pre>
+<p>The <a href="https://github.com/florianPat/vmm-lab/releases/latest">release page</a> lists the SHA-256 checksum. The installer creates the VM, restarts it once and checks the result. You can run it again at any time; it only changes what is missing.</p>
+<div class="scroll" tabindex="0"><table>
+<caption>Options you may want</caption>
+<thead><tr><th scope="col">Option</th><th scope="col">Meaning</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>--cpus N</code></th><td>CPUs for the VM. Default: all cores. Idle ones cost nothing.</td></tr>
+<tr><th scope="row"><code>--memory GiB</code></th><td>Memory for the VM. Default: half of your Mac’s, from 4 to 16.</td></tr>
+<tr><th scope="row"><code>--disk GiB</code></th><td>Largest size of the Docker disk. Default: 100. It takes only the space Docker uses.</td></tr>
+<tr><th scope="row"><code>--no-activate</code></th><td>Leave your docker context as it is.</td></tr>
+<tr><th scope="row"><code>--no-autostart</code></th><td>Do not start the VM when you log in.</td></tr>
+</tbody></table></div>
+<h2 id="compose">Daily use and Compose</h2>
+<p>After the installation your docker context points to the new VM, so the usual commands just work:</p>
+<pre tabindex="0"><code>docker context use colima-krun
+docker compose up -d</code></pre>
+<p>Keep projects in your home directory. The VM starts when you log in. To stop it, start it or give it other resources:</p>
+<pre tabindex="0"><code>~/.krun-lab/bin/krun-colima stop -p krun
+~/.krun-lab/bin/krun-colima start -p krun --cpu 6 --memory 12</code></pre>
+<p>Use <code>krun-colima</code> for this and not Homebrew’s <code>colima</code>, which does not know this VM.</p>
+
+<h2 id="lando">Lando</h2>
+<p>Released Lando versions ignore <code>DOCKER_HOST</code>. Set the engine for Lando itself:</p>
+<pre tabindex="0"><code>docker context use colima-krun
+export LANDO_ENGINE_CONFIG="{\"socketPath\":\"$HOME/.krun-lab/home/krun/docker.sock\",\"host\":\"127.0.0.1\",\"port\":2376}"
+lando start</code></pre>
+<p>Run <code>lando poweroff</code> on the old engine first. Both Lando proxies want ports 80 and 443, and Lando remembers other ports once it had to use them.</p>
+
+<h2 id="move">Move from Docker Desktop</h2>
+<p>The app copies your data during the setup, or later in Settings, Updates.</p>
+<p>To do it in the terminal, start both Docker Desktop and the new VM, then:</p>
+<pre tabindex="0"><code>lando poweroff                              # if you use Lando
+~/.krun-lab/bin/krun-migrate --dry-run      # shows what would be copied
+~/.krun-lab/bin/krun-migrate                # copies all named volumes
+~/.krun-lab/bin/krun-migrate --images       # optional: images too</code></pre>
+<ul>
+<li>It only reads from Docker Desktop. Names and labels stay the same, so projects find their data.</li>
+<li>It skips volumes that running containers use, so stop your databases first.</li>
+<li>It skips volumes that already exist in the new VM, and compares the number of files after each copy.</li>
+<li>It stops before copying if too little disk space would be left.</li>
+</ul>
+<div class="note"><p>Never let the new VM use Docker Desktop’s disk file directly. One disk in two VMs damages every volume on it.</p></div>
+
+<h2 id="colima">Move from Homebrew Colima</h2>
+<pre tabindex="0"><code>~/.krun-lab/bin/krun-migrate --from colima --dry-run
+~/.krun-lab/bin/krun-migrate --from colima</code></pre>
+<p>Both VMs must run when you start it. Where possible it clones the whole Docker disk, which takes seconds and stops both VMs for a moment. Otherwise it copies volumes and images and says why. Your Homebrew profile stays untouched.</p>
+
+<h2 id="ssh">SSH agent</h2>
+<p>The VM forwards the SSH agent of your Mac to the same path that Docker Desktop uses. Mount it where you need it:</p>
+<pre tabindex="0"><code>services:
+  app:
+    volumes: ["/run/host-services/ssh-auth.sock:/ssh-agent"]
+    environment: { SSH_AUTH_SOCK: /ssh-agent }</code></pre>
+<ul>
+<li>Containers can use the keys that <code>ssh-add -l</code> lists on the Mac. The private keys stay on the Mac.</li>
+<li>An agent such as 1Password or Secretive is used if it is set as <code>IdentityAgent</code> for all hosts in <code>~/.ssh/config</code>. Restart the VM after changing it.</li>
+<li>In a profile made with an older version, set <code>forwardAgent: true</code> in <code>~/.krun-lab/home/krun/colima.yaml</code> and restart the VM.</li>
+</ul>
+
+<h2 id="volumes">Volumes and disks</h2>
+<h3>Look into Docker volumes in Finder</h3>
+<pre tabindex="0"><code>~/.krun-lab/bin/krun-files mount
+open ~/.krun-lab/files/krun
+~/.krun-lab/bin/krun-files unmount    # before you stop the VM</code></pre>
+<p>You can edit volumes; the files of running containers are read-only. This is good for a look around, but too slow for a whole project.</p>
+<h3>Projects on another APFS volume</h3>
+<p>Volumes you made with Disk Utility on the internal disk are shared too. Run <code>install.sh</code> again after creating one. Names with spaces do not work, and removable disks are not supported.</p>
+
+<h2 id="update">Update</h2>
+<p>The app tells you about new versions of itself and of the VM, and asks before it restarts anything. An update of the VM restarts it, sometimes twice. Running containers stop. Only those with the restart policy <code>always</code> or <code>unless-stopped</code> come back by themselves. Volumes and settings stay.</p>
+<p>Without the app, download the new release of the VM and run <code>./install.sh</code> again.</p>
+<figure><img class="shot" loading="lazy" src="img/app-update.png" width="1280" height="800" alt="A dialog lists which containers stay stopped after the update and which come back, with the buttons Later and Restart VM and update.">
+<figcaption>The app names the containers that stop. Sample data.</figcaption></figure>
+
+<h2 id="uninstall">Go back or uninstall</h2>
+<p>In the app: Settings, Updates. There you can switch back to your previous Docker, copy data to it, or uninstall the VM and everything the setup installed. The terminal commands follow.</p>
+<p>To go back to your previous docker context and keep all data in the VM:</p>
+<pre tabindex="0"><code>~/.krun-lab/bin/krun-unconfigure -p krun    # back
+~/.krun-lab/bin/krun-configure -p krun      # and here again</code></pre>
+<p>Then start Docker Desktop or Colima yourself. To remove everything:</p>
+<pre tabindex="0"><code>~/.krun-lab/uninstall.sh --profile krun</code></pre>
+<div class="note"><p>Uninstalling deletes the VM with all its containers, images and volumes.</p></div>
+
+<h2 id="trouble">Troubleshooting</h2>
+<p>If your problem is not listed here, <a href="https://github.com/florianPat/colima-ui/issues">open an issue</a>.</p>
+<h3>The installer stops at a check</h3>
+<p>The message names the check. Fix the cause and run <code>./install.sh</code> again. The log is in <code>~/.krun-lab/provision.log</code>.</p>
+<h3>“failed to check krunkit version: signal: killed”</h3>
+<p>A signed file was overwritten. Run <code>./install.sh</code> again; it writes new files.</p>
+<h3>A folder is empty in the container</h3>
+<p>The path is not shared with the VM. Move the project into your home directory.</p>
+<h3>A file watcher misses changes</h3>
+<p>This can happen when thousands of files change at once. Let the watcher poll, for example with <code>CHOKIDAR_USEPOLLING=1</code>.</p>
+<h3>File access became slow after an upgrade in the VM</h3>
+<p>A new kernel was installed and our module does not fit it. Run <code>./install.sh</code> again; it starts the tested kernel.</p>
+<h3>Internal host names do not resolve over VPN</h3>
+<p>Compare what the Mac, the VM and a container see. All three should show the same addresses.</p>
+<pre tabindex="0"><code>~/.krun-lab/bin/krun-netcheck &lt;internal host&gt;</code></pre>
+</div></div>
+</main>
+<footer class="wrap">
+  <p>An independent fork, not affiliated with the Colima or ColimaUI projects. It builds on <a href="https://github.com/abiosoft/colima">Colima</a> by Abiola Ibrahim and contributors, and on <a href="https://github.com/vnknowledge2014/colima-ui">ColimaUI</a> by vnknowledge2014. The llama is a new drawing based on the Colima logo by Daniel Hodvogner.</p>
+  <p>Source: <a href="https://github.com/florianPat/vmm-lab">VM stack</a> and <a href="https://github.com/florianPat/colima-ui">app</a></p>
+</footer>
+</body>
+</html>

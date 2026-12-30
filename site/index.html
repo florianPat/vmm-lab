@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Docker setup for the Mac – Packlama</title>
+<meta name="description" content="A free, open Docker setup for Macs with Apple Silicon: Colima and Lima on krunkit with a patched libkrun, plus a desktop app.">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="wrap top">
+  <a class="brand" href="index.html"><img src="img/icon.svg" alt="" width="44" height="44"><span>Packlama</span></a>
+  <nav aria-label="Main">
+    <a href="index.html" aria-current="page">Overview</a>
+    <a href="docs.html">Guide</a>
+    <a href="windows.html">Windows (WSL)</a>
+    <a href="lab-notes.html">Lab notes</a>
+    <a href="de/index.html" lang="de" hreflang="de">Deutsch</a>
+  </nav>
+</header>
+<main id="content">
+<div class="wrap hero">
+  <div class="hero-text">
+    <h1>Docker on your Mac, free and in the open</h1>
+    <p class="lead">Packlama is a small Linux VM tuned for project files, with a desktop app that sets it up. It runs next to the Docker setup you already have.</p>
+    <div class="actions"><a class="button" href="#install">Install it</a><a href="docs.html">Read the guide</a></div>
+    <p class="soft">Experimental. For Apple Silicon and macOS 27.3 or newer.</p>
+  </div>
+  <svg class="llama" viewBox="-128 30 840 922" role="img" aria-label="A llama carrying three green containers spits out a rainbow.">
+<path class="body" d="M212 52C216 92 212 130 195 152C176 176 112 186 62 208C38 220 36 238 50 246L112 258L72 300L152 296C156 400 75 440 75 570C75 690 170 720 182 800C188 840 186 890 186 930H238V762C300 782 390 782 460 758C510 770 528 850 528 942H584V720C595 690 620 672 624 634L596 586L690 650C680 610 660 510 590 510H545L290 545C225 520 235 470 245 400C262 300 278 230 270 160C262 110 240 75 212 52Z"/>
+<g stroke-width="1"><path d="M100 250C10 238 -128 330 -128 600V1200H-101V600C-101 336 14 246 100 252Z" fill="#ff4b4b" stroke="#ff4b4b"/><path d="M100 252C14 246 -101 336 -101 600V1200H-74V600C-74 342 18 254 100 254Z" fill="#ff9a2e" stroke="#ff9a2e"/><path d="M100 254C18 254 -74 342 -74 600V1200H-47V600C-47 348 22 262 100 256Z" fill="#ffd93b" stroke="#ffd93b"/><path d="M100 256C22 262 -47 348 -47 600V1200H-20V600C-20 354 26 270 100 258Z" fill="#5ac83c" stroke="#5ac83c"/><path d="M100 258C26 270 -20 354 -20 600V1200H7V600C7 360 30 278 100 260Z" fill="#35a7ff" stroke="#35a7ff"/><path d="M100 260C30 278 7 360 7 600V1200H34V600C34 366 34 286 100 262Z" fill="#9a5bf0" stroke="#9a5bf0"/></g>
+<g class="line" fill="none" stroke-width="33" stroke-linejoin="round" stroke-linecap="round"><path d="M212 52C216 92 212 130 195 152C176 176 112 186 62 208C38 220 36 238 50 246L112 258L72 300L152 296C156 400 75 440 75 570C75 690 170 720 182 800C188 840 186 890 186 930H238V762C300 782 390 782 460 758C510 770 528 850 528 942H584V720C595 690 620 672 624 634L596 586L690 650C680 610 660 510 590 510H545L290 545C225 520 235 470 245 400C262 300 278 230 270 160C262 110 240 75 212 52Z"/><path d="M258 545C258 640 310 660 370 660C460 660 535 620 535 525"/><path d="M315 555C330 600 350 608 385 608C440 608 475 580 485 540"/></g>
+<g class="line" stroke-width="24"><rect x="-64" y="-64" width="128" height="128" rx="4" fill="#a4cd2f" transform="translate(362 466) rotate(-8)"/><rect x="-64" y="-64" width="128" height="128" rx="4" fill="#a4cd2f" transform="translate(511 445) rotate(-8)"/><rect x="-64" y="-64" width="128" height="128" rx="4" fill="#a4cd2f" transform="translate(414 316) rotate(-8)"/></g>
+<g stroke="#000" stroke-width="16"><path d="M-19 -26V26M19 -26V26" transform="translate(362 466) rotate(-8)"/><path d="M-19 -26V26M19 -26V26" transform="translate(511 445) rotate(-8)"/><path d="M-19 -26V26M19 -26V26" transform="translate(414 316) rotate(-8)"/></g>
+<circle class="eye" cx="196" cy="214" r="13"/>
+</svg>
+  <figure class="pour">
+    <img class="shot" src="img/app-containers.png" width="1280" height="800" alt="The app lists the containers of one Compose project with image, status and ports, and buttons to stop, restart or open a terminal.">
+    <figcaption>The app, called ColimaUI. Sample data.</figcaption>
+  </figure>
+</div>
+
+<section class="wrap panel" id="install">
+  <h2>Install</h2>
+  <div class="panel-grid">
+    <div>
+      <ol>
+        <li>Download the <code>.dmg</code> from <a href="https://github.com/florianPat/colima-ui/releases/latest">the latest release on GitHub</a>.</li>
+        <li>Drag ColimaUI into Applications. Without administrator rights, use a folder named <code>Applications</code> in your home folder.</li>
+        <li>Open it. Apple has not notarized the app, so macOS may block the first start. Allow it in System Settings, Privacy &amp; Security, Open Anyway.</li>
+        <li>Choose “Set up”.</li>
+      </ol>
+      <p>The setup takes a few minutes and needs no administrator password. It can copy your volumes and images from Docker Desktop or Colima.</p>
+      <h3 style="margin-top:2.25rem">Without the app</h3>
+      <p>The VM also installs from the terminal. The <a href="docs.html#terminal">guide</a> shows how.</p>
+    </div>
+    <div>
+      <h3>You need</h3>
+      <ul>
+        <li>a Mac with Apple Silicon</li>
+        <li>macOS 27.3 or newer</li>
+        <li>the <code>docker</code> command; if it is missing, the app can install it with Homebrew</li>
+        <li>about 15 GB of free disk space</li>
+        <li>internet access during the setup</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section split">
+  <h2>What changes for you</h2>
+  <dl class="facts">
+    <dt>Your editor and your containers see the same files</dt>
+    <dd>Projects stay in your home directory. In our last test, a change on the Mac was visible in a container after 0.08 to 0.10 seconds, and file watchers such as Vite or webpack get the event.</dd>
+    <dt>Your current setup stays as it is</dt>
+    <dd>Everything goes into <code>~/.krun-lab</code>. Docker Desktop, Homebrew’s Colima and your other profiles are not changed, and one command takes you back.</dd>
+    <dt>Your volumes can come along</dt>
+    <dd>The app copies volumes and images from Docker Desktop or takes over a Colima profile. It shows first what it would copy, and it can copy them back later.</dd>
+    <dt>SSH keys work in containers</dt>
+    <dd>The VM forwards the SSH agent of your Mac. Private keys never enter the VM.</dd>
+    <dt>Volumes open in Finder</dt>
+    <dd>Docker volumes and the files of running containers show up as folders, for a quick look or a small edit.</dd>
+  </dl>
+</section>
+
+<section class="wrap section">
+  <h2>The app</h2>
+  <p>It shows containers, Compose projects, images, volumes and networks in one window. You can read logs, open a terminal, clean up disk space, update the VM and start local AI models with Ollama. It is our fork of ColimaUI and keeps that name.</p>
+  <figure style="margin-top:2rem">
+    <img class="shot" loading="lazy" src="img/app-dashboard.png" width="1280" height="800" alt="The dashboard shows running and stopped VMs, CPU, memory and disk use, and the number of containers, images, volumes and networks.">
+    <figcaption>The dashboard. Sample data.</figcaption>
+  </figure>
+  <figure style="margin-top:2rem">
+    <img class="shot" loading="lazy" src="img/app-compose.png" width="1240" height="720" alt="A Compose project with its services: status, published ports, and buttons for logs and a terminal.">
+    <figcaption>The services of a Compose project. Sample data.</figcaption>
+  </figure>
+</section>
+
+<section class="wrap section split">
+  <h2>What is inside</h2>
+  <div>
+    <p style="margin-top:0">Most of this is the work of other open source projects. We patch it, pin the versions and put it into one installer.</p>
+    <dl class="facts" style="margin-top:1.75rem">
+      <dt>Colima and Lima</dt>
+      <dd>Create the VM and set up Docker in it. Our builds start faster and stop more cleanly.</dd>
+      <dt>krunkit and libkrun</dt>
+      <dd>Run the VM. The patched libkrun needs fewer round trips for project files and gives freed memory back to macOS.</dd>
+      <dt>A kernel module and a small agent</dt>
+      <dd>Sit in the VM and pass on file changes from the Mac.</dd>
+    </dl>
+    <p>None of our patches is part of the original projects yet.</p>
+  </div>
+</section>
+
+<section class="wrap section" id="native">
+  <h2>How close to the Mac itself?</h2>
+  <p>The project folder is on the Mac. The tool runs once directly there and once in a container. 1.00× means equally fast.</p>
+  <div class="scroll" tabindex="0">
+  <table class="num">
+    <caption>M3 Pro, 29 December 2026, on battery, 3 runs, medians; deleting <code>node_modules</code> in the container 2 runs. Round 36, package krun-lab-20261229-5.</caption>
+    <thead><tr><th scope="col">Test</th><th scope="col">Directly on the Mac</th><th scope="col">In a container</th><th scope="col">Factor</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><code>npm install</code></th><td>2.50 s</td><td>3.70 s</td><td>1.48×</td></tr>
+      <tr><th scope="row">Delete <code>node_modules</code></th><td>3.06 s</td><td>3.22 s</td><td>1.05×</td></tr>
+      <tr><th scope="row">Start the Vite dev server, cold</th><td>2.17 s</td><td>2.08 s</td><td>0.96×</td></tr>
+      <tr><th scope="row">Start the Vite dev server, warm</th><td>1.28 s</td><td>1.53 s</td><td>1.19×</td></tr>
+      <tr><th scope="row">Vite build</th><td>1.53 s</td><td>1.96 s</td><td>1.28×</td></tr>
+      <tr><th scope="row">TYPO3 <code>cache:flush</code></th><td>0.96 s</td><td>1.20 s</td><td>1.24×</td></tr>
+      <tr><th scope="row">TYPO3 <code>cache:warmup</code></th><td>1.33 s</td><td>1.33 s</td><td>1.00×</td></tr>
+      <tr><th scope="row">First TYPO3 page after the flush</th><td>0.24 s</td><td>0.26 s</td><td>1.08×</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="wrap section" id="numbers">
+  <h2>Measured against OrbStack</h2>
+  <p>Installing npm packages is level or faster. OrbStack starts much faster, uses less memory and moves more HTTP traffic.</p>
+  <div class="scroll">
+  <table class="num">
+    <caption>One test Mac (M3 Pro), 28 and 29 December 2026, VM with 11 CPUs, OrbStack 2.3.2. Bold marks a lead of more than 5 %.</caption>
+    <thead><tr><th scope="col">Test</th><th scope="col">Packlama</th><th scope="col">OrbStack</th></tr></thead>
+    <tbody>
+      <tr class="group"><th colspan="3" scope="rowgroup">Project files, idle Mac<span>Project folder on the Mac, on AC power, medians, round 33</span></th></tr>
+      <tr><th scope="row"><code>npm ci</code>, 27,000 files</th><td><strong>2.78 s</strong></td><td>3.02 s</td></tr>
+      <tr><th scope="row">Delete <code>node_modules</code>, 27,000 files</th><td><strong>2.60 s</strong></td><td>2.87 s</td></tr>
+      <tr><th scope="row"><code>npm ci</code>, 5,000 files</th><td>1.02 s</td><td>1.01 s</td></tr>
+    </tbody>
+    <tbody>
+      <tr class="group"><th colspan="3" scope="rowgroup">Project files, busy Mac<span>14,600 files, 11 busy threads on the Mac, on AC power, 3 runs, round 34</span></th></tr>
+      <tr><th scope="row"><code>npm ci</code></th><td><strong>2.67 s</strong></td><td>4.03 s</td></tr>
+      <tr><th scope="row">Delete <code>node_modules</code></th><td>1.40 s</td><td><strong>1.23 s</strong></td></tr>
+      <tr><th scope="row">Speed the Mac keeps for its own work while <code>npm ci</code> runs in a loop</th><td>about 60 %</td><td><strong>about 80 %</strong></td></tr>
+    </tbody>
+    <tbody>
+      <tr class="group"><th colspan="3" scope="rowgroup">Development<span>Older build of 27 December, on battery, Mac not idle, 3 runs, round 31</span></th></tr>
+      <tr><th scope="row">Start the Vite dev server, warm</th><td>1.62 s</td><td>1.67 s</td></tr>
+      <tr><th scope="row">First TYPO3 page after a cache flush</th><td>0.286 s</td><td>0.289 s</td></tr>
+    </tbody>
+    <tbody>
+      <tr class="group"><th colspan="3" scope="rowgroup">The VM itself<span>On battery, round 32</span></th></tr>
+      <tr><th scope="row">Start until <code>docker run</code> works</th><td>4.54 s</td><td><strong>0.65 s</strong></td></tr>
+      <tr><th scope="row">HTTP requests, 16 in parallel</th><td>33,300/s</td><td><strong>69,300/s</strong></td></tr>
+      <tr><th scope="row">New HTTP connection to a container</th><td>0.87 ms</td><td><strong>0.57 ms</strong></td></tr>
+      <tr><th scope="row">CPU while idle</th><td>2.26 %</td><td><strong>0.58 %</strong></td></tr>
+      <tr><th scope="row">Memory after a fresh start</th><td>1649 MB</td><td><strong>252 MB</strong></td></tr>
+    </tbody>
+    <tbody>
+      <tr class="group"><th colspan="3" scope="rowgroup">Memory after heavy work<span>Three <code>npm ci</code>, then 25 containers of 100 MB removed; on AC power, one run, round 34</span></th></tr>
+      <tr><th scope="row">5 seconds later</th><td>4020 MB</td><td><strong>452 MB</strong></td></tr>
+      <tr><th scope="row">90 seconds later</th><td>2843 MB</td><td><strong>442 MB</strong></td></tr>
+      <tr><th scope="row">4.5 minutes later</th><td>1667 MB</td><td>not measured</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>The lead on a busy Mac has a price: the VM gets more priority, so your other programs slow down more than with OrbStack. And after heavy work our VM keeps gigabytes of memory for minutes, while OrbStack gives them back within seconds.</p>
+  <p class="soft">The memory values count part of our VM’s cache twice. Counted once, an earlier build used 1249 MB against 506 MB. These are results from one machine and several builds, none of them the current one, so yours will differ. Every round is in the <a href="lab-notes.html">lab notes</a>.</p>
+</section>
+
+<section class="wrap section split" id="limits">
+  <h2>What does not work well yet</h2>
+  <ul style="margin-top:0">
+    <li>This is an experiment. Don’t use it for work you cannot afford to lose.</li>
+    <li>File watchers can miss changes when thousands of files change at once, for example during a large <code>git checkout</code>. Polling avoids that.</li>
+    <li>Containers see your home directory, <code>/tmp</code>, <code>/var/folders</code> and APFS volumes on the internal disk. Any other path shows up as an empty folder, without an error.</li>
+    <li>USB sticks and other removable disks are not supported.</li>
+    <li>Released versions of Lando need one extra setting. The <a href="docs.html#lando">guide</a> has it.</li>
+    <li>Docker runs containers without AppArmor in this VM.</li>
+    <li>The Linux kernel in the VM does not update itself. New versions come with a new release.</li>
+  </ul>
+</section>
+
+<section class="wrap section">
+  <h2>Questions</h2>
+  <div style="margin-top:2rem">
+  <details><summary>Does it cost anything?</summary>
+    <p>No. The app is under the MIT licence. The licence for our own part of the VM stack is not decided yet; the programs in it keep their own licences.</p></details>
+  <details><summary>What is the difference between Packlama and ColimaUI?</summary>
+    <p>Packlama is the whole: the app and the VM with Colima, Lima, krunkit and libkrun. ColimaUI is the name of the app.</p></details>
+  <details><summary>Is this an official Colima or ColimaUI project?</summary>
+    <p>No. It is an independent fork and not affiliated with either project. Please report problems with it to us, not to them.</p></details>
+  <details><summary>Can I keep Docker Desktop?</summary>
+    <p>Yes, both can run at the same time. Only one of them can use ports 80 and 443, which matters for Lando’s proxy.</p></details>
+  <details><summary>How do I go back?</summary>
+    <p>In the app: Settings, Updates, “Stop and use the previous Docker”. Your data in the VM stays until you uninstall it there.</p></details>
+  <details><summary>How much memory does the VM take?</summary>
+    <p>By default up to half of your Mac’s memory, at least 4 and at most 16 GiB. It takes memory only as containers use it and gives it back slowly.</p></details>
+  <details><summary>Is there a version for Intel Macs or Windows?</summary>
+    <p>No. For Windows we collected <a href="windows.html">tips for working with Docker in WSL</a>.</p></details>
+  </div>
+</section>
+</main>
+<footer class="wrap">
+  <p>An independent fork, not affiliated with the Colima or ColimaUI projects. It builds on <a href="https://github.com/abiosoft/colima">Colima</a> by Abiola Ibrahim and contributors, and on <a href="https://github.com/vnknowledge2014/colima-ui">ColimaUI</a> by vnknowledge2014. The llama is a new drawing based on the Colima logo by Daniel Hodvogner.</p>
+  <p>Source: <a href="https://github.com/florianPat/vmm-lab">VM stack</a> and <a href="https://github.com/florianPat/colima-ui">app</a></p>
+</footer>
+</body>
+</html>

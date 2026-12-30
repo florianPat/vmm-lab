@@ -33,3 +33,7 @@
 /results/**/backup/
 /results/**/raw/
 /install/release/node_modules/
+
+# Built website
+/site/_site/
+node_modules/
