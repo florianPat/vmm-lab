@@ -15,6 +15,7 @@ echo one >"$b/payload/libexec/krunkit-bin"
 printf '#!/bin/bash\n' | tee "$t/path/codesign" >"$b/payload/bin/krun-autostart"
 cp "$b/payload/bin/krun-autostart" "$b/payload/bin/krun-volumes"
 cp "$b/payload/bin/krun-autostart" "$b/payload/bin/krun-docker-tools"
+printf '#!/bin/bash\necho 27.3\n' >"$t/path/sw_vers"
 printf '#!/bin/bash\n[[ $1 == context && $2 == inspect ]] && exit 1\nexit 0\n' >"$t/path/docker"
 cat >"$b/payload/bin/krun-colima" <<'F'
 #!/bin/bash
