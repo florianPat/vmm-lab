@@ -94,6 +94,13 @@ docker compose up -d</code></pre>
 <li>An agent such as 1Password or Secretive is used if it is set as <code>IdentityAgent</code> for all hosts in <code>~/.ssh/config</code>. Restart the VM after changing it.</li>
 <li>In a profile made with an older version, set <code>forwardAgent: true</code> in <code>~/.krun-lab/home/krun/colima.yaml</code> and restart the VM.</li>
 </ul>
+<p>To give the agent to every container without touching your projects, switch it on in the app under Settings, Runtime &amp; Containers, or run:</p>
+<pre tabindex="0"><code>~/.krun-lab/bin/krun-ssh-agent on</code></pre>
+<ul>
+<li>It is off by default, because any container, also one from an image you do not know, can then sign in with your keys.</li>
+<li>Containers get it at their next start. Builds do not; use <code>RUN --mount=type=ssh</code> there.</li>
+<li>The host keys of GitHub, GitLab, Bitbucket, Azure DevOps and Codeberg are included. To use your own <code>~/.ssh/known_hosts</code> instead, add <code>--mac-hosts</code>.</li>
+</ul>
 
 <h2 id="volumes">Volumes and disks</h2>
 <h3>Look into Docker volumes in Finder</h3>
