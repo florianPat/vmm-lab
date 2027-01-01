@@ -80,7 +80,7 @@ the VM. **Go back** to the previous engine: `~/.krun-lab/bin/krun-unconfigure -p
 
 | Repository | Content |
 | --- | --- |
-| [florianPat/libkrun](https://github.com/florianPat/libkrun) | `fix/*`, `feat/*` branches per change; `lab/round*` combine them (current: `lab/round39`) |
+| [florianPat/libkrun](https://github.com/florianPat/libkrun) | `fix/*`, `feat/*` branches per change; `lab/round*` combine them (current: `lab/round41`) |
 | [florianPat/colima](https://github.com/florianPat/colima), [florianPat/lima](https://github.com/florianPat/lima) | `fix/*` branches, combined in `lab/all-fixes` |
 | [florianPat/virtiofs-poll](https://github.com/florianPat/virtiofs-poll) | patched guest virtiofs module (DKMS) |
 | [florianPat/krun-notify-agent](https://github.com/florianPat/krun-notify-agent) | guest agent for host change notifications |
@@ -89,6 +89,11 @@ the VM. **Go back** to the previous engine: `~/.krun-lab/bin/krun-unconfigure -p
 
 Not included here: the separate repositories above, the benchmark app (a TYPO3 + Symfony web app run with Lando), large
 test data and built binaries.
+
+## Licence
+
+Apache License 2.0, see `LICENSE`. The kernel module in `guest/krun-idle` is GPL-2.0, and the bundled programs keep their own
+licences (`install/README.md`).
 
 ## Background
 
@@ -3617,4 +3622,36 @@ almost one core each during a download, which limits it. Download of 2 GiB from 
 - Ports published on 127.0.0.1 are not reachable through gvproxy, they need another path.
 - Upload through a published port is 360 to 420 MB/s on both SSH and gvproxy. Earlier rounds called a download "upload".
 
-Nothing of this is in a release.
+Round 41 puts gvproxy and the buffers to use.
+
+## Round 41: ports without SSH, no stall on a slow vsock reader, clean shutdown (2027-01-01, AC power)
+
+Branches `lab/round41` of libkrun, Lima and Colima. Throw-away VM with 6 CPUs and 8 GB.
+
+**Published ports** (Lima) go through gvproxy when the container listens on all addresses. Ports on 127.0.0.1 and everything
+that gvproxy refuses stay with SSH. The forward ends with the host agent. Three alternating runs, 2 GiB from nginx:
+
+| path | download MB/s | HTTP keep-alive, 16 connections, req/s |
+|---|---|---|
+| gvproxy, `-p 18181:80` | 3066, 3101, 3114 | 44.9k, 40.9k, 45.4k |
+| SSH, `-p 127.0.0.1:18182:80` | 1194, 1692, 1217 | 32.2k, 32.9k, 33.1k |
+
+A restarted container answered on the first try in 12 of 12 restarts. Services now see 192.168.5.2 as the client.
+`LIMA_USERNET_PORT_FORWARDER=false` turns it off.
+
+**vsock** (libkrun): fixes from libkrun 2.0 and nixidae/libkrun. With 1.1.5, one program on the Mac that stops reading from a
+vsock connection blocks the others: all four requests made meanwhile timed out. Now they answer in 1 ms, and the slow
+reader still gets all 2 GiB.
+
+**Shutdown:** when the Mac was turned off, macOS ended the VM without telling the guest. The guest journals of two such
+days stop in the middle, and ext4 recovered at the next start. `krun-autostart` now keeps running and stops the VM on
+SIGTERM, which took 2 s. Tested with `launchctl bootout`, not with a real logout or shutdown.
+
+**Power cut after an update:** a VM killed right after `install.sh` came up without its guest agent in 6 of 6 tries, three
+of them with 1.1.5, because files were only half written. `install.sh` now ends with a `sync`; the one try after that
+started normally.
+
+**Trim:** Colima ran `fstrim -a` at every start next to Docker, 4.3 s on a large data disk. That is gone, and the daily timer
+now includes the data disk, which Ubuntu's unit leaves out. The gain at the start is not measured.
+
+**Tried and dropped:** MTU 65520 for uploads, 425 instead of 401 MB/s, and 561 with a Docker network of the same MTU.

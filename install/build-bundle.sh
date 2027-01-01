@@ -100,6 +100,7 @@ echo "== licences"
 mkdir -p "$p/licenses"
 "$here/collect-licenses.py" "$build" "$p/licenses"
 cp "$here/files/licenses/"* "$p/licenses/"
+cp "$lab/LICENSE" "$p/licenses/packlama.txt"
 
 install -m 0755 "$here/files/krun-colima" "$here/files/krun-migrate" "$here/files/krun-netcheck" "$here/files/krun-debug" "$here/files/krun-files" "$here/files/krun-volumes" \
   "$here/files/krun-configure" "$here/files/krun-unconfigure" "$here/files/krun-autostart" "$here/files/krun-ui" "$here/files/krun-docker-tools" "$here/files/krun-ssh-agent" "$p/bin/"

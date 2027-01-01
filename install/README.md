@@ -59,7 +59,8 @@ Start and stop the VM with `~/.krun-lab/bin/krun-colima start -p krun` and `... 
 the profile. Stopping the VM removes its docker context, starting it creates it again.
 
 The VM starts when you log in, through the LaunchAgent `~/Library/LaunchAgents/local.krun-lab.krun.plist`; it
-stays stopped if you stopped it, until the next login. Turn that off or on again with
+stays stopped if you stopped it, until the next login. The same agent shuts the VM down when you log out or turn
+off the Mac; without it macOS ends the VM like a power cut. Turn both off or on again with
 `~/.krun-lab/bin/krun-autostart off -p krun` (or `on`); `install.sh` keeps your choice. `krun-unconfigure` turns it
 off, `krun-configure` on.
 
@@ -337,8 +338,8 @@ its models, and `~/.docker` with your registry logins.
   not work.
 - Removable disks are not supported yet: a disk could not be ejected after a container has read from it, and after
   swapping disks files of the wrong one could be read or written. Do not unmount a shared volume while the VM runs.
-- Deleted data in volumes and images gives disk space back to macOS only after `fstrim` in the VM, which Ubuntu
-  runs weekly (`~/.krun-lab/bin/krun-colima ssh -p krun -- sudo fstrim -av` does it at once).
+- Deleted data in volumes and images gives disk space back to macOS only after `fstrim` in the VM, which
+  runs daily (`~/.krun-lab/bin/krun-colima ssh -p krun -- sudo fstrim -av` does it at once).
 - Kernel and module are not updated automatically; nothing in the VM installs upgrades by itself.
 - `apparmor=0`: Docker runs containers without AppArmor confinement in this VM (as Docker Desktop does).
 - Only Apple Silicon is tested.
@@ -372,6 +373,7 @@ Ubuntu packages installed once at install time (the kernel, samba) and macOS its
 
 ## Licences
 
-The bundle contains programs under their own licences: libkrun, krunkit and Lima (Apache-2.0), Colima (MIT), the EDK2
+Our own part (scripts, documentation, measurements) is under the Apache License 2.0. The bundle contains programs under
+their own licences: libkrun, krunkit and Lima (Apache-2.0), Colima (MIT), the EDK2
 firmware (BSD-2-Clause-Patent) and the guest module (GPL-2.0, shipped with its source in `guest/virtiofs-poll`). Their texts,
 with those of all libraries compiled in, are in `~/.krun-lab/licenses`.
