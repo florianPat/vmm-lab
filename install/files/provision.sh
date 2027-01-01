@@ -246,12 +246,18 @@ if [[ $(uname -r) == "$kernel" ]]; then
     apt-get purge -y -q --auto-remove dkms "linux-headers-$kernel" >/dev/null
   fi
 fi
-mkdir -p /etc/systemd/journald.conf.d /etc/systemd/system/fstrim.timer.d
+mkdir -p /etc/systemd/journald.conf.d /etc/systemd/system/fstrim.timer.d \
+  /etc/systemd/system/fstrim.service.d
 if printf '[Journal]\nSystemMaxUse=200M\n' | put 0644 /etc/systemd/journald.conf.d/krun-lab.conf; then
   systemctl restart systemd-journald
   journalctl --vacuum-size=200M >/dev/null 2>&1
 fi
 if printf '[Timer]\nOnCalendar=\nOnCalendar=daily\n' | put 0644 /etc/systemd/system/fstrim.timer.d/krun-lab.conf; then
+  systemctl daemon-reload
+fi
+# Ubuntu's service trims only what /etc/fstab lists, and the data disk is not in there.
+if printf '[Service]\nExecStart=\nExecStart=/sbin/fstrim --all --verbose --quiet-unsupported\n' |
+  put 0644 /etc/systemd/system/fstrim.service.d/krun-lab.conf; then
   systemctl daemon-reload
 fi
 apt-get clean

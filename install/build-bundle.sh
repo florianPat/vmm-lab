@@ -9,11 +9,11 @@ name=${NAME:-krun-lab-$(date +%Y%m%d)}
 build=$here/build
 out=$here/dist/$name
 
-LIBKRUN=b2715227 KRUNKIT=a096d4aa COLIMA=869c89c LIMA=535dc327 MODULE=1f08b1a AGENT=a2dadad
+LIBKRUN=b2715227 KRUNKIT=a096d4aa COLIMA=916f5f5 LIMA=535dc327 MODULE=1f08b1a AGENT=a2dadad
 repos=(
   "libkrun lab/round39 $LIBKRUN"
   "krunkit v1.3.2 $KRUNKIT"
-  "colima lab/round32 $COLIMA"
+  "colima lab/round41 $COLIMA"
   "lima lab/round38 $LIMA"
   "guest/virtiofs-poll main $MODULE"
   "guest/notify-agent main $AGENT"
