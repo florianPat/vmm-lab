@@ -180,15 +180,15 @@
       <tr><th scope="row">After writing and reading a file of 600 MB in the VM</th><td>1435 MB</td><td><strong>1086 MB</strong></td></tr>
     </tbody>
     <tbody>
-      <tr class="group"><th colspan="3" scope="rowgroup">Memory after heavy work<span>Older build that counted part of our memory twice. Three <code>npm ci</code>, then 25 containers of 100 MB removed; on AC power, one run, round 34</span></th></tr>
-      <tr><th scope="row">5 seconds later</th><td>4020 MB</td><td><strong>452 MB</strong></td></tr>
-      <tr><th scope="row">90 seconds later</th><td>2843 MB</td><td><strong>442 MB</strong></td></tr>
-      <tr><th scope="row">4.5 minutes later</th><td>1667 MB</td><td>not measured</td></tr>
+      <tr class="group"><th colspan="3" scope="rowgroup">Memory after heavy work<span>Release 1.1.5; OrbStack from round 34. Three <code>npm ci</code>, then 25 containers of 100 MB removed; on AC power, one run each, round 39</span></th></tr>
+      <tr><th scope="row">5 seconds later</th><td>3197 MB</td><td><strong>452 MB</strong></td></tr>
+      <tr><th scope="row">90 seconds later</th><td>2831 MB</td><td><strong>442 MB</strong></td></tr>
+      <tr><th scope="row">4.5 minutes later</th><td>2526 MB</td><td>not measured</td></tr>
     </tbody>
   </table>
   </div>
   <p>The lead on a busy Mac has a price: the VM gets more priority, so your other programs slow down more than with OrbStack. And after heavy work our VM keeps gigabytes of memory for minutes, while OrbStack gives them back within seconds.</p>
-  <p class="soft">Until release 1.1.4, macOS counted part of our VM’s memory twice, so Activity Monitor showed too much. Since 1.1.5 the number is right. These are results from one machine and several builds, and only the first memory block is from the current one, so yours will differ. Every round is in the <a href="lab-notes.html">lab notes</a>.</p>
+  <p class="soft">Until release 1.1.4, macOS counted part of our VM’s memory twice, so Activity Monitor showed too much. Release 1.1.5 ends that. After heavy work the number still includes memory that the VM has freed and macOS can take back at any time. These are results from one machine and several builds, and only our memory values are from the current one, so yours will differ. Every round is in the <a href="lab-notes.html">lab notes</a>.</p>
 </section>
 
 <section class="wrap section split trail" id="limits">

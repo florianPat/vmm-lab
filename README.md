@@ -3575,8 +3575,13 @@ once. Throw-away VM with 4 CPUs and 8 GB, `phys_footprint` in MB:
 | 800 MB held and freed | 1051 | 959 | 958 |
 | 600 MB file written and read in the VM | 2237 | 1435 | 1432 |
 
-This corrects the display. The VM does not use less memory than before, and memory values of earlier rounds are too high by
-the pages counted twice.
+This ends the double count. The VM does not use less memory than before, and memory values of earlier rounds are too high by
+the pages counted twice. The number can still be too high after heavy work: macOS keeps counting pages that the guest has
+freed and libkrun has released with `MADV_FREE`, until it needs them (round 37).
+
+After three `npm ci` and 25 removed containers of 100 MB (11 CPUs, 16 GB, AC power, one run, `results/round39/memory.csv`):
+1128 MB at the start, 4391 under load, 3197 after 5 s, 2831 after 90 s, 2526 after 4.5 min. OrbStack in round 34: 452 after
+5 s, 442 after 90 s. Right after pulling a large image the same steps gave 5347 after 5 s and 3693 after 5.5 min.
 
 The same steps in OrbStack 2.3.2, `phys_footprint` in MB. Not quite the same conditions: OrbStack ran with its own settings
 (11 CPUs, 16 GB) and one project in it.
@@ -3592,3 +3597,24 @@ creating 3,000 files 383 and 390, reading them 128 and 128, deleting them 161 an
 363. The 14 macOS unit tests of the vmm crate pass, and the update from 1.1.4 keeps volumes and containers.
 
 Not checked: hours of use, memory pressure on the Mac.
+
+## Round 40: the download path of published ports (2027-01-01, AC power)
+
+A published port runs curl, the `ssh` master of Lima, gvproxy, virtio-net, `sshd` in the guest, container. `ssh` and `sshd` take
+almost one core each during a download, which limits it. Download of 2 GiB from nginx in MB/s, and HTTP keep-alive with
+16 connections; mean of 3 alternating runs (range), `results/round39/vsock.csv`:
+
+| path | 1.1.5: MB/s | req/s | 1 MiB buffers: MB/s | req/s |
+|---|---|---|---|---|
+| SSH, as shipped | 1702 (1463-1856) | 30.1k | 1546 (1261-1751) | 27.3k |
+| gvproxy | 2822 (2641-3029) | 40.1k | 2982 (2960-3017) | 40.8k |
+| vsock with a relay in the guest | 982 (941-1020) | 26.2k | 3075 (2361-3455) | 26.9k |
+
+- "1 MiB buffers" sets `SO_SNDBUF` and `SO_RCVBUF` on the unix sockets of libkrun's vsock proxy. macOS gives them 8 KiB. The
+  finding is from nixidae/libkrun, commit 5751da95 (Apache-2.0).
+- Lima can use vsock for SSH only with systemd 256 or newer, Ubuntu 24.04 has 255. So nothing published uses this path yet.
+- One HTTP run over vsock in each series gave no value, for an unknown reason.
+- Ports published on 127.0.0.1 are not reachable through gvproxy, they need another path.
+- Upload through a published port is 360 to 420 MB/s on both SSH and gvproxy. Earlier rounds called a download "upload".
+
+Nothing of this is in a release.
