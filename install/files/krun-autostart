@@ -1,12 +1,12 @@
 #!/bin/bash
 # Usage: krun-autostart on|off [-p PROFILE]
-# Starts the profile's VM when you log in, through a LaunchAgent (colima start does nothing if the VM already runs).
-# off leaves a marker so that install.sh keeps it off.
+# A LaunchAgent starts the profile's VM when you log in (colima start does nothing if the VM already runs) and shuts
+# it down when you log out or turn off the Mac. off leaves a marker so that install.sh keeps it off.
 set -euo pipefail
 
 usage() { echo "usage: krun-autostart on|off [-p PROFILE]" >&2; exit 2; }
 mode=${1:-}
-[[ $mode == on || $mode == off ]] || usage
+[[ $mode == on || $mode == off || $mode == run ]] || usage
 shift
 profile=krun
 while (($#)); do
@@ -21,6 +21,17 @@ label=local.krun-lab.$profile
 plist=$HOME/Library/LaunchAgents/$label.plist
 domain=gui/$(id -u)
 
+if [[ $mode == run ]]; then
+  # macOS ends the VM's processes at logout without telling the guest, like a power cut.
+  trap '"$kc" stop -p "$profile"; exit' TERM
+  trap 'exit 0' USR1
+  "$kc" start -p "$profile" &
+  wait $! || true
+  while :; do sleep 86400 & wait $! || true; done
+fi
+
+# Only a logout may stop the VM, not a change of this setting.
+if launchctl kill USR1 "$domain/$label" 2>/dev/null; then sleep 1; fi
 launchctl bootout "$domain/$label" 2>/dev/null || true
 if [[ $mode == off ]]; then
   rm -f "$plist"
@@ -39,11 +50,12 @@ cat >"$plist" <<PLIST
   <key>Label</key><string>$label</string>
   <key>ProgramArguments</key>
   <array>
-    <string>$kc</string><string>start</string><string>-p</string><string>$profile</string>
+    <string>$prefix/bin/krun-autostart</string><string>run</string><string>-p</string><string>$profile</string>
   </array>
   <key>EnvironmentVariables</key>
   <dict><key>PATH</key><string>$HOME/.docker/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
   <key>RunAtLoad</key><true/>
+  <key>ExitTimeOut</key><integer>60</integer>
   <!-- Without it launchd throttles the CPU and I/O of the VM as background work. -->
   <key>ProcessType</key><string>Interactive</string>
   <key>StandardOutPath</key><string>$prefix/home/$profile/autostart.log</string>
