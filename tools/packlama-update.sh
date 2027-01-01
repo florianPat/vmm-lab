@@ -170,7 +170,7 @@ D
 services:
   web:
     build: .
-    ports: ["127.0.0.1:18099:80"]
+    ports: ["127.0.0.1:18099:80", "18098:80"]
     volumes: ["./src:/usr/share/nginx/html:ro"]
     healthcheck: { test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"], interval: 1s, retries: 20 }
   client:
@@ -182,6 +182,9 @@ C
     same "Compose service from the Mac" "$(curl -s -m 5 http://127.0.0.1:18099/)" hello
     echo changed >"$home/w/app/src/index.html"; sleep 0.5
     same "edit on the Mac" "$(curl -s -m 5 http://127.0.0.1:18099/)" changed
+    same "port on all addresses" "$(curl -s -m 5 "http://127.0.0.1:18098/?all")" changed
+    # The way through SSH also works, only slower. It shows another client address.
+    same "its client address, so not through SSH" "$(E docker --context colima-$profile compose -f "$home/w/app/compose.yaml" logs --no-log-prefix web 2>>"$log" | tee -a "$log" | awk '/GET \/\?all/ { print $1 }')" 192.168.5.2
     same "second service" "$(E docker --context colima-$profile compose -f "$home/w/app/compose.yaml" run --rm client 2>>"$log" | tail -1)" changed
     E docker --context colima-$profile compose -f "$home/w/app/compose.yaml" down >>"$log" 2>&1
   else
