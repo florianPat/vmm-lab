@@ -19,7 +19,7 @@ The same project folder on the Mac, the tool once directly on the Mac and once i
 | TYPO3 `cache:flush` | 1.00 s | 0.89 s | 0.90 |
 | TYPO3 first page after the flush | 0.25 s | 0.25 s | 1.00 |
 
-Against OrbStack 2.3.2 (rounds 32 to 34, bold leads by more than 5 %):
+Against OrbStack 2.3.2 (rounds 32 to 34 and 39, bold leads by more than 5 %):
 
 | Test | Packlama | OrbStack |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Against OrbStack 2.3.2 (rounds 32 to 34, bold leads by more than 5 %):
 | start until `docker run` works | 4.54 s | **0.65 s** |
 | HTTP requests, 16 in parallel | 33,300/s | **69,300/s** |
 | idle CPU | 2.26 % | **0.58 %** |
-| memory after a fresh start | 1649 MB | **252 MB** |
+| memory at rest, caches emptied (round 39) | 839 MB | **481 MB** |
 
 Against Docker Desktop with Docker VMM: round 18. The numbers come from one Mac and from several builds; each round below
 names its build and conditions.
@@ -3563,7 +3563,8 @@ the new module would then show only the first part of that directory until it ch
 ## Round 39: guest memory counted once (2027-01-01, on battery, low power mode on)
 
 Activity Monitor showed more memory for the VM than it used. Guest memory was mapped with `mmap()` and then mapped into the
-VM. Pages that the Mac writes into the guest, such as file data from virtiofs, were counted twice in `phys_footprint`.
+VM. Pages that the Mac writes into the guest, which is all file data read from its disk or from virtiofs, were counted
+twice in `phys_footprint`.
 
 libkrun now backs each 2 MiB block with a memory entry tagged for the ledger (`MAP_MEM_LEDGER_TAGGED`), so each page counts
 once. Throw-away VM with 4 CPUs and 8 GB, `phys_footprint` in MB:
@@ -3572,10 +3573,19 @@ once. Throw-away VM with 4 CPUs and 8 GB, `phys_footprint` in MB:
 |---|---|---|---|
 | caches emptied | 940 | 839 | 838 |
 | 800 MB held and freed | 1051 | 959 | 958 |
-| 600 MB file read from a bind mount | 2237 | 1435 | 1432 |
+| 600 MB file written and read in the VM | 2237 | 1435 | 1432 |
 
 This corrects the display. The VM does not use less memory than before, and memory values of earlier rounds are too high by
 the pages counted twice.
+
+The same steps in OrbStack 2.3.2, `phys_footprint` in MB. Not quite the same conditions: OrbStack ran with its own settings
+(11 CPUs, 16 GB) and one project in it.
+
+| state | Packlama | OrbStack |
+|---|---|---|
+| caches emptied | 839 | 481 |
+| 800 MB held and freed | 959 | 483 |
+| 600 MB file written and read in the VM | 1435 | 1086 |
 
 Speed is the same within the noise (mean of 4, old and new): filling memory 397 and 398 ms, volume write 468 and 443,
 creating 3,000 files 383 and 390, reading them 128 and 128, deleting them 161 and 158, a 400 MB file on a bind mount 350 and

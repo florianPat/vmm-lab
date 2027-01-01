@@ -147,7 +147,7 @@
   <p>Installing npm packages is level or faster. OrbStack starts much faster, uses less memory and moves more HTTP traffic.</p>
   <div class="scroll">
   <table class="num">
-    <caption>One test Mac (M3 Pro), 28 and 29 December 2026, VM with 11 CPUs, OrbStack 2.3.2. Bold marks a lead of more than 5 %.</caption>
+    <caption>One test Mac (M3 Pro), 28 December 2026 to 1 January 2027, VM with 11 CPUs unless noted, OrbStack 2.3.2. Bold marks a lead of more than 5 %.</caption>
     <thead><tr><th scope="col">Test</th><th scope="col">Packlama</th><th scope="col">OrbStack</th></tr></thead>
     <tbody>
       <tr class="group"><th colspan="3" scope="rowgroup">Project files, idle Mac<span>Project folder on the Mac, on AC power, medians, round 33</span></th></tr>
@@ -172,10 +172,15 @@
       <tr><th scope="row">HTTP requests, 16 in parallel</th><td>33,300/s</td><td><strong>69,300/s</strong></td></tr>
       <tr><th scope="row">New HTTP connection to a container</th><td>0.87 ms</td><td><strong>0.57 ms</strong></td></tr>
       <tr><th scope="row">CPU while idle</th><td>2.26 %</td><td><strong>0.58 %</strong></td></tr>
-      <tr><th scope="row">Memory after a fresh start</th><td>1649 MB</td><td><strong>252 MB</strong></td></tr>
     </tbody>
     <tbody>
-      <tr class="group"><th colspan="3" scope="rowgroup">Memory after heavy work<span>Three <code>npm ci</code>, then 25 containers of 100 MB removed; on AC power, one run, round 34</span></th></tr>
+      <tr class="group"><th colspan="3" scope="rowgroup">Memory<span>Test build of release 1.1.5, on battery, our VM with 4 CPUs and 8 GB, OrbStack with one project running, round 39</span></th></tr>
+      <tr><th scope="row">At rest, caches emptied</th><td>839 MB</td><td><strong>481 MB</strong></td></tr>
+      <tr><th scope="row">After a program used 800 MB and ended</th><td>959 MB</td><td><strong>483 MB</strong></td></tr>
+      <tr><th scope="row">After writing and reading a file of 600 MB in the VM</th><td>1435 MB</td><td><strong>1086 MB</strong></td></tr>
+    </tbody>
+    <tbody>
+      <tr class="group"><th colspan="3" scope="rowgroup">Memory after heavy work<span>Older build that counted part of our memory twice. Three <code>npm ci</code>, then 25 containers of 100 MB removed; on AC power, one run, round 34</span></th></tr>
       <tr><th scope="row">5 seconds later</th><td>4020 MB</td><td><strong>452 MB</strong></td></tr>
       <tr><th scope="row">90 seconds later</th><td>2843 MB</td><td><strong>442 MB</strong></td></tr>
       <tr><th scope="row">4.5 minutes later</th><td>1667 MB</td><td>not measured</td></tr>
@@ -183,7 +188,7 @@
   </table>
   </div>
   <p>The lead on a busy Mac has a price: the VM gets more priority, so your other programs slow down more than with OrbStack. And after heavy work our VM keeps gigabytes of memory for minutes, while OrbStack gives them back within seconds.</p>
-  <p class="soft">The memory values count part of our VM’s cache twice. Counted once, an earlier build used 1249 MB against 506 MB. These are results from one machine and several builds, none of them the current one, so yours will differ. Every round is in the <a href="lab-notes.html">lab notes</a>.</p>
+  <p class="soft">Until release 1.1.4, macOS counted part of our VM’s memory twice, so Activity Monitor showed too much. Since 1.1.5 the number is right. These are results from one machine and several builds, and only the first memory block is from the current one, so yours will differ. Every round is in the <a href="lab-notes.html">lab notes</a>.</p>
 </section>
 
 <section class="wrap section split trail" id="limits">
