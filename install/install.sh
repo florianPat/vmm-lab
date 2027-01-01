@@ -225,6 +225,8 @@ for d in /tmp /private/tmp "${TMPDIR:-/tmp}"; do
 done
 
 ((fail)) && die "verification failed; see Troubleshooting in $prefix/README.md"
+# A Mac that loses power soon after an update would leave half-written files in the guest.
+"$kc" ssh -p "$profile" -- sudo sync
 
 if ! $autostart; then
   "$prefix/bin/krun-autostart" off -p "$profile"
