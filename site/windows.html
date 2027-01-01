@@ -49,7 +49,7 @@
 </tbody></table></div>
 
 <h2 id="files">Keep projects in Linux</h2>
-<p>Clone projects to a folder such as <code>~/projects</code> in WSL, not to <code>C:\</code>. Run Git, Composer, npm and Lando in the WSL terminal too.</p>
+<p>Clone projects to a folder such as <code>~/projects</code> in WSL, not to <code>C:\</code>. Run Git, Composer, npm and Docker Compose in the WSL terminal too.</p>
 <p>Windows and WSL are two systems with a border between them, and every file that crosses it costs time. Microsoft itself calls access through <code>\\wsl.localhost</code> <a href="https://learn.microsoft.com/en-us/windows/dev-environment/wsl-interop">slow and meant for occasional use</a>. Folders with many small files, such as <code>vendor</code> and <code>node_modules</code>, suffer most. In the other direction, changes that Windows programs make under <code>/mnt/c</code> <a href="https://github.com/microsoft/WSL/issues/4739">trigger no file events in Linux</a>, so watchers miss them.</p>
 
 <h2 id="vscode">VS Code: use the WSL extension</h2>
@@ -85,7 +85,6 @@
 <tr><th scope="row">No admin rights</th><td>The first setup needs them <a href="https://learn.microsoft.com/en-us/windows/wsl/install">once, plus a restart</a>.</td></tr>
 <tr><th scope="row">Microsoft Store is blocked</th><td><code>wsl --install --web-download</code> and <code>wsl --update --web-download</code></td></tr>
 <tr><th scope="row">VPN trouble</th><td>Check in this order: DNS (leave <code>dnsTunneling</code> on), then <a href="#vpn">mirrored networking</a>, then the MTU of <code>eth0</code>. Some VPNs <a href="https://learn.microsoft.com/en-us/windows/wsl/troubleshooting">do not work with mirrored mode</a>.</td></tr>
-<tr><th scope="row">Certificate errors</th><td>Add the company CA in WSL with <code>update-ca-certificates</code>, restart Docker, and add it to each image. Node needs <code>NODE_EXTRA_CA_CERTS</code>. Never switch off TLS checks. <a href="https://docs.ddev.com/en/stable/users/usage/networking/">DDEV describes the details</a>.</td></tr>
 <tr><th scope="row">Proxy</th><td>WSL’s <code>autoProxy</code> does not understand PAC files. Set the proxy separately for the Docker service and the client.</td></tr>
 <tr><th scope="row">Licence</th><td>Docker Desktop is free only for companies with fewer than 250 employees and less than 10 million US dollars in revenue. Docker Engine <a href="https://docs.docker.com/subscription/desktop-license/">stays free</a>.</td></tr>
 </tbody></table></div>

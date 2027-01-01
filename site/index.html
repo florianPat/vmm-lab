@@ -190,15 +190,10 @@
   </div>
   <p>The lead on a busy Mac has a price: the VM gets more priority, so your other programs slow down more than with OrbStack. And after heavy work our VM keeps gigabytes of memory for minutes, while OrbStack gives them back within seconds.</p>
   <p>The network values are for ports published on all addresses, such as <code>-p 8080:80</code>. A port published only on <code>127.0.0.1</code> takes a slower path: 33,200 requests per second and 1.9 GB/s.</p>
-  <p class="soft">Until release 1.1.4, macOS counted part of our VM’s memory twice, so Activity Monitor showed too much. Release 1.1.5 ends that. After heavy work the number still includes memory that the VM has freed and macOS can take back at any time. These are results from one machine and several builds, and only our values for the VM itself are from the current one, so yours will differ. Every round is in the <a href="lab-notes.html">lab notes</a>.</p>
-</section>
-
-<section class="wrap section split trail" id="limits">
-  <h2>What does not work well yet</h2>
-  <ul style="margin-top:0">
-    <li>File watchers can miss changes when thousands of files change at once, for example during a large <code>git checkout</code>. Polling avoids that.</li>
-    <li>Docker runs containers without AppArmor in this VM.</li>
-    <li>The Linux kernel in the VM does not update itself. New versions come with a new release.</li>
+  <ul class="soft">
+    <li>All values come from one Mac, so yours will differ.</li>
+    <li>After heavy work, Activity Monitor also counts memory that the VM has freed and macOS can take back at any time.</li>
+    <li>Every measurement is in the <a href="lab-notes.html">lab notes</a>.</li>
   </ul>
 </section>
 
@@ -212,7 +207,7 @@
   <details><summary>Is this an official Colima or ColimaUI project?</summary>
     <p>No. It is an independent fork and not affiliated with either project. Please report problems with it to us, not to them.</p></details>
   <details><summary>Can I keep Docker Desktop?</summary>
-    <p>Yes, both can run at the same time. Only one of them can use ports 80 and 443, which matters for Lando’s proxy.</p></details>
+    <p>Yes, both can run at the same time. Only one of them can use a port at a time, such as 80 or 443.</p></details>
   <details><summary>How do I go back?</summary>
     <p>In the app: Settings, Updates, “Stop and use the previous Docker”. Your data in the VM stays until you uninstall it there.</p></details>
   <details><summary>How much memory does the VM take?</summary>

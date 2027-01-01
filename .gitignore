@@ -14,7 +14,6 @@
 /corpus/
 /lat/
 /inotify-test/
-/permtest/
 # Build outputs and binaries
 /bin/
 /lib/

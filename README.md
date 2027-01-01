@@ -54,7 +54,7 @@ Docker Desktop and your other profiles stay as they are. Compare the sha256 with
     ./install.sh                      # options: --cpus N --memory GiB --disk GiB --no-activate --no-autostart
 
 This creates the Colima profile `krun` with the docker context `colima-krun` and makes it the current context, so
-`docker`, Compose and Lando use it. The VM starts again at every login.
+`docker` and Docker Compose use it. The VM starts again at every login.
 
 **Daily use**:
 
@@ -73,7 +73,7 @@ in seconds, older ones copy). Both VMs must run; the Homebrew profile is stopped
     ~/.krun-lab/bin/krun-migrate --from colima
 
 From Docker Desktop: `krun-migrate` without `--from`, see "Switching from Docker Desktop" in install/README.md.
-Run `lando poweroff` on the old engine before starting Lando apps on krun: both proxies want ports 80 and 443.
+Stop projects on the old engine that use ports 80 and 443 before you start them on krun: only one engine can have a port.
 
 **Update**: download the new release and run its `install.sh` again; it keeps your data and settings and restarts
 the VM. **Go back** to the previous engine: `~/.krun-lab/bin/krun-unconfigure -p krun` (data stays).
