@@ -1742,7 +1742,7 @@ Database and fsync (round7-db.sh, single runs as in round 8):
 |---|---|---|
 | fio named volume: IOPS / fsync p50 / p99 (µs) | 10117 / 64.8 / 432 | **33342 / 21.4 / 181** |
 | fio bind mount: IOPS / fsync p50 / p99 (µs) | **22250 / 28.8 / 69** | 6938 / 109 / 502 |
-| MariaDB on a volume, 5000 single INSERTs, flush=1 | 1.80 s | **1.08 s** |
+| MariaDB on a volume, 20,000 single INSERTs, flush=1 | 1.80 s | **1.08 s** |
 | same, flush=2 | 0.48 s | 0.49 s |
 | MariaDB 1000-row INSERTs, flush=1 / 2 | 0.67 / 0.62 s | 0.72 / 0.72 s |
 
@@ -2352,12 +2352,13 @@ Database and fsync (single runs):
 |---|---|---|---|
 | fio named volume: IOPS / fsync p50 / p99 (µs) | 13765 / 49.4 / 214 | **34016 / 21.4 / 136** | 12517 / 56.6 / 363 |
 | fio bind mount: IOPS / fsync p50 / p99 (µs) | **27906 / 28.5** / 54 | 6822 / 110 / 485 | 13603 / 35.1 / **40** |
-| MariaDB on a volume, 5000 single INSERTs, flush=1 | 1.66 s | **1.08 s** | 1.80 s |
+| MariaDB on a volume, 20,000 single INSERTs, flush=1 | 1.66 s | **1.08 s** | 1.80 s |
 | same, flush=2 | 0.52 s | 0.50 s | 0.53 s |
 | MariaDB 1000-row INSERTs, flush=1 / 2 | 0.70 / 0.65 s | 0.74 / 0.70 s | 0.69 / 0.66 s |
 
 Docker VMM's named-volume lead is a durability trade-off: its raw disk backend acknowledges a guest FLUSH without
-any host sync (round 21), while krun does one host fsync per FLUSH.
+any host sync (round 21), while krun does one host fsync per FLUSH. Correction from round 22: that does not explain the gap.
+krun without the host sync was not faster; the time goes into the path of each request between VM and Mac.
 
 HTTP (p50 ms; parallel16 in req/s):
 
@@ -2531,7 +2532,7 @@ matters, and the only gain is in the case whose durability cannot be verified. N
 | fio volume IOPS | 16252 [16109 16512 16252] | 15235 [15235 15028 15538] | **17204** [17204 17540 17098] |
 | fio volume fsync p50 / p99 µs | 48.9 / 169 | 52.5 / 185 | **45.3** / 171 |
 | fio bind fsync p50 / p99 µs | 28.0 / 39.7 | 31.9 / 52.5 | 26.2 / 45.3 |
-| MariaDB 5000 single INSERTs flush=1 s | 1.64 [1.66 1.63 1.64] | 1.80 [1.84 1.80 1.76] | **1.61** [1.62 1.58 1.61] |
+| MariaDB 20,000 single INSERTs flush=1 s | 1.64 [1.66 1.63 1.64] | 1.80 [1.84 1.80 1.76] | **1.61** [1.62 1.58 1.61] |
 | MariaDB single INSERTs flush=2 s | 0.50 | 0.47 | 0.47 |
 
 Any value above 0 also switches to the userspace GICv3, because HVF puts a vCPU that waits on the in-kernel GIC
@@ -3652,7 +3653,7 @@ SIGTERM, which took 2 s. Tested with `launchctl bootout`, not with a real logout
 
 **Power cut after an update:** a VM killed right after `install.sh` came up without its guest agent in 6 of 6 tries, three
 of them with 1.1.5, because files were only half written. `install.sh` now ends with a `sync`; the one try after that
-started normally.
+started normally. The failure did not come back in five later updates to 1.1.5 in fresh VMs, so what triggers it is open.
 
 **Trim:** Colima ran `fstrim -a` at every start next to Docker, 4.3 s on a large data disk. That is gone, and the daily timer
 now includes the data disk, which Ubuntu's unit leaves out. The gain at the start is not measured.
