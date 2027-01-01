@@ -19,16 +19,19 @@ The same project folder on the Mac, the tool once directly on the Mac and once i
 | TYPO3 `cache:flush` | 1.00 s | 0.89 s | 0.90 |
 | TYPO3 first page after the flush | 0.25 s | 0.25 s | 1.00 |
 
-Against OrbStack 2.3.2 (rounds 32 to 34 and 39, bold leads by more than 5 %):
+Against OrbStack 2.3.2 (rounds 32 to 34, 39 and 41, bold leads by more than 5 %):
 
 | Test | Packlama | OrbStack |
 | --- | --- | --- |
 | `npm ci`, 27,000 files | **2.78 s** | 3.02 s |
 | delete `node_modules`, 27,000 files | **2.60 s** | 2.87 s |
-| start until `docker run` works | 4.54 s | **0.65 s** |
-| HTTP requests, 16 in parallel | 33,300/s | **69,300/s** |
-| idle CPU | 2.26 % | **0.58 %** |
+| start until `docker run` works (round 41) | 4.88 s | **0.65 s** |
+| HTTP requests, 16 in parallel (round 41) | 43,400/s | **69,300/s** |
+| download from a container (round 41) | 3.5 GB/s | **6.0 GB/s** |
+| idle CPU (round 41) | 1.33 % | **0.58 %** |
 | memory at rest, caches emptied (round 39) | 839 MB | **481 MB** |
+
+OrbStack was not measured again in round 41; its start, network and CPU values are from round 32, on battery.
 
 Against Docker Desktop with Docker VMM: round 18. The numbers come from one Mac and from several builds; each round below
 names its build and conditions.
@@ -3655,3 +3658,20 @@ started normally.
 now includes the data disk, which Ubuntu's unit leaves out. The gain at the start is not measured.
 
 **Tried and dropped:** MTU 65520 for uploads, 425 instead of 401 MB/s, and 561 with a Docker network of the same MTU.
+
+**Release 1.1.6 with the method of round 32:** throw-away VM with 11 CPUs and 16 GB, AC power, medians (range),
+`results/round41/daily.csv`. The Mac was in light use, with a browser and the daily VM running. Round 32 ran on battery and
+published the port on 127.0.0.1, so it compares with the SSH column. OrbStack was not measured again.
+
+| test | 1.1.6, all addresses | 1.1.6, 127.0.0.1 (SSH) | round 32 | OrbStack, round 32 |
+|---|---|---|---|---|
+| new HTTP connection, p50, 5 runs | 0.73 ms (0.72-0.74) | 0.89 ms (0.88-0.94) | 0.87 ms | 0.57 ms |
+| HTTP keep-alive, 16 connections, 5 runs | 43.4k (41.8-45.1k) | 33.2k (31.7-34.5k) | 33.3k | 69.3k |
+| download of 1 GiB, MB/s, 5 runs | 3505 (2850-3743) | 1874 (1555-1985) | 1783 | 5961 |
+
+| test | 1.1.6 | round 32 | OrbStack, round 32 |
+|---|---|---|---|
+| start until `docker run` works, 5 runs | 4.88 s (4.44-5.54) | 4.54 s | 0.65 s |
+| idle CPU, one idle container, 3 x 60 s | 1.33 % (1.28-1.91) | 2.22 % | 0.58 % |
+
+The start did not get faster. The load average was 5 to 7 during that test, so it is not clear whether it got slower.
