@@ -80,7 +80,7 @@ the VM. **Go back** to the previous engine: `~/.krun-lab/bin/krun-unconfigure -p
 
 | Repository | Content |
 | --- | --- |
-| [florianPat/libkrun](https://github.com/florianPat/libkrun) | `fix/*`, `feat/*` branches per change; `lab/round*` combine them (current: `lab/round37`) |
+| [florianPat/libkrun](https://github.com/florianPat/libkrun) | `fix/*`, `feat/*` branches per change; `lab/round*` combine them (current: `lab/round39`) |
 | [florianPat/colima](https://github.com/florianPat/colima), [florianPat/lima](https://github.com/florianPat/lima) | `fix/*` branches, combined in `lab/all-fixes` |
 | [florianPat/virtiofs-poll](https://github.com/florianPat/virtiofs-poll) | patched guest virtiofs module (DKMS) |
 | [florianPat/krun-notify-agent](https://github.com/florianPat/krun-notify-agent) | guest agent for host change notifications |
@@ -3559,3 +3559,26 @@ The end mark is not negotiated. A released libkrun uses the same value for an or
 the new module would then show only the first part of that directory until it changes.
 
 `fast` is 2015 by default and can be set back per bit in `/sys/module/virtiofs/parameters/fast`.
+
+## Round 39: guest memory counted once (2027-01-01, on battery, low power mode on)
+
+Activity Monitor showed more memory for the VM than it used. Guest memory was mapped with `mmap()` and then mapped into the
+VM. Pages that the Mac writes into the guest, such as file data from virtiofs, were counted twice in `phys_footprint`.
+
+libkrun now backs each 2 MiB block with a memory entry tagged for the ledger (`MAP_MEM_LEDGER_TAGGED`), so each page counts
+once. Throw-away VM with 4 CPUs and 8 GB, `phys_footprint` in MB:
+
+| state | before | after | really used |
+|---|---|---|---|
+| caches emptied | 940 | 839 | 838 |
+| 800 MB held and freed | 1051 | 959 | 958 |
+| 600 MB file read from a bind mount | 2237 | 1435 | 1432 |
+
+This corrects the display. The VM does not use less memory than before, and memory values of earlier rounds are too high by
+the pages counted twice.
+
+Speed is the same within the noise (mean of 4, old and new): filling memory 397 and 398 ms, volume write 468 and 443,
+creating 3,000 files 383 and 390, reading them 128 and 128, deleting them 161 and 158, a 400 MB file on a bind mount 350 and
+363. The 14 macOS unit tests of the vmm crate pass, and the update from 1.1.4 keeps volumes and containers.
+
+Not checked: hours of use, memory pressure on the Mac.
