@@ -4,7 +4,7 @@
 Checks the running krun VM once and appends a row to results/longrun/watch.csv; a LaunchAgent runs it every five minutes.
 Problems also go to results/longrun/raw/problems.log and raise a notification. --report sums up the rows.
 """
-import csv, hashlib, json, os, random, re, subprocess, sys, time
+import csv, ctypes, hashlib, json, os, random, struct, subprocess, sys, time
 from datetime import datetime
 from pathlib import Path
 
@@ -24,6 +24,14 @@ def run(args, timeout=20, stdin=None):
     if done.returncode:
         raise RuntimeError(f"{args[0]}: {done.stderr.strip()[-200:]}")
     return done.stdout
+
+
+def footprint_mb(pid):
+    """Not with footprint(1): macOS refuses it the process for hours at a time."""
+    usage = ctypes.create_string_buffer(1024)
+    if ctypes.CDLL("/usr/lib/libproc.dylib").proc_pid_rusage(pid, 0, usage):
+        return ""
+    return struct.unpack_from("<Q", usage, 16 + 7 * 8)[0] >> 20  # ri_phys_footprint
 
 
 def guest(script, stdin=None, timeout=20):
@@ -101,8 +109,7 @@ def snapshot():
         row["package"] = manifest.read_text().split("\n")[0].removeprefix("bundle ")
     minutes, seconds = run(["ps", "-o", "time=", "-p", pid]).strip().rsplit(":", 1)
     row["cpu_s"] = round(sum(int(p) * 60 ** (i + 1) for i, p in enumerate(reversed(minutes.split(":")))) + float(seconds))
-    if m := re.search(r"Footprint: ([\d.]+) ([KMG])B", run(["footprint", "-p", pid], 60)):
-        row["footprint_mb"] = round(float(m[1]) * {"K": 1 / 1024, "M": 1, "G": 1024}[m[2]])
+    row["footprint_mb"] = footprint_mb(int(pid))
     # lsof exits with 1 when it cannot name one of the files.
     row["fds"] = subprocess.run(["lsof", "-nP", "-p", pid], capture_output=True, timeout=60).stdout.count(b"\n") - 1
     row["datadisk_mb"] = (LAB / "home/_lima/_disks/colima-krun/datadisk").stat().st_blocks // 2048
