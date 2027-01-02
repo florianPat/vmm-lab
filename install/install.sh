@@ -159,6 +159,8 @@ check() { # <label> <expected> <actual>
 }
 check "guest kernel" "$kernel" "$(g uname -r)"
 check "virtiofs poll_us" 50 "$(g cat /sys/module/virtiofs/parameters/poll_us)"
+[[ $(g cat /sys/devices/system/cpu/cpuidle/current_driver) == krun_idle ]] && echo "ok    krun_idle" ||
+  echo "note  krun_idle does not fit kernel $kernel; small writes with fsync are slower"
 check "notify agent" active "$(g systemctl is-active krun-notify-agent)"
 check "notify agent connected (vsock 1030)" yes "$(g sh -c 'ss -H --vsock state established | grep -q ":1030" && echo yes')"
 check "Docker has its own mount namespace" yes "$(g sudo sh -c 'n() { readlink "/proc/$(systemctl show -p MainPID --value $1)/ns/mnt"; }; [ "$(n docker)" = "$(n containerd)" ] && [ "$(n docker)" != "$(readlink /proc/1/ns/mnt)" ] && echo yes')"
@@ -227,6 +229,7 @@ done
 ((fail)) && die "verification failed; see Troubleshooting in $prefix/README.md"
 # A Mac that loses power soon after an update would leave half-written files in the guest.
 "$kc" ssh -p "$profile" -- sudo sync
+sync
 
 if ! $autostart; then
   "$prefix/bin/krun-autostart" off -p "$profile"

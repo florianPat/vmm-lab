@@ -1,0 +1,34 @@
+# 68%; discharging lowpower 1
+new,idle_s,30.04
+new,idle_J,0.04
+new,idle_cpu_s,0.69
+new,idle_wakeups,4059
+new,db_s,1.34
+new,db_J,5.36
+new,db_cpu_s,4.83
+new,db_wakeups,720
+new,iops,26353
+new,http_req_s,27299.48
+new,db_s,1.20
+new,db_J,4.56
+new,db_cpu_s,4.03
+new,db_wakeups,751
+new,iops,26162
+new,http_req_s,27987.24
+new,db_s,1.24
+new,db_J,4.87
+new,db_cpu_s,4.33
+new,db_wakeups,714
+new,iops,25116
+new,http_req_s,28865.22
+new,rate_iops,499
+new,rate500_s,10.40
+new,rate500_J,0.93
+new,rate500_cpu_s,11.92
+new,rate500_wakeups,22168
+new,fixed_iops,26256
+new,fixed40k_s,1.98
+new,fixed40k_J,5.36
+new,fixed40k_cpu_s,4.73
+new,fixed40k_wakeups,931
+# 68%; discharging

@@ -8,7 +8,8 @@ export DEBIAN_FRONTEND=noninteractive
 
 installed() { [[ $(dpkg-query -W -f '${Status}' "$1" 2>/dev/null) == *' ok installed' ]]; }
 
-prebuilt=$src/modules/$kernel/virtiofs.ko.zst
+prebuilt=$src/modules/$kernel
+idle_conf=/etc/modules-load.d/krun-idle.conf
 installed "linux-image-$kernel" || apt-get update -q
 if installed "linux-image-$kernel" || apt-cache show "linux-image-$kernel" >/dev/null 2>&1; then
   if [[ -d /usr/src/virtiofs-poll-1 ]]; then # bundles up to 1.1.2 built the module here
@@ -17,15 +18,17 @@ if installed "linux-image-$kernel" || apt-cache show "linux-image-$kernel" >/dev
   fi
   installed "linux-image-$kernel" && installed "linux-modules-$kernel" ||
     apt-get install -y -q "linux-image-$kernel" "linux-modules-$kernel"
-  module=/lib/modules/$kernel/updates/virtiofs.ko.zst
-  if ! cmp -s "$prebuilt" "$module"; then
-    install -D -m 0644 "$prebuilt" "$module"
+  updates=/lib/modules/$kernel/updates
+  if ! diff -rq "$prebuilt" "$updates" >/dev/null 2>&1; then
+    install -D -m 0644 -t "$updates" "$prebuilt"/*.ko.zst
     depmod "$kernel"
   fi
+  echo krun_idle >$idle_conf
 else
   # shortcut: assumes noble's HWE meta still points to a 7.0 kernel; prepare-source.sh fails on anything else.
   echo "linux-image-$kernel is not in the archive any more, building the module for the current HWE kernel" >&2
   prebuilt=
+  rm -f $idle_conf
   # Before the kernel, because its package builds every module DKMS knows.
   dst=/usr/src/virtiofs-poll-1
   if ! diff -rq "$src/virtiofs-poll" "$dst" >/dev/null 2>&1; then
@@ -233,6 +236,7 @@ for arg in $kernel_args; do grep -qw "$arg" /proc/cmdline || reboot=1; done
 [[ $(cat /sys/module/virtiofs/parameters/poll_us 2>/dev/null) == 50 ]] || reboot=1
 # A rebuilt module (new bundle) is only loaded at the next boot.
 [[ $(modinfo -k "$kernel" -F srcversion virtiofs 2>/dev/null) == "$(cat /sys/module/virtiofs/srcversion 2>/dev/null)" ]] || reboot=1
+if [[ -e $idle_conf && $(modinfo -k "$kernel" -F srcversion krun_idle 2>/dev/null) != "$(cat /sys/module/krun_idle/srcversion 2>/dev/null)" ]]; then reboot=1; fi
 
 # Disk space: older kernels go once the tested kernel runs, the journal is capped, the data disk
 # (which Lima mounts without discard) is trimmed daily instead of weekly, apt's package cache is dropped.

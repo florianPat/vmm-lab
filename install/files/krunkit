@@ -26,6 +26,11 @@ for a in "$@"; do
   fi
   args+=("$a")
 done
+# A write with fsync in the guest does not wait for the SSD; libkrun syncs the disk image this long after it instead.
+# krun-disk-sync on makes it wait.
+if [[ -z ${inst:-} || ! -e $prefix/home/${inst##*/colima-}/disk-sync ]]; then
+  export KRUN_BLK_LAZY_SYNC_MS=${KRUN_BLK_LAZY_SYNC_MS:-1000}
+fi
 if [[ -n ${inst:-} ]]; then
   export KRUN_FS_NOTIFY_SOCKET=$inst/fs-notify.sock
   args+=(--device "virtio-vsock,port=1030,socketURL=$KRUN_FS_NOTIFY_SOCKET,listen")

@@ -9,9 +9,9 @@ name=${NAME:-krun-lab-$(date +%Y%m%d)}
 build=$here/build
 out=$here/dist/$name
 
-LIBKRUN=7c017274 KRUNKIT=a096d4aa COLIMA=916f5f5 LIMA=6eebdd99 MODULE=1f08b1a AGENT=a2dadad
+LIBKRUN=8f815126 KRUNKIT=a096d4aa COLIMA=916f5f5 LIMA=6eebdd99 MODULE=1f08b1a AGENT=a2dadad
 repos=(
-  "libkrun lab/round41 $LIBKRUN"
+  "libkrun lab/round42 $LIBKRUN"
   "krunkit v1.3.2 $KRUNKIT"
   "colima lab/round41 $COLIMA"
   "lima lab/round41 $LIMA"
@@ -92,6 +92,10 @@ ko=$build/virtiofs-$MODULE-$KERNEL.ko.zst
 [[ -e $ko ]] || "$here/build-module.sh" "$p/guest/virtiofs-poll" "$KERNEL" "$ko"
 mkdir -p "$p/guest/modules/$KERNEL"
 cp "$ko" "$p/guest/modules/$KERNEL/virtiofs.ko.zst"
+cp -R "$lab/guest/krun-idle" "$p/guest/krun-idle"
+ko=$build/krun_idle-$(cat "$lab/guest/krun-idle"/* | shasum | cut -c1-8)-$KERNEL.ko.zst
+[[ -e $ko ]] || "$here/build-module.sh" "$p/guest/krun-idle" "$KERNEL" "$ko"
+cp "$ko" "$p/guest/modules/$KERNEL/krun_idle.ko.zst"
 export_tree guest/notify-agent $AGENT "$p/guest/notify-agent"
 (cd "$here/files/krun-runc" && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags '-s -w' -o "$p/guest/krun-runc" .)
 cp "$here/files/krun-runc/ssh_known_hosts" "$p/guest/"
@@ -103,7 +107,7 @@ cp "$here/files/licenses/"* "$p/licenses/"
 cp "$lab/LICENSE" "$p/licenses/packlama.txt"
 
 install -m 0755 "$here/files/krun-colima" "$here/files/krun-migrate" "$here/files/krun-netcheck" "$here/files/krun-debug" "$here/files/krun-files" "$here/files/krun-volumes" \
-  "$here/files/krun-configure" "$here/files/krun-unconfigure" "$here/files/krun-autostart" "$here/files/krun-ui" "$here/files/krun-docker-tools" "$here/files/krun-ssh-agent" "$p/bin/"
+  "$here/files/krun-configure" "$here/files/krun-unconfigure" "$here/files/krun-autostart" "$here/files/krun-ui" "$here/files/krun-docker-tools" "$here/files/krun-ssh-agent" "$here/files/krun-disk-sync" "$p/bin/"
 install -m 0755 "$here/files/krunkit" "$here/files/colima" "$p/libexec/"
 install -m 0755 "$here/files/provision.sh" "$p/guest/"
 install -m 0755 "$here/install.sh" "$here/uninstall.sh" "$out/"

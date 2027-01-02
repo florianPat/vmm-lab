@@ -83,7 +83,7 @@ the VM. **Go back** to the previous engine: `~/.krun-lab/bin/krun-unconfigure -p
 
 | Repository | Content |
 | --- | --- |
-| [florianPat/libkrun](https://github.com/florianPat/libkrun) | `fix/*`, `feat/*` branches per change; `lab/round*` combine them (current: `lab/round41`) |
+| [florianPat/libkrun](https://github.com/florianPat/libkrun) | `fix/*`, `feat/*` branches per change; `lab/round*` combine them (current: `lab/round42`) |
 | [florianPat/colima](https://github.com/florianPat/colima), [florianPat/lima](https://github.com/florianPat/lima) | `fix/*` branches, combined in `lab/all-fixes` |
 | [florianPat/virtiofs-poll](https://github.com/florianPat/virtiofs-poll) | patched guest virtiofs module (DKMS) |
 | [florianPat/krun-notify-agent](https://github.com/florianPat/krun-notify-agent) | guest agent for host change notifications |
@@ -3676,3 +3676,60 @@ published the port on 127.0.0.1, so it compares with the SSH column. OrbStack wa
 | idle CPU, one idle container, 3 x 60 s | 1.33 % (1.28-1.91) | 2.22 % | 0.58 % |
 
 The start did not get faster. The load average was 5 to 7 during that test, so it is not clear whether it got slower.
+
+## Round 42: writes with fsync (2027-01-02)
+
+Branch `lab/round42` of libkrun and the guest module `guest/krun-idle`. Throw-away VM with 11 CPUs and 8 GB,
+`results/round42`.
+
+**Cause.** A vCPU that waits for the disk sleeps, and waking it takes macOS longer than the write itself. With a vCPU kept
+awake by hand, single 4 KiB writes with O_DIRECT went from 34.6k to 103k per second. Round 22 had found no gain from leaving
+out the host's fsync, and that is right as long as the vCPUs sleep: both changes are needed together.
+
+**Changes.**
+
+- `krun_idle`, a cpuidle driver: while a task waits for the disk, and for 1 ms after, a vCPU polls for up to 50 µs before it
+  sleeps. Polling before every sleep was as fast here but cost 17 to 21 % of the HTTP requests.
+- A FLUSH of the guest no longer waits for the host's fsync. A thread syncs the image one second later, with F_FULLFSYNC,
+  which also empties the cache of the SSD; before, nothing did. `krun-disk-sync on` brings the waiting back.
+
+Medians, one fio thread with 4 KiB random writes and fsync after each, MariaDB importing a dump of 20,000 single INSERTs, nginx
+with 16 connections. "Before" is the new build with both changes switched off on battery, and release 1.1.6 with the
+module switched off on AC power. The AC runs used a prototype that never synced and are to be read as such.
+
+| | before | module only | both |
+|---|---|---|---|
+| AC: fio, IOPS | 16.3k | 18.6k | **34.3k** |
+| AC: MariaDB import | 1.58 s | 1.42 s | **0.89 s** |
+| AC: HTTP, req/s | 46.0k | 46.8k | 47.3k |
+| AC, 11 busy loops on the Mac: fio, IOPS | 9.5k | 13.7k | **27.2k** |
+| AC, 11 busy loops on the Mac: MariaDB import | 2.74 s | 1.61 s | **1.15 s** |
+| battery, low power mode: fio, IOPS | 13.8k | 16.1k | **25.0k** |
+| battery, low power mode: MariaDB import | 1.90 s | 1.87 s | **1.44 s** |
+| battery, low power mode: HTTP, req/s | 27.8k | 28.0k | 28.5k |
+
+**Energy**, battery with low power mode, as macOS bills it to the VM's process (`ri_energy_nj`, without SSD and display):
+
+| | before | module only | both |
+|---|---|---|---|
+| idle, CPU time in 30 s (2, 1 and 2 runs) | 0.64 s | 0.61 s | 0.67 s |
+| one MariaDB import | 4.0 J | 6.5 J | 5.6 J |
+| 40,000 writes with fsync (2, 1 and 2 runs) | 5.4 J | 7.7 J | 5.3 J |
+
+So writing costs more CPU and about 40 % more energy per import, and idling costs nothing that can be measured. The import
+with both changes and the final delay of one second took 1.24 s and 4.9 J in three runs. With `krun-disk-sync on` the module
+polls for longer than it helps on battery; that combination is for safety, not for battery life.
+
+**Delay of the sync.** 1 s and 5 s gave the same speed next to a second writer with 200 MB/s (20.0-21.8k and 20.4-22.3k IOPS).
+The longest single fsync was 93 to 353 ms and 105 to 223 ms, and 163 to 768 ms when every FLUSH waits. One run with 5 s on
+its own had one of 699 ms.
+
+**Stability.**
+
+- 20 minutes with a delay of 5 s and 9 minutes with 1 s, on battery: imports with row counts, unpacking 4,000 files into a
+  volume and a bind mount with checksums, HTTP, starting containers. No error and nothing in the kernel log. fio with checksums
+  ran correctly only in the second part (232 rounds); in the first, my script let two jobs write to one file.
+- 18 times SIGKILL for the VM while it wrote, 5 of them with the prototype: none of the acknowledged files was missing, the
+  tables were fine, `e2fsck` found nothing afterwards.
+- **Not tested:** a crash of macOS or a power cut. ext4 relies on the order of writes around a FLUSH, and the host no longer
+  keeps it between two syncs. In the worst case the file system with all volumes and images is damaged.

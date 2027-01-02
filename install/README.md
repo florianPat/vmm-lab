@@ -106,6 +106,24 @@ To give the agent to every container without touching the projects:
   a container; every container can then read which servers you know.
 - Builds do not get the agent; use `RUN --mount=type=ssh` and `docker build --ssh default` there.
 
+## When the Mac crashes
+
+A database in a container waits until its data is on the disk (`fsync`). By default the VM does not wait for the SSD there;
+it writes the data out about one second later. This makes databases faster.
+
+| What happens | What you can lose |
+| --- | --- |
+| a container or the VM crashes or is killed | nothing that was written |
+| macOS crashes, or the Mac loses power | the last one or two seconds; in the worst case the file system of the VM is damaged, and with it **all volumes and images** |
+
+Your project folders are on the Mac and not affected. **Do not keep data only in a volume if you cannot create it again:** make
+a dump, or keep it in a project folder.
+
+If you prefer the safe way, every `fsync` can wait for the disk again. Writes with `fsync` then take about twice as long:
+
+    ~/.krun-lab/bin/krun-disk-sync on       # off, status
+    ~/.krun-lab/bin/krun-colima restart -p krun
+
 ## Switching from Docker Desktop
 
 - Volumes do not move by themselves. Copy them with `krun-migrate` while both Docker Desktop and the profile run.
@@ -338,6 +356,7 @@ its models, and `~/.docker` with your registry logins.
   not work.
 - Removable disks are not supported yet: a disk could not be ejected after a container has read from it, and after
   swapping disks files of the wrong one could be read or written. Do not unmount a shared volume while the VM runs.
+- A crash of macOS or a power cut can damage the VM's disk with all volumes and images, see "When the Mac crashes".
 - Deleted data in volumes and images gives disk space back to macOS only after `fstrim` in the VM, which
   runs daily (`~/.krun-lab/bin/krun-colima ssh -p krun -- sudo fstrim -av` does it at once).
 - Kernel and module are not updated automatically; nothing in the VM installs upgrades by itself.
@@ -350,9 +369,10 @@ its models, and `~/.docker` with your registry logins.
 
 | Component | Change | Notes |
 | --- | --- | --- |
-| libkrun (`lab/round29`, on upstream `stable-1.19.x` of 2026-12-18) | fewer FUSE round trips, cache and timeout knobs, multiqueue virtio-fs, host file change notifications and inotify events, GETATTR through open files, cheaper setattr/xattr/unlink, serving requests on the vCPU thread, freed guest memory goes back to macOS in 16 KiB pieces (`KRUN_BALLOON_REPLACE`), virtio-blk polls its queue for 50 µs before it sleeps (`KRUN_BLK_POLL_US`), sequential small writes read their host pages ahead so they do not wait for a synchronous read (`KRUN_BLK_WRITE_RA_KB`), network receive no longer stalls under load (backport of upstream 8e560f62; before, docker commands hung until the VM restarted), upstream virtio-fs fixes: appends land at the host's end of file even when the Mac writes to the same file, read-only opens of a file share one host descriptor, POSIX ACL xattrs are refused, directory listings stay cached after a reader that stopped early, symlink targets are cached in the guest | `lab-notes.md`: FUSE round trips, Round 3, Round 6, Round 8 "Changes", Round 9 "Design", Round 11, Round 12, Round 16 "Block flush", Round 17, Round 26, Round 27, Round 28, Round 29 |
+| libkrun (`lab/round42`, on upstream `stable-1.19.x` of 2026-12-18) | fewer FUSE round trips, cache and timeout knobs, multiqueue virtio-fs, host file change notifications and inotify events, GETATTR through open files, cheaper setattr/xattr/unlink, serving requests on the vCPU thread, freed guest memory goes back to macOS in 16 KiB pieces (`KRUN_BALLOON_REPLACE`), virtio-blk polls its queue for 50 µs before it sleeps (`KRUN_BLK_POLL_US`), sequential small writes read their host pages ahead so they do not wait for a synchronous read (`KRUN_BLK_WRITE_RA_KB`), a flush of the guest no longer waits for the disk image, which is synced in the background (`KRUN_BLK_LAZY_SYNC_MS`), network receive no longer stalls under load (backport of upstream 8e560f62; before, docker commands hung until the VM restarted), upstream virtio-fs fixes: appends land at the host's end of file even when the Mac writes to the same file, read-only opens of a file share one host descriptor, POSIX ACL xattrs are refused, directory listings stay cached after a reader that stopped early, symlink targets are cached in the guest | `lab-notes.md`: FUSE round trips, Round 3, Round 6, Round 8 "Changes", Round 9 "Design", Round 11, Round 12, Round 16 "Block flush", Round 17, Round 26, Round 27, Round 28, Round 29, Round 42 |
 | krunkit wrapper (`libexec/krunkit`) | lab libkrun settings, virtio-net offloading (`offloading=true`), a lock on each disk image: a second krunkit on the same disk exits with 75 after 10 s instead of corrupting it | Round 14b, Round 16 |
 | guest module `virtiofs-poll` | polls for replies instead of waiting for an interrupt (`poll_us=50`), `/dev/virtiofs-notify` for host notifications, inotify events for host changes | Round 3 "Guest polling", Round 6 "Guest module through DKMS", Round 11 |
+| guest module `krun_idle` | vCPUs stay awake for 50 µs while the disk is busy (`poll_us`), because waking one takes longer than a small write | Round 42 |
 | guest `krun-notify-agent` | forwards host notifications from vsock port 1030 into the virtiofs mount | Round 3 "Host change notifications" |
 | Lima (`lab/round38`, on upstream of 2026-12-30) | cidata after the additional disks for krunkit, `/run/host-services` created before SSH is ready (no "degraded" starts), DHCP lease checked at once instead of after a 500 ms tick, guest agent no longer blocks the guest's poweroff (no SIGKILL after 30 s on `colima stop`), the krunkit driver server runs in its own process group (a Ctrl-C or SIGTERM to the shell that started Colima no longer kills it and breaks the next stop), no "Failed to unlock disk" warning when a stopped profile is deleted, `limactl usernet` exits once its PID file is gone or taken over (no leftover network process and ssh mux after krunkit or the host agent is killed), the first `colima stop` after a Mac reboot also stops the krunkit driver server | Round 5 "degraded start", Round 15, Round 16, Round 20b |
 | Colima (`lab/round15`) | virtiofs mounts for krunkit VMs, data disk mount check fix, containerd/docker restarted only when their config changed, data disk created as raw image (no qemu-img needed) | Round 15 |
@@ -375,5 +395,5 @@ Ubuntu packages installed once at install time (the kernel, samba) and macOS its
 
 Our own part (scripts, documentation, measurements) is under the Apache License 2.0. The bundle contains programs under
 their own licences: libkrun, krunkit and Lima (Apache-2.0), Colima (MIT), the EDK2
-firmware (BSD-2-Clause-Patent) and the guest module (GPL-2.0, shipped with its source in `guest/virtiofs-poll`). Their texts,
+firmware (BSD-2-Clause-Patent) and the guest modules (GPL-2.0, shipped with their sources in `guest/virtiofs-poll` and `guest/krun-idle`). Their texts,
 with those of all libraries compiled in, are in `~/.krun-lab/licenses`.

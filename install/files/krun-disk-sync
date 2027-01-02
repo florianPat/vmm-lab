@@ -1,0 +1,28 @@
+#!/bin/bash
+# Usage: krun-disk-sync on | off | status  [-p PROFILE]
+# off (default): a write with fsync in a container does not wait for the SSD; the disk image is synced a second later.
+# Faster, but when macOS itself crashes, the whole Docker disk (all volumes and images) can be damaged.
+# on: every fsync waits for the sync of the disk image. Takes effect at the next start of the VM.
+set -euo pipefail
+
+usage() { sed -n '2,5s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+mode=${1:-}
+[[ $mode == on || $mode == off || $mode == status ]] || usage
+shift
+profile=krun
+while (($#)); do
+  case $1 in
+    -p) profile=${2:?-p needs a profile}; shift 2 ;;
+    *) usage ;;
+  esac
+done
+prefix=$(cd "$(dirname "$0")/.." && pwd)
+marker=$prefix/home/$profile/disk-sync
+[[ -d $prefix/home/$profile ]] || { echo "krun-disk-sync: no profile $profile in $prefix" >&2; exit 1; }
+
+case $mode in
+  status) if [[ -e $marker ]]; then echo on; else echo off; fi; exit ;;
+  on) touch "$marker" ;;
+  off) rm -f "$marker" ;;
+esac
+echo "disk sync $mode for $profile from the next start of the VM: $prefix/bin/krun-colima restart -p $profile"
