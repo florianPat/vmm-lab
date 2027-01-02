@@ -385,7 +385,8 @@ Exact branches and commits: `MANIFEST`.
 
 Built into the bundle from pinned commits: libkrun, krunkit (1.3.2), Colima, Lima, the guest module and the guest
 agent; a `brew upgrade` does not change them. The VM's Ubuntu image is the one the pinned Colima names, checked by
-SHA-512; its Docker Engine packages are on hold. The guest kernel is pinned by version and GRUB (if that version
+SHA-512. Docker Engine, containerd, Buildx and Compose in the VM have the versions in `guest/docker-packages`; `install.sh`
+installs them from Docker's repository and leaves newer ones alone. `krun-colima update -p krun` gets the newest Engine at once. The guest kernel is pinned by version and GRUB (if that version
 disappears from Ubuntu's archive, the installer falls back to the current 7.0 HWE kernel). The guest has no
 unattended upgrades: the package is not installed and `APT::Periodic` is unset, so apt's daily timers do nothing.
 Not pinned: the docker CLI on the Mac (any recent version works, it talks to the engine through the API), the

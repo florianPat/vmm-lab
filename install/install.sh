@@ -176,6 +176,10 @@ check "free page reporting in 16 KiB pieces (order)" 2 "$(g cat /sys/module/page
 pid=$(pgrep -f "$prefix/home/_lima/colima-$profile/krunkit-restful.sock" | head -1 || true)
 loaded=$([[ -n $pid ]] && lsof -p "$pid" -Fn | sed -n 's/^n\(.*libkrun.*\)/\1/p' | head -1 || true)
 check "krunkit loads the lab libkrun" "$prefix/lib/libkrun.1.dylib" "$loaded"
+engine=$(docker --context "$ctx" version -f '{{.Server.Version}}' 2>/dev/null || true)
+pinned=$(sed -nE 's/^docker-ce=[0-9]+:([0-9.]+)-.*/\1/p' "$prefix/guest/docker-packages")
+if [[ $(printf '%s\n' "$pinned" "$engine" | sort -V | tail -1) == "$engine" ]]; then echo "ok    Docker Engine $engine"; else
+  echo "note  Docker Engine $engine is older than $pinned, which could not be downloaded; run install.sh again later"; fi
 check "docker run on $ctx" ok "$(docker --context "$ctx" run --rm alpine:3 echo ok 2>&1 | tail -1)"
 
 # A container caches a file and the host rewrites it in place: with notifications the container sees the change

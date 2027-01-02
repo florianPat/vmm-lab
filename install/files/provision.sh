@@ -44,6 +44,23 @@ else
 fi
 test -e "/boot/vmlinuz-$kernel"
 
+# Docker comes with the VM image, in the version of the day that image was built. A newer one than ours stays.
+docker=() docker_updated=0
+while IFS='=' read -r name version; do
+  if dpkg --compare-versions "$(dpkg-query -W -f '${Version}' "$name" 2>/dev/null)" lt "$version"; then docker+=("$name=$version"); fi
+done <"$src/docker-packages"
+if ((${#docker[@]})); then
+  apt_docker() { apt-get -q -y --allow-change-held-packages -o Dpkg::Options::=--force-confold "$@"; }
+  if apt-get update -q -o Dir::Etc::sourcelist=sources.list.d/docker.list -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0 &&
+    apt_docker --download-only install "${docker[@]}"; then
+    apt_docker install "${docker[@]}"
+    apt-mark hold containerd.io docker-ce docker-ce-cli >/dev/null
+    docker_updated=1
+  else
+    echo "Docker could not be downloaded, the VM keeps the version it has" >&2
+  fi
+fi
+
 echo 'options virtiofs poll_us=50' >/etc/modprobe.d/virtiofs-poll.conf
 
 if ! cmp -s "$src/notify-agent/krun-notify-agent" /usr/local/bin/krun-notify-agent ||
@@ -230,7 +247,7 @@ if printf 'vm.stat_interval = 30\nvm.compaction_proactiveness = 0\nkernel.watchd
   sysctl -q -p /etc/sysctl.d/60-krun-idle.conf
 fi
 
-reboot=0
+reboot=$docker_updated
 [[ $(uname -r) == "$kernel" ]] || reboot=1
 for arg in $kernel_args; do grep -qw "$arg" /proc/cmdline || reboot=1; done
 [[ $(cat /sys/module/virtiofs/parameters/poll_us 2>/dev/null) == 50 ]] || reboot=1

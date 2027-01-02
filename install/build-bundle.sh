@@ -98,7 +98,7 @@ ko=$build/krun_idle-$(cat "$lab/guest/krun-idle"/* | shasum | cut -c1-8)-$KERNEL
 cp "$ko" "$p/guest/modules/$KERNEL/krun_idle.ko.zst"
 export_tree guest/notify-agent $AGENT "$p/guest/notify-agent"
 (cd "$here/files/krun-runc" && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags '-s -w' -o "$p/guest/krun-runc" .)
-cp "$here/files/krun-runc/ssh_known_hosts" "$p/guest/"
+cp "$here/files/krun-runc/ssh_known_hosts" "$here/files/docker-packages" "$p/guest/"
 
 echo "== licences"
 mkdir -p "$p/licenses"
