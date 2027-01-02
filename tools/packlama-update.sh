@@ -73,6 +73,14 @@ check() {
   fi
 
   title "Docker"
+  local packages name newest
+  packages=$(curl -fsS https://download.docker.com/linux/ubuntu/dists/noble/stable/binary-arm64/Packages | awk '/^Package:/ { p = $2 } /^Version:/ { print p, $2 }')
+  while IFS='=' read -r name version; do
+    newest=$(awk -v p="$name" '$1 == p { print $2 }' <<<"$packages" | sort -V | tail -1)
+    if [[ -z $newest ]]; then bad "$name: package list of Docker not readable"
+    elif [[ $newest == "$version" ]]; then ok "$name: $version is the newest"
+    else echo "new   $name: $newest, we ship $version"; fi
+  done <"$lab/install/files/docker-packages"
   echo "info  newest: Engine $(latest moby/moby), Compose $(latest docker/compose), Buildx $(latest docker/buildx)"
 
   title "Host keys"
@@ -135,6 +143,8 @@ test_bundle() {
     same "container after the update" "$(dk inspect -f '{{.State.Status}}' survivor)" running
   fi
   same "kernel" "$(vm uname -r)" "$(awk '$1 == "kernel" { print $2 }' "$new/MANIFEST")"
+  same "Docker packages" "$(vm dpkg-query -W -f '${Package}=${Version}\n' $(cut -d= -f1 "$new/payload/guest/docker-packages") | sort | paste -sd' ' -)" "$(sort "$new/payload/guest/docker-packages" | paste -sd' ' -)"
+  same "Docker packages on hold" "$(vm apt-mark showhold | paste -sd' ' -)" "containerd.io docker-ce docker-ce-cli"
   # The installer only notes this, because files still work, just slower.
   same "module comes compiled" "$(vm sh -c 'cd /lib/modules/$(uname -r)/updates && find . -type f | sort; command -v dkms || true' | tr '\n' ' ')" "./krun_idle.ko.zst ./virtiofs.ko.zst "
   same "krun_idle is active" "$(vm cat /sys/devices/system/cpu/cpuidle/current_driver)" krun_idle
