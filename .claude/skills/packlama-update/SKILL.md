@@ -36,7 +36,8 @@ usernet (gvproxy), port forwarding, hostagent, cidata, `fstrim`, virtio, FUSE. U
 - **Kernel:** new branch in `guest/virtiofs-poll`, merged into `main` after the test. Fetch the FUSE sources of that kernel, apply both patches, put sources
   and patches back in, set `IMPORTED` in `prepare-source.sh`, `KERNEL` in `install/build-bundle.sh`. Read what changed in
   `fs/fuse` against our extensions: replies to OPEN with file contents, RELEASE sent with the next request, end mark of
-  directories.
+  directories. `guest/krun-idle` is compiled for the same kernel and finds `nr_iowait` by name; if that fails, writes with
+  `fsync` are only slower.
 - **Host keys:** replace a key only after comparing it with the fingerprint the host publishes on its website.
 - libkrun 2.x is a project of its own, not part of this.
 

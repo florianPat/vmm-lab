@@ -136,7 +136,8 @@ test_bundle() {
   fi
   same "kernel" "$(vm uname -r)" "$(awk '$1 == "kernel" { print $2 }' "$new/MANIFEST")"
   # The installer only notes this, because files still work, just slower.
-  same "module comes compiled" "$(vm sh -c 'cd /lib/modules/$(uname -r)/updates && find . -type f; command -v dkms || true' | tr '\n' ' ')" "./virtiofs.ko.zst "
+  same "module comes compiled" "$(vm sh -c 'cd /lib/modules/$(uname -r)/updates && find . -type f | sort; command -v dkms || true' | tr '\n' ' ')" "./krun_idle.ko.zst ./virtiofs.ko.zst "
+  same "krun_idle is active" "$(vm cat /sys/devices/system/cpu/cpuidle/current_driver)" krun_idle
   if [[ $(vm cat /sys/module/virtiofs/parameters/fast 2>/dev/null) -gt 0 ]]; then ok "krunfs runs on this kernel"; else bad "krunfs does not fit this kernel"; fi
 
   title "Newest Docker"
@@ -200,6 +201,14 @@ C
     E "$home/.krun-lab/bin/krun-ssh-agent" off -p $profile >>"$log" 2>&1
     same "switched off" "$(dk run --rm alpine:3 sh -c 'echo "[$SSH_AUTH_SOCK]"')" "[]"
   fi
+
+  title "Disk sync"
+  waits() { ps -Eww -o command= -p "$(pgrep -f "krunkit-bin .*$home/.krun-lab/home/_lima/colima-$profile/")" | grep -q KRUN_BLK_LAZY_SYNC_MS= && echo no || echo yes; }
+  same "fsync waits for the SSD" "$(waits)" no
+  E "$home/.krun-lab/bin/krun-disk-sync" on -p $profile >>"$log" 2>&1
+  E "$home/.krun-lab/bin/krun-colima" restart -p $profile >>"$log" 2>&1
+  same "after krun-disk-sync on" "$(waits)" yes
+  E "$home/.krun-lab/bin/krun-disk-sync" off -p $profile >>"$log" 2>&1
 
   title "Files"
   mkdir -p "$home/w/fs"
