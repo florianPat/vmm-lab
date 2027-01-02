@@ -114,8 +114,8 @@
       <dd>Create the VM and set up Docker in it. Our builds start faster and stop more cleanly.</dd>
       <dt>krunkit and libkrun</dt>
       <dd>Run the VM. The patched libkrun needs fewer round trips for project files and gives freed memory back to macOS.</dd>
-      <dt>A kernel module and a small agent</dt>
-      <dd>Sit in the VM and pass on file changes from the Mac.</dd>
+      <dt>Two kernel modules and a small agent</dt>
+      <dd>Sit in the VM, pass on file changes from the Mac and speed up writing to volumes.</dd>
     </dl>
     <p>None of our patches is part of the original projects yet.</p>
   </div>
@@ -147,7 +147,7 @@
   <p>Installing npm packages is level or faster. OrbStack starts much faster, uses less memory and moves more HTTP traffic.</p>
   <div class="scroll">
   <table class="num">
-    <caption>One test Mac (M3 Pro), 28 December 2026 to 1 January 2027, VM with 11 CPUs unless noted, OrbStack 2.3.2. Bold marks a lead of more than 5 %.</caption>
+    <caption>One test Mac (M3 Pro), 28 December 2026 to 2 January 2027, VM with 11 CPUs unless noted, OrbStack 2.3.2. Bold marks a lead of more than 5 %.</caption>
     <thead><tr><th scope="col">Test</th><th scope="col">Packlama</th><th scope="col">OrbStack</th></tr></thead>
     <tbody>
       <tr class="group"><th colspan="3" scope="rowgroup">Project files, idle Mac<span>Project folder on the Mac, on AC power, medians, round 33</span></th></tr>
@@ -173,6 +173,10 @@
       <tr><th scope="row">New HTTP connection to a container</th><td>0.73 ms</td><td><strong>0.57 ms</strong></td></tr>
       <tr><th scope="row">Download from a container</th><td>3.5 GB/s</td><td><strong>6.0 GB/s</strong></td></tr>
       <tr><th scope="row">CPU while idle</th><td>1.33 %</td><td><strong>0.58 %</strong></td></tr>
+    </tbody>
+    <tbody>
+      <tr class="group"><th colspan="3" scope="rowgroup">Databases<span>Release 1.1.7 on battery, OrbStack on AC power, medians, round 42. Packlama does not wait for the SSD and writes the data out a second later: if macOS crashes, volumes can be damaged. <code>krun-disk-sync on</code> turns that off.</span></th></tr>
+      <tr><th scope="row">Small writes to a volume, each with <code>fsync</code></th><td><strong>25,000/s</strong></td><td>2,800/s</td></tr>
     </tbody>
     <tbody>
       <tr class="group"><th colspan="3" scope="rowgroup">Memory<span>Test build of release 1.1.5, on battery, our VM with 4 CPUs and 8 GB, OrbStack with one project running, round 39</span></th></tr>

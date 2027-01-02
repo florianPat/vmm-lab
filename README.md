@@ -29,6 +29,7 @@ Against OrbStack 2.3.2 (rounds 32 to 34, 39 and 41, bold leads by more than 5 %)
 | HTTP requests, 16 in parallel (round 41) | 43,400/s | **69,300/s** |
 | download from a container (round 41) | 3.5 GB/s | **6.0 GB/s** |
 | idle CPU (round 41) | 1.33 % | **0.58 %** |
+| small writes to a volume, each with `fsync` (round 42, see there for the risk) | **25,000/s** | 2,800/s |
 | memory at rest, caches emptied (round 39) | 839 MB | **481 MB** |
 
 OrbStack was not measured again in round 41; its start, network and CPU values are from round 32, on battery.
@@ -3707,6 +3708,9 @@ module switched off on AC power. The AC runs used a prototype that never synced 
 | battery, low power mode: fio, IOPS | 13.8k | 16.1k | **25.0k** |
 | battery, low power mode: MariaDB import | 1.90 s | 1.87 s | **1.44 s** |
 | battery, low power mode: HTTP, req/s | 27.8k | 28.0k | 28.5k |
+
+OrbStack 2.3.2 did 2.8k IOPS (2.5-3.3k, three runs of 6 s, AC power) in the same fio test, with 342 µs per fsync. It uses btrfs, and
+it may wait for the SSD, which we no longer do.
 
 **Energy**, battery with low power mode, as macOS bills it to the VM's process (`ri_energy_nj`, without SSD and display):
 
